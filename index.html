@@ -13,8 +13,8 @@
 <meta http-equiv="expires" content="0">
 <meta name="referrer" content="no-referrer">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="agente-web-version" content="4.667">
-<link rel="manifest" href="manifest.json?v=4.667">
+<meta name="agente-web-version" content="4.668">
+<link rel="manifest" href="manifest.json?v=4.668">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -27,7 +27,7 @@
      el texto del chat va en la paleta fluo (resaltar()): **negrita** amarilla, `code` cian, ## magenta,
      tablas con cabecera y filas alternadas, --- verde tenue, [tag] verde, ORDEN:/PROPUESTA: amarillo.
      lo chequea `python3 -m recetas.prueba_web_color` (va adentro de prueba_web). -->
-<link id="cssppal" rel="stylesheet" href="estilos.css?v=4.667">
+<link id="cssppal" rel="stylesheet" href="estilos.css?v=4.668">
 <link id="csstema" rel="stylesheet" href="tema-facu.css?v=4.607">
 <style id="css-dock-mac">
 /* {board-dock-fullscreen} (facundo, 2026-11-16): en la mac a pantalla completa el dock asoma al empujar el puntero
@@ -4773,24 +4773,27 @@ function esCajaAbstractaOEcoSinAccionWeb(texto, pregunta){
   if(/\bimplementar\s+en\s+secuencia\s+primero\s+\[\s*confianza\s*:/i.test(s)) return true;
   if(/^(?:solucionar|resolver|arreglar|reparar|corregir)(?:\s+(?:esto|eso|el\s+problema(?:\s+general(?:\s+reportado\s+en\s+el\s+hilo)?)?|la\s+falla|el\s+desv[ií]o|las\s+cosas))?(?:\s+de\s+ra[ií]z)?(?:\s+blab?\s*la|\s+bla\s*bla|\s+para\s+que\s+no\s+(?:pase|vuelva\s+a\s+pasar)\s+m[aá]s)?$/i.test(c)) return true;
   if(/^ejecutar\s+en\s+c[oó]digo\s+la\s+soluci[oó]n\s+de\s+ra[ií]z\s+al\s+reclamo(?:\s+del\s+sistema)?$/i.test(c)) return true;
-  if(/^ejecutar\s+y\s+revisar\s+(?:es\s+imposible\s+laburar|qu[eé]\s+es\b|por\s+qu[eé]\b|c[oó]mo\b|cu[aá]ndo\b|d[oó]nde\b|qu[eé]\s+pedido\s+interpretaste|qu[eé]\s+rompiste|resolve\s+el\s+problema|hay\s+(?:dos|varias|\d+)\s+cosas|entiendo\s+que\s+esto\s+significa)/i.test(c)) return true;
+  if(/^revisar\s+y\s+resolver\s+de\s+ra[ií]z\s*:\s*(?:que\s+(?:lo\s+tome\s+el\s+comandante|el\s+comandante\b|aplique\s+el\s+cambio|lo\s+resuelva|se\s+resuelva|te\s+resuma)|lo\s+que\s+ya\s+qued[oó]\s+resuelto|aplicar\s+el\s+cambio\s*$|resolver\s+el\s+problema\s*$)/i.test(c)) return true;
+  if(/^ejecutar\s+y\s+revisar\s+(?:es\s+imposible\s+laburar|qu[eé]\s+es\b|por\s+qu[eé]\b|c[oó]mo\b|cu[aá]ndo\b|d[oó]nde\b|qu[eé]\s+pedido\s+interpretaste|qu[eé]\s+rompiste|resolve\s+el\s+problema|hay\s+(?:dos|varias|\d+|algo)\s+cosas|entiendo\s+que\s+esto\s+significa|no\s+voy\s+a\s+leer)/i.test(c)) return true;
   if(/(?:entiendo\s+que\s+esto\s+significa\s+que\s+no\s+hiciste\s+lo\s+que\s+te\s+ped[ií]|qu[eé]\s+caja\s+tengo\s+que\s+tocar\s+para\s+que\s+hagas\s+lo\s+que\s*t?\s*e\s+ped[ií]|no\s+hay\s+nada\s+de\s+esto\s+que\s+lo\s+podamos\s*\/\s*tenga(?:mos|oms)\s+que\s+hacer\s+nosotros|qu[eé]\s+mierda\s+pasa\s+con\s+el\s+ticket\s+que\s+supuestamente\s+no\s+est[aá]\s+en\s+live)/i.test(c)) return true;
   if(/(?:hay\s+(?:dos|varias|\d+)\s+cosas\s+que\s+te\s+ped[ií]\s+y\s+que\s+no\s+hiciste|creo\s+(?:que\s+)?no\s+hiciste\s+nada(?:\s+de\s+hecho)?|te\s+quiero\s+preguntar\s+puntualmente\s+por\b|esa\s+tarea\s+est[aá]\s+en\s+rojo\s+y\s+no\s+te\s+quiero\s+volver\s+a\s+pedir|comandante\s*,\s*analiz[aá]\s+lo\s+que\s+se\s+est[aá]\s+resolviendo\s+ahora|no\s+me\s+ofrezcas\s+nada\s+que\s+se\s+pise\s+con\s+lo\s+que\s+ya\s+sucede|por\s+qu[eé]\s+est[aá]\s+todo\s+trabado\s+y\s+las\s+tareas\s+no\s+arrancan|qu[eé]\s+pedido\s+interpretaste\s+tan\s+mal\s+como\s+para\s+hacer\s+tal\s+estupidez)/i.test(c)) return true;
+  if(/(?:no\s+voy\s+a\s+leer\s+todo\s+eso|leelo\s+vos\s*,?\s*fijate\s+qu[eé]\s+ya\s+arreglaste|simplificame\s+las\s+cosas|no\s+voy\s+a\s+volver\s+a\s+pedirte\s+lo\s+que\s+ya\s+te\s+ped[ií]|hay\s+algo\s+de\s+todo\s+esto\s+que\s+te\s+ped[ií]\s+que\s+se\s+hizo\s+ok|solo\s+fueron\s+errores\s+tras\s+errores|si\s+tuvieras\s+que\s+resumir\s+en\s+\d+\s+cosas\s+los\s+errores\s+graves|por\s+qu[eé]\s+no\s+los\s+resolviste\s+a\s+pesar\s+de\s+vos\s+mismo|por\s+qu[eé]\s+no\s+iteraste\s+hasta\s+resolver\s+como\s+te\s+ped[ií]|lo\s+que\s+dice\s+la\s+caja\s+no\s+representa\s+lo\s+que\s+le\s+vas\s+a\s+decir)/i.test(c)) return true;
+  if(/(?:los\s+dos\s+pedidos\s+de\s+flos#2\s+sobre\s+el\s+reparto\s+de\s+once\s+g[eé]neros|sacar\s+el\s+bloqueo\s+remanente\s+que\s+fuerza\s+este\s+tema\s+a\s+un\s+solo\s+motor[\s\S]*opci[oó]n\s+de\s+cadena\s+por\s+pesta[ñn]a|activaci[oó]n\s+real\s+del\s+reparto\s+de\s+once\s+g[eé]neros\s+sin\s+bloqueos\s+por\s+tema\s+y\s+la\s+verificaci[oó]n\s+completa\s+de\s+la\s+opci[oó]n\s+de\s+cadena|verificaci[oó]n\s+integral\s+del\s+reparto\s+de\s+once\s+g[eé]neros\s+y\s+la\s+opci[oó]n\s+cadena\s+en\s+flos#2)/i.test(c)) return true;
   if(/\b(?:mog[oó]lico|hijo\s+de\s+mil\s+puta|la\s+concha\s+de\s+tu\s+madre|la\s+cdtm|no\s+me\s+rompas\s+m[aá]s\s+las\s+pelotas|qu[eé]\s+dolor\s+de\s+huevos\s+me\s+das)\b/i.test(c)) return true;
   if(/^(?:ok|dale|listo|entendido|recibido|ya\s+tomo\s+nota|lo\s+paso\s+en\s+limpio(?:\s+ahora\s+mismo)?|te\s+entiendo\s+y\s+ten[eé]s\s+toda\s+la\s+raz[oó]n)(?:[.,;:\s]+(?:lo\s+reviso|ya\s+lo\s+veo|sin\s+m[aá]s\s+vueltas|para\s+que\s+se\s+resuelva))?$/i.test(c)) return true;
   if(pregunta){
     var pSinCita = String(pregunta).split("\n").filter(function(l){ return !/^\s*>/.test(l); }).join(" ");
     var pNorm = pSinCita.toLowerCase().replace(/[^a-z0-9áéíóúñü]+/gi, " ").replace(/\s+/g, " ").trim();
-    var cSinPref = c.replace(/^(?:ejecutar\s+y\s+revisar|resolver|solucionar|arreglar)\s+/i, "").toLowerCase().replace(/[^a-z0-9áéíóúñü]+/gi, " ").replace(/\s+/g, " ").trim();
-    if(pNorm.length >= 16 && cSinPref && (cSinPref === pNorm || (pNorm.length >= 28 && cSinPref.indexOf(pNorm) >= 0))){
-      if(/\?/.test(pSinCita) || /\b(?:por\s+qu[eé]|qu[eé]\s+es|no\s+hiciste|te\s+ped[ií]|en\s+rojo|trabado|rompiste|imposible\s+laburar)\b/i.test(pSinCita)) return true;
+    var cSinPref = c.replace(/^(?:ejecutar\s+y\s+revisar|revisar\s+y\s+resolver(?:\s+de\s+ra[ií]z)?\s*:?|resolver|solucionar|arreglar)\s+/i, "").toLowerCase().replace(/[^a-z0-9áéíóúñü]+/gi, " ").replace(/\s+/g, " ").trim();
+    if(pNorm.length >= 16 && cSinPref && (cSinPref === pNorm || (pNorm.length >= 24 && cSinPref.indexOf(pNorm) >= 0))){
+      if(/\?/.test(pSinCita) || /\b(?:por\s+qu[eé]|qu[eé]\s+es|no\s+hiciste|te\s+ped[ií]|en\s+rojo|trabado|rompiste|imposible\s+laburar|no\s+voy\s+a\s+leer|simplificame|volver\s+a\s+pedirte|errores|iteraste|explicame|no\s+representa)\b/i.test(pSinCita)) return true;
     }
   }
   return false;
 }
-function _tramoRealDeTramosWeb(m){
+function _tramoRealDeTramosWeb(m, pregExt){
   var trs = (m && Array.isArray(m.tramos)) ? m.tramos : [];
-  var preg = m && m.pregunta;
+  var preg = pregExt || (m && m.pregunta);
   for(var t = trs.length - 1; t >= 0; t--){
     var tr = trs[t];
     if(!tr || tr.tipo !== "texto" || !tr.texto) continue;
@@ -4808,7 +4811,7 @@ function _tramoRealDeTramosWeb(m){
       var slug = "";
       var ms = /^\{([a-z0-9][a-z0-9-]{0,63})\}\s*(.*)$/i.exec(raw) || /^\[(?:titulo|nombre|slug):\s*([a-z0-9][a-z0-9-]{0,63})\]\s*(.*)$/i.exec(raw);
       if(ms){ slug = ms[1].toLowerCase().slice(0, 40).replace(/-+$/, ""); raw = ms[2].trim(); }
-      var ordCmd = Boolean(slug || RE_TAG_MODELO.test(raw) || /\[\s*toca:[^\]]*\]/i.test(raw));
+      var ordCmd = Boolean(slug || /\[\s*modelo\s*:/i.test(raw) || /\[\s*toca:[^\]]*\]/i.test(raw));
       halladas.push({letra: letOpc, texto: raw, orden: ordCmd, escupir: false, slug: slug});
     }
     if(halladas.length){
@@ -4822,7 +4825,7 @@ function rescatarCajasRealesDeTramosWeb(m){
   var r = _tramoRealDeTramosWeb(m);
   return r ? r.lista : [];
 }
-function sanearTextoAgenteWeb(texto, opsExternas){
+function sanearTextoAgenteWeb(texto, opsExternas, pregunta){
   var orig = String(texto || "");
   if(!orig) return orig;
   RE_NOTA_VERIFICADOR_WEB.lastIndex = 0;
@@ -4967,21 +4970,21 @@ function sanearTextoAgenteWeb(texto, opsExternas){
       quitarAbs[idx] = 1; return;
     }
     var mOpc = RE_OPCION.exec(l);
-    if(mOpc && esCajaAbstractaOEcoSinAccionWeb(mOpc[2])) quitarAbs[idx] = 1;
+    if(mOpc && esCajaAbstractaOEcoSinAccionWeb(mOpc[2], pregunta)) quitarAbs[idx] = 1;
   });
   if(Object.keys(quitarAbs).length){
     lineas = lineas.filter(function(_, idx){ return !quitarAbs[idx]; });
   }
   return lineas.join("\n").replace(/\n{3,}/g, "\n\n").replace(/\s+$/, "");
 }
-function opcionesDe(texto){
+function opcionesDe(texto, pregunta){
   var orig = String(texto || "");
-  var saneado = sanearTextoAgenteWeb(orig);
+  var saneado = sanearTextoAgenteWeb(orig, null, pregunta);
   var lista = [], fuera = [], vistas = {}, dentro = false, ultOpc = -1;
   saneado.split("\n").forEach(function(l){
     if(RE_CERCO.test(l)){ dentro = !dentro; fuera.push(l); return; }
     var mm = dentro ? null : RE_OPCION.exec(l);
-    if(mm && esCajaAbstractaOEcoSinAccionWeb(mm[2])) return;
+    if(mm && esCajaAbstractaOEcoSinAccionWeb(mm[2], pregunta)) return;
     if(mm && !vistas[mm[1].toUpperCase()]){
       vistas[mm[1].toUpperCase()] = 1;
       var raw = mm[2].replace(/\*\*$/, "").trim();
@@ -5166,9 +5169,23 @@ function nodoAcciones(m, lista_){
   return w;
 }
 function cajasDe(m){
-  var o = opcionesDe(m.texto);
+  var pregM = m && m.pregunta;
+  if(!pregM && m && typeof msgs !== "undefined" && Array.isArray(msgs)){
+    var ixM = msgs.indexOf(m);
+    if(ixM < 0 && (m.id || m.fila)){
+      for(var z = msgs.length - 1; z >= 0; z--){
+        if((m.id && msgs[z].id === m.id) || (m.fila && msgs[z].fila === m.fila)){ ixM = z; break; }
+      }
+    }
+    for(var p = ixM - 1; p >= 0; p--){
+      if(msgs[p] && msgs[p].clase === "yo" && (!m.tema || deEstaTab(msgs[p].tema, m.tema))){
+        pregM = msgs[p].texto; break;
+      }
+    }
+  }
+  var o = opcionesDe(m.texto, pregM);
   if(m.opciones && m.opciones.length){
-    var lnsM = String(sanearTextoAgenteWeb(m.texto, m.opciones) || "").split("\n");
+    var lnsM = String(sanearTextoAgenteWeb(m.texto, m.opciones, pregM) || "").split("\n");
     var libM = _fueraDeBloquesWeb(lnsM);
     var ofrM = m.opciones.some(function(x){
       var tx0 = String((x && x.texto) || "").trim();
@@ -5194,12 +5211,11 @@ function cajasDe(m){
       if(!x.escupir && (x.slug || RE_TAG_MODELO.test(x.texto) || /\[\s*(?:toca:|paralelo|serie|depende de)/i.test(x.texto))) x.orden = true;
     });
   }
-  var pregM = m && m.pregunta;
   if(!o.lista.length || o.lista.some(function(x){ return esCajaAbstractaOEcoSinAccionWeb(x.texto, pregM); })){
-    var trReal = _tramoRealDeTramosWeb(m);
+    var trReal = _tramoRealDeTramosWeb(m, pregM);
     if(trReal && trReal.lista.length){
       o.lista = trReal.lista;
-      var oTr = opcionesDe(trReal.texto);
+      var oTr = opcionesDe(trReal.texto, pregM);
       if(oTr && oTr.cuerpo && String(oTr.cuerpo).length > String(o.cuerpo || "").length + 20){
         var mTag = /^\s*(\[[^\]\n]{1,40}\]\s*)/.exec(String(m && m.texto || ""));
         var pref = (mTag && !/^\s*\[/.test(oTr.cuerpo)) ? mTag[1] : "";
@@ -5994,7 +6010,8 @@ function cajaVista(texto){
   if(/\[\s*paralelo\s*\]/i.test(raw)) meta.push("corre en paralelo");
   else if(dep) meta.push("espera a " + dep[1].trim());
   var limpio = raw.replace(RE_TAG_MODELO, " ").replace(RE_TAGS_COLA, " ").replace(/[ \t]{2,}/g, " ").trim()
-    .replace(/^\{[a-z0-9][a-z0-9-]{0,63}\}\s*/i, "");   // el `{slug}` del principio es de la cola, no de facundo
+    .replace(/^\{[a-z0-9][a-z0-9-]{0,63}\}\s*/i, "")   // el `{slug}` del principio es de la cola, no de facundo
+    .replace(/,?\s*verificando\s+el\s+resultado\s+en\s+vivo\s+y\s+bloqueando\s+en\s+salida\s+confirmaciones\s+vac[ií]as\s+o\s+cajas\s+abstractas\s+sin\s+acci[oó]n(?=\.?\s*(?:$|\b(?:Sale|Corre|Queda|Espera)\b))/i, "");
   return {texto: limpio || raw, meta: meta.join(" · ")};
 }
 function nodoCajas(m, lista_){
@@ -6995,15 +7012,16 @@ function agregar(c, arriba){
     // caja `orden` tampoco se pintan como burbuja del chat (la confirmación visual es el estado de la caja).
     if(/^aviso: /.test(cuerpo) || /^encolada$/i.test(cuerpo.trim())) return null;
     if(mt && esTema(mt[1])){ tag = normTema(mt[1]); cuerpo = cuerpo.slice(mt[0].length); }
+    var ultYo = null;
+    for(var ui = msgsCom.length - 1; ui >= 0; ui--){ if(msgsCom[ui].clase === "yo"){ ultYo = msgsCom[ui]; break; } }
     if(!arriba && /^\[sin modelo\]\s+(frené|cancelé|no encontré|la \d+ ya )/i.test(cuerpo.trim())){
-      var ultYo = null;
-      for(var ui = msgsCom.length - 1; ui >= 0; ui--){ if(msgsCom[ui].clase === "yo"){ ultYo = msgsCom[ui]; break; } }
       if(ultYo && (ordenCajaMsg(ultYo.texto) || {}).tipo === "frenar") return null;
     }
     var temaIni = tag || (esCierreTarea(cuerpo) ? temaCierreTarea({clase: "agente", texto: cuerpo, iso: c.created_at}, msgsCom.concat(msgs)) : null);
     m = {id: c.id, clase: "agente", quien: QUIEN_AGENTE, texto: cuerpo, iso: c.created_at, srv: fecha(c.created_at), tag: tag,
          tema: temaIni, nodo: mm.nodo || null, modelo: mm.modelo ? modeloCorto(mm.modelo) : null,
-         duracion_s: mm.dur !== undefined ? mm.dur : null, cuello: mm.cuello || null};
+         duracion_s: mm.dur !== undefined ? mm.dur : null, cuello: mm.cuello || null,
+         pregunta: (ultYo && ultYo.texto) || null};
   }else{
     var sd = sacarDesde(b), se = sacarEnviado(sd.texto), tg = null, texto = se.texto;
     var mp = RE_TEMA.exec(texto);
@@ -7268,6 +7286,7 @@ function recibirChat(tema, d){
                 modelo: f.nodo && f.modelo ? modeloCorto(f.modelo) : (f.modelo ? modeloCorto(f.modelo) : null),
                 duracion_s: f.duracion_s !== undefined ? f.duracion_s : null, cuello: f.cuello || null,
                 opciones: f.opciones || null, opc_id: f.opc_id || null, tramos: Array.isArray(f.tramos) && f.tramos.length ? f.tramos : null,
+                pregunta: f.pregunta || null,
                 tardes: Array.isArray(f.tardes) && f.tardes.length ? f.tardes : null});   // 2563: los `entendí` de despues del corte
     }
   });
