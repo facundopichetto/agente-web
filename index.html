@@ -13,8 +13,8 @@
 <meta http-equiv="expires" content="0">
 <meta name="referrer" content="no-referrer">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="agente-web-version" content="4.664">
-<link rel="manifest" href="manifest.json?v=4.664">
+<meta name="agente-web-version" content="4.665">
+<link rel="manifest" href="manifest.json?v=4.665">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -27,7 +27,7 @@
      el texto del chat va en la paleta fluo (resaltar()): **negrita** amarilla, `code` cian, ## magenta,
      tablas con cabecera y filas alternadas, --- verde tenue, [tag] verde, ORDEN:/PROPUESTA: amarillo.
      lo chequea `python3 -m recetas.prueba_web_color` (va adentro de prueba_web). -->
-<link id="cssppal" rel="stylesheet" href="estilos.css?v=4.664">
+<link id="cssppal" rel="stylesheet" href="estilos.css?v=4.665">
 <link id="csstema" rel="stylesheet" href="tema-facu.css?v=4.607">
 <style id="css-dock-mac">
 /* {board-dock-fullscreen} (facundo, 2026-11-16): en la mac a pantalla completa el dock asoma al empujar el puntero
@@ -4186,13 +4186,19 @@ function nodoMsg(m){
   var hilo = null;
   if(m.clase === "agente" && m.tramos && m.tramos.length){
     var trs = tramosSinFinal(m.tramos, finalCuerpo) || [];
-    var tt = trs.filter(function(t){
-      if(!t || !tipoTramo(t) || tipoTramo(t) === "caja") return false;
+    var tt = [];
+    trs.forEach(function(t){
+      if(!t || !tipoTramo(t) || tipoTramo(t) === "caja") return;
       var s = String(t.texto || "").trim();
-      if(!s) return false;
-      if(t.tipo === "texto" && (RE_OPCION.test(s) || s.indexOf("OPCION ") >= 0 || s.indexOf("OPCIÓN ") >= 0)) return false;
-      if(t.tipo === "texto" && dr.bloques.length && /^\s*(?:```|~~~)/m.test(s)) return false;
-      return true;
+      if(!s) return;
+      if(t.tipo === "texto"){
+        var sLimp = limpiarOpcionesDeTramoWeb(s);
+        if(!sLimp || tramoDuplicaCuerpo(sLimp, finalCuerpo)) return;
+        if(dr.bloques.length && /^\s*(?:```|~~~)/m.test(sLimp)) return;
+        tt.push(Object.assign({}, t, {texto: sLimp}));
+        return;
+      }
+      tt.push(t);
     });
     if(tt.length){
       hilo = document.createElement("div"); hilo.className = "hilo";
@@ -4567,10 +4573,9 @@ function _tieneTablaFueraDeBloquesWeb(texto){
 function esInformeTareaWeb(texto){
   var t = String(texto || "");
   RE_NOTA_VERIFICADOR_WEB.lastIndex = 0;
-  return RE_NOTA_VERIFICADOR_WEB.test(t)
-    || RE_ENCABEZADO_INFORME_WEB.test(t)
-    || RE_CIERRE_COMPLETAS_WEB.test(t)
-    || RE_SENAL_INFORME_CUERPO_WEB.test(t);
+  if(RE_NOTA_VERIFICADOR_WEB.test(t) || RE_ENCABEZADO_INFORME_WEB.test(t)) return true;
+  if(/^\s*(?:[-*]\s+)?\**OPCI[OÓ]N\s+[A-P]\**\s*[:)\.]\**\s*(?:\{[a-z0-9][a-z0-9_-]*\}|\[\s*modelo\s*:)/im.test(t)) return false;
+  return RE_CIERRE_COMPLETAS_WEB.test(t) || RE_SENAL_INFORME_CUERPO_WEB.test(t);
 }
 function _hayDraftEnJuegoWeb(lineas, libres, ofrece, esInf){
   if(ofrece) return true;
@@ -12664,10 +12669,43 @@ function pintarVuelo(){
 function normTramo(t){
   return String(t || "").replace(/^\s*\[[\w\/#-]+\]\s*/, "").replace(/\s+/g, " ").trim();
 }
-// {encolar-deduplicar}: detecta si un tramo de texto duplica o es redundante contra el cuerpo final
+// 6832 {unificar-stream-intocable}: quita solo las lineas `OPCION A/B/C:` al pie de un tramo de texto (que pasan a
+// renderizarse como cajas `.opcion` tocables abajo del mensaje) sin borrar nunca la prosa emitida en el stream.
+function limpiarOpcionesDeTramoWeb(txt){
+  var s = String(txt || "");
+  if(!s) return "";
+  var od = opcionesDe(s);
+  var base = (od && od.cuerpo !== null) ? String(od.cuerpo || "") : s;
+  var lns = base.split("\n").filter(function(l){
+    var t = l.trim();
+    if(!t) return true;
+    if(RE_OPCION.test(t) || /^(?:[-*]\s+)?\**OPCI[OÓ]N\s+[A-P]\b/i.test(t)) return false;
+    return true;
+  });
+  return lns.join("\n").replace(/\n{3,}/g, "\n\n").trim();
+}
+// 6832 {unificar-stream-intocable}: una vez impreso un fragmento de texto en el stream en vivo (`vk.texto`),
+// las actualizaciones subsiguientes solo pueden extenderlo o cerrar el cursor delta, nunca borrar, encoger ni
+// reescribir lo que ya se imprimió en pantalla.
+function preservarStreamInmutableWeb(prevTxt, nuevoTxt, esDelta){
+  var prev = String(prevTxt || "");
+  var nuevo = String(nuevoTxt || "");
+  if(!prev) return nuevo;
+  if(!nuevo) return prev;
+  if(nuevo.indexOf(prev) === 0) return nuevo;
+  if(prev.indexOf(nuevo) === 0) return prev;
+  var prevBase = prev.replace(/[.…\s]+$/, "");
+  if(prevBase && prevBase.length >= 6 && nuevo.indexOf(prevBase) === 0) return nuevo;
+  if(esDelta && nuevo.length < prev.length && prev.indexOf(nuevo) < 0) return prev + nuevo;
+  return prev;
+}
+// {encolar-deduplicar} + 6832 {unificar-stream-intocable}: detecta si un tramo de texto ya está contenido íntegro
+// en el cuerpo final; si el cuerpo final fue recortado o reescrito y es más corto que la prosa del tramo emitido,
+// NO se considera duplicado para que el texto ya leído en el stream nunca desaparezca al cerrar el turno.
 function tramoDuplicaCuerpo(tTexto, finalTxt){
   if(!tTexto || !finalTxt) return false;
-  var a = normTramo(tTexto), b = normTramo(finalTxt);
+  var aLimp = limpiarOpcionesDeTramoWeb(tTexto), bLimp = limpiarOpcionesDeTramoWeb(finalTxt);
+  var a = normTramo(aLimp || tTexto), b = normTramo(bLimp || finalTxt);
   if(!a || !b) return false;
   if(a === b) return true;
   var sa = opcionesDe(tTexto).cuerpo, sb = opcionesDe(finalTxt).cuerpo;
@@ -12676,11 +12714,10 @@ function tramoDuplicaCuerpo(tTexto, finalTxt){
   var aMin = a2 || a, bMin = b2 || b;
   var minLen = 12;
   if(aMin.length >= minLen && bMin.indexOf(aMin) >= 0) return true;
+  if(aMin.length > bMin.length + 20) return false;
   if(bMin.length >= minLen && aMin.indexOf(bMin) >= 0) return true;
   var prefA = aMin.slice(0, 120);
-  if(prefA.length >= minLen && bMin.indexOf(prefA) >= 0) return true;
-  var prefB = bMin.slice(0, 120);
-  if(prefB.length >= minLen && aMin.indexOf(prefB) >= 0) return true;
+  if(prefA.length >= minLen && bMin.indexOf(prefA) >= 0 && bMin.length + 20 >= aMin.length) return true;
   return false;
 }
 function tipoTramo(t){
@@ -12754,13 +12791,7 @@ function vueloTramos(lista, vTarget){
     if(tk && vk && (tk.delta || vk.delta) && (tk.tipo === "texto" || tk.tipo === "thinking") && (vk.tipo === "texto" || vk.tipo === "thinking")){
       var txtNuevo = String(tk.texto || "");
       if(txtNuevo !== String(vk.texto || "") || !!tk.delta !== !!vk.delta){
-        if(vk.texto && txtNuevo && vk.texto.startsWith(txtNuevo) && tk.delta){
-          // snapshot más corto que el delta ya acumulado en vivo: conservar vk.texto
-        } else if(vk.texto && txtNuevo && !txtNuevo.startsWith(vk.texto) && txtNuevo.length < vk.texto.length && tk.delta){
-          vk.texto += txtNuevo;
-        } else {
-          vk.texto = txtNuevo;
-        }
+        vk.texto = preservarStreamInmutableWeb(vk.texto, txtNuevo, !!tk.delta);
         vk.delta = !!tk.delta;
         if(hilo){
           var nk = hilo.querySelector('.tramo[data-i="' + k + '"]') || hilo.children[k];
@@ -20457,6 +20488,7 @@ window.__agente = {
   tramos: function(){ return lista ? [].map.call(lista.querySelectorAll(".msg .hilo .tramo"), function(d){
     return {clase: d.className, texto: d.textContent, msg: (d.closest(".msg") || {}).id || ((d.closest(".msg") || {}).dataset || {}).id || ""}; }) : []; },
   tramosSinFinal: tramosSinFinal, normTramo: normTramo, tramoDuplicaCuerpo: tramoDuplicaCuerpo,
+  limpiarOpcionesDeTramoWeb: limpiarOpcionesDeTramoWeb, preservarStreamInmutableWeb: preservarStreamInmutableWeb,
   // 1793: el board por modulos. `prueba_web_modulos` mira desde aca que un repintado no toque el chat,
   // que `destruir()` no deje timers ni handlers colgados y que el fallback al reload siga estando.
   modulos: MODULOS,
