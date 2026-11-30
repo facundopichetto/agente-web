@@ -1901,8 +1901,8 @@
       "effort": "high"
     },
     "flos": {
-      "motor": "claude",
-      "modelo": "opus"
+      "motor": "agy",
+      "modelo": "agy"
     },
     "flos#2": {
       "motor": "claude",
@@ -1928,7 +1928,8 @@
     },
     "personal": {
       "motor": "agy",
-      "modelo": "agy"
+      "modelo": "gemini-4-argon",
+      "effort": "low"
     },
     "plata": {
       "motor": "claude",
