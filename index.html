@@ -13,8 +13,8 @@
 <meta http-equiv="expires" content="0">
 <meta name="referrer" content="no-referrer">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="agente-web-version" content="4.665">
-<link rel="manifest" href="manifest.json?v=4.665">
+<meta name="agente-web-version" content="4.666">
+<link rel="manifest" href="manifest.json?v=4.666">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -27,7 +27,7 @@
      el texto del chat va en la paleta fluo (resaltar()): **negrita** amarilla, `code` cian, ## magenta,
      tablas con cabecera y filas alternadas, --- verde tenue, [tag] verde, ORDEN:/PROPUESTA: amarillo.
      lo chequea `python3 -m recetas.prueba_web_color` (va adentro de prueba_web). -->
-<link id="cssppal" rel="stylesheet" href="estilos.css?v=4.665">
+<link id="cssppal" rel="stylesheet" href="estilos.css?v=4.666">
 <link id="csstema" rel="stylesheet" href="tema-facu.css?v=4.607">
 <style id="css-dock-mac">
 /* {board-dock-fullscreen} (facundo, 2026-11-16): en la mac a pantalla completa el dock asoma al empujar el puntero
@@ -4759,6 +4759,53 @@ function _recortarResumenCortoWeb(lineas){
   }
   return paso1;
 }
+function esCajaAbstractaOEcoSinAccionWeb(texto){
+  var s = String(texto || "").trim();
+  if(!s) return true;
+  var c = s.replace(/^\s*(?:[-*]\s+)?\**OPCI[OÓ]N\s+[A-P]\**\s*[:)\.]\**\s*/i, "").replace(/\*\*$/, "").trim();
+  c = c.replace(/^\[escupir(?:\s+[0-9a-f]{4,12})?\]\s*/i, "").replace(/\s*\[escupir(?:\s+[0-9a-f]{4,12})?\]$/i, "").trim();
+  c = c.replace(/\{[a-z0-9][a-z0-9_-]*\}/gi, " ");
+  c = c.replace(/\[\s*(?:modelo|motor|confianza|toca|hilo|contexto|depende\s+de|paralelo|serie|secuencia|excluyente)[^\]]*\]/gi, " ");
+  c = c.replace(/\s*\b(?:Sale|Corre|Queda\s+lista\s+para\s+correr|Espera\s+a\s+las\s+tareas)\s+ahora(?:\s+mismo)?(?:\s+en\s+paralelo)?[^.]*\.?\s*$/i, "");
+  c = c.replace(/,?\s*verificando\s+el\s+resultado\s+en\s+vivo\s+y\s+bloqueando\s+en\s+salida\s+confirmaciones\s+vac[ií]as\s+o\s+cajas\s+abstractas\s+sin\s+acci[oó]n\.?\s*$/i, "");
+  c = c.replace(/\s+/g, " ").trim().replace(/^[.,;:\s]+|[.,;:\s]+$/g, "");
+  if(!c) return true;
+  if(/\bimplementar\s+en\s+secuencia\s+primero\s+\[\s*confianza\s*:/i.test(s)) return true;
+  if(/^(?:solucionar|resolver|arreglar|reparar|corregir)(?:\s+(?:esto|eso|el\s+problema(?:\s+general(?:\s+reportado\s+en\s+el\s+hilo)?)?|la\s+falla|el\s+desv[ií]o|las\s+cosas))?(?:\s+de\s+ra[ií]z)?(?:\s+blab?\s*la|\s+bla\s*bla|\s+para\s+que\s+no\s+(?:pase|vuelva\s+a\s+pasar)\s+m[aá]s)?$/i.test(c)) return true;
+  if(/^ejecutar\s+en\s+c[oó]digo\s+la\s+soluci[oó]n\s+de\s+ra[ií]z\s+al\s+reclamo(?:\s+del\s+sistema)?$/i.test(c)) return true;
+  if(/^ejecutar\s+y\s+revisar\s+(?:es\s+imposible\s+laburar|qu[eé]\s+es\s+["“']?ig-cola|por\s+qu[eé]\s+(?:est[aá]\s+todo\s+trabado|aparece)|resolve\s+el\s+problema[\s.]*la\s+concha)/i.test(c)) return true;
+  if(/(?:entiendo\s+que\s+esto\s+significa\s+que\s+no\s+hiciste\s+lo\s+que\s+te\s+ped[ií]|qu[eé]\s+caja\s+tengo\s+que\s+tocar\s+para\s+que\s+hagas\s+lo\s+que\s*t?\s*e\s+ped[ií]|no\s+hay\s+nada\s+de\s+esto\s+que\s+lo\s+podamos\s*\/\s*tenga(?:mos|oms)\s+que\s+hacer\s+nosotros|qu[eé]\s+mierda\s+pasa\s+con\s+el\s+ticket\s+que\s+supuestamente\s+no\s+est[aá]\s+en\s+live)/i.test(c)) return true;
+  return false;
+}
+function rescatarCajasRealesDeTramosWeb(m){
+  var trs = (m && Array.isArray(m.tramos)) ? m.tramos : [];
+  for(var t = trs.length - 1; t >= 0; t--){
+    var tr = trs[t];
+    if(!tr || tr.tipo !== "texto" || !tr.texto) continue;
+    var lns = String(tr.texto).split("\n"), dentro = false, halladas = [], vistas = {};
+    for(var i = 0; i < lns.length; i++){
+      var l = lns[i];
+      if(RE_CERCO.test(l)){ dentro = !dentro; continue; }
+      if(dentro) continue;
+      var mm = RE_OPCION.exec(l);
+      if(!mm) continue;
+      var letOpc = mm[1].toUpperCase(), raw = mm[2].replace(/\*\*$/, "").trim();
+      var esc = /^\[escupir(?:\s+[0-9a-f]{4,12})?\]\s*/i.test(raw) || /\s*\[escupir(?:\s+[0-9a-f]{4,12})?\]$/i.test(raw);
+      if(esc || esCajaAbstractaOEcoSinAccionWeb(raw) || vistas[letOpc]) continue;
+      vistas[letOpc] = 1;
+      var slug = "";
+      var ms = /^\{([a-z0-9][a-z0-9-]{0,39})\}\s*(.*)$/i.exec(raw) || /^\[(?:titulo|nombre|slug):\s*([a-z0-9][a-z0-9-]{0,39})\]\s*(.*)$/i.exec(raw);
+      if(ms){ slug = ms[1].toLowerCase(); raw = ms[2].trim(); }
+      var ordCmd = Boolean(slug || RE_TAG_MODELO.test(raw) || /\[\s*toca:[^\]]*\]/i.test(raw));
+      halladas.push({letra: letOpc, texto: raw, orden: ordCmd, escupir: false, slug: slug});
+    }
+    if(halladas.length){
+      halladas.sort(function(a, b){ return a.letra < b.letra ? -1 : 1; });
+      return halladas;
+    }
+  }
+  return [];
+}
 function sanearTextoAgenteWeb(texto, opsExternas){
   var orig = String(texto || "");
   if(!orig) return orig;
@@ -4887,7 +4934,27 @@ function sanearTextoAgenteWeb(texto, opsExternas){
     }
     if(Object.keys(quitarG).length){
       lineas = lineas.filter(function(_, idx){ return !quitarG[idx]; });
+      libres = _fueraDeBloquesWeb(lineas); libMap = {};
+      libres.forEach(function(idx){ libMap[idx] = 1; });
     }
+  }
+  var tieneProsaSinTraza = libres.some(function(idx){
+    var s = lineas[idx].trim();
+    if(!s || RE_OPCION.test(s)) return false;
+    if(/^(?:\[[\w\/#-]+\]\s*)?agy\s+respondiendo\.?$/i.test(s) || /^»\s+(?:leyendo|buscando|esperando|consultando)\b/i.test(s)) return false;
+    return true;
+  });
+  var quitarAbs = {};
+  libres.forEach(function(idx){
+    var l = lineas[idx], s = l.trim();
+    if(tieneProsaSinTraza && (/^(?:\[[\w\/#-]+\]\s*)?agy\s+respondiendo\.?$/i.test(s) || /^»\s+(?:leyendo|buscando|esperando|consultando)\b/i.test(s))){
+      quitarAbs[idx] = 1; return;
+    }
+    var mOpc = RE_OPCION.exec(l);
+    if(mOpc && esCajaAbstractaOEcoSinAccionWeb(mOpc[2])) quitarAbs[idx] = 1;
+  });
+  if(Object.keys(quitarAbs).length){
+    lineas = lineas.filter(function(_, idx){ return !quitarAbs[idx]; });
   }
   return lineas.join("\n").replace(/\n{3,}/g, "\n\n").replace(/\s+$/, "");
 }
@@ -4898,6 +4965,7 @@ function opcionesDe(texto){
   saneado.split("\n").forEach(function(l){
     if(RE_CERCO.test(l)){ dentro = !dentro; fuera.push(l); return; }
     var mm = dentro ? null : RE_OPCION.exec(l);
+    if(mm && esCajaAbstractaOEcoSinAccionWeb(mm[2])) return;
     if(mm && !vistas[mm[1].toUpperCase()]){
       vistas[mm[1].toUpperCase()] = 1;
       var raw = mm[2].replace(/\*\*$/, "").trim();
@@ -5109,6 +5177,11 @@ function cajasDe(m){
     o.lista.forEach(function(x){
       if(!x.escupir && (x.slug || RE_TAG_MODELO.test(x.texto) || /\[\s*(?:toca:|paralelo|serie|depende de)/i.test(x.texto))) x.orden = true;
     });
+  }
+  if(!o.lista.length || o.lista.some(function(x){ return esCajaAbstractaOEcoSinAccionWeb(x.texto); })){
+    var rescatadas = rescatarCajasRealesDeTramosWeb(m);
+    if(rescatadas.length) o.lista = rescatadas;
+    else o.lista = o.lista.filter(function(x){ return !esCajaAbstractaOEcoSinAccionWeb(x.texto); });
   }
   // 1658 {cajas}: una oportunidad se ofrece como cajas grandes con el texto de cada opcion adentro (nunca
   // mas los chips `op N X`). el toque sigue mandando el `op N X` crudo, que el daemon resuelve sin modelo.
@@ -20512,7 +20585,8 @@ window.__agente = {
   modHtml: modHtml, partes: function(){ return {vistas: partesVistas, ult: partesUlt}; },
   ponerPartes: function(p){ partesVistas = p || null; },
   partesDistintas: partesDistintas, partePintable: partePintable, aplicarPartes: aplicarPartes,
-  draftsDe: draftsDe, sanearTextoAgenteWeb: sanearTextoAgenteWeb, esBloqueDraftRealWeb: esBloqueDraftRealWeb
+  draftsDe: draftsDe, sanearTextoAgenteWeb: sanearTextoAgenteWeb, esBloqueDraftRealWeb: esBloqueDraftRealWeb,
+  esCajaAbstractaOEcoSinAccionWeb: esCajaAbstractaOEcoSinAccionWeb, rescatarCajasRealesDeTramosWeb: rescatarCajasRealesDeTramosWeb
 };
 
 })();
