@@ -36,6 +36,32 @@
     return parts.join(" | ");
   }
 
+  function isInternalTool(ev) {
+    if (!ev) return false;
+    var name = String(ev.tool_name || "").toLowerCase();
+    var sum = String(ev.summary || "");
+    var path = ev.parameters && (ev.parameters.Path || ev.parameters.file_path || ev.parameters.path || "");
+    if ((name === "read_file" || name === "view_file" || name === "read") &&
+        (/agy-prompt-chat-/i.test(sum) || /agy-prompt-chat-/i.test(String(path)))) {
+      return true;
+    }
+    return false;
+  }
+
+  function cleanInlineProse(raw) {
+    // Strip raw protocol lines (OPCION A: [escupir]..., ORDEN:..., » ...) so they don't flash and vanish
+    var lines = String(raw || "").replace(/\r\n/g, "\n").split("\n");
+    var kept = [];
+    for (var i = 0; i < lines.length; i++) {
+      var trimmed = lines[i].trim();
+      if (/^OPCION\s+[A-Z]\s*:/i.test(trimmed)) continue;
+      if (/^ORDEN\s*:/i.test(trimmed)) continue;
+      if (/^»\s/.test(trimmed)) continue;
+      kept.push(lines[i]);
+    }
+    return kept.join("\n").replace(/\n{3,}/g, "\n\n").trim();
+  }
+
   function renderInlineMd(line) {
     var out = esc(line);
     out = out.replace(/`([^`]+)`/g, "<code>$1</code>");
@@ -132,6 +158,7 @@
     this.turns = {};
     this.currentTurnKey = null;
     this.turnOrder = [];
+    this.hasVisibleContent = false;
     this._timer = setInterval(this._tick.bind(this), 250);
   }
 
@@ -146,6 +173,7 @@
     this.turns = {};
     this.currentTurnKey = null;
     this.turnOrder = [];
+    this.hasVisibleContent = false;
     if (this.container) this.container.innerHTML = "";
   };
 
@@ -161,14 +189,13 @@
   };
 
   StreamRenderer.prototype._getOrCreateTurn = function (ev) {
+    // In inline mode, reuse the single active turn container so chained passes / fallbacks NEVER wipe & flash!
+    if (this.inline && this.currentTurnKey && this.turns[this.currentTurnKey]) {
+      return this.turns[this.currentTurnKey];
+    }
     var tid = ev && ev.turno_id != null ? String(ev.turno_id) : (this.currentTurnKey || "live");
-    if (ev && ev.type === "turn_start") {
-      if (this.inline) {
-        this.clear();
-      }
-      if (this.turns[tid]) {
-        tid = tid + "-" + (ev.seq || Date.now());
-      }
+    if (!this.inline && ev && ev.type === "turn_start" && this.turns[tid]) {
+      tid = tid + "-" + (ev.seq || Date.now());
     }
     var t = this.turns[tid];
     if (!t) {
@@ -181,19 +208,19 @@
 
       var dot = document.createElement("span");
       dot.className = "sv2-dot";
+      var usageEl = document.createElement("span");
+      usageEl.className = "sv2-usage";
       var modelEl = document.createElement("span");
       modelEl.className = "sv2-model";
-      modelEl.textContent = (ev && ev.model) ? String(ev.model) : "stream";
+      modelEl.textContent = (ev && ev.model) ? String(ev.model) : "";
       var elapsedEl = document.createElement("span");
       elapsedEl.className = "sv2-elapsed";
       elapsedEl.textContent = "0.0s";
-      var usageEl = document.createElement("span");
-      usageEl.className = "sv2-usage";
 
       head.appendChild(dot);
+      head.appendChild(usageEl);
       head.appendChild(modelEl);
       head.appendChild(elapsedEl);
-      head.appendChild(usageEl);
       root.appendChild(head);
 
       if (!this.inline && ev && ev.prompt_preview) {
@@ -238,9 +265,7 @@
       th.done = true;
       var dur = fmtDur(Math.max(0, (Date.now() / 1000) - th.tStart));
       th.labelEl.textContent = dur ? ("Pensamiento · " + dur) : "Pensamiento";
-      if (!th.userToggled) {
-        th.details.open = false;
-      }
+      if (!th.userToggled) th.details.open = false;
       t.activeThink = null;
     }
   };
@@ -248,14 +273,19 @@
   StreamRenderer.prototype._finishText = function (t) {
     if (t.activeText) {
       t.activeText.streaming = false;
-      t.activeText.el.innerHTML = renderMd(t.activeText.raw, false);
+      var txt = this.inline ? cleanInlineProse(t.activeText.raw) : t.activeText.raw;
+      if (txt) {
+        t.activeText.el.innerHTML = renderMd(txt, false);
+      } else {
+        t.activeText.el.remove();
+      }
       t.activeText = null;
     }
   };
 
   StreamRenderer.prototype._applyUsage = function (t, u, stepIndex, isFinal) {
     if (!u || typeof u !== "object") return;
-    if (isFinal) {
+    if (isFinal && !this.inline) {
       t.usageAcc = {
         input_tokens: Number(u.input_tokens || 0) || t.usageAcc.input_tokens,
         output_tokens: Number(u.output_tokens || 0) || t.usageAcc.output_tokens,
@@ -280,6 +310,7 @@
 
   StreamRenderer.prototype._renderChecklist = function (t, steps) {
     if (!Array.isArray(steps) || !steps.length) return;
+    this.hasVisibleContent = true;
     if (!t.checklistEl) {
       t.checklistEl = document.createElement("div");
       t.checklistEl.className = "sv2-checklist";
@@ -315,9 +346,13 @@
   };
 
   StreamRenderer.prototype.handleEvent = function (ev) {
-    if (!ev || typeof ev !== "object") return;
+    if (!ev || typeof ev !== "object") return false;
     var type = ev.type;
-    if (!type || type === "hello") return;
+    if (!type || type === "hello") return false;
+
+    if ((type === "tool_start" || type === "tool_done") && isInternalTool(ev)) {
+      return false;
+    }
 
     var t = this._getOrCreateTurn(ev);
 
@@ -327,9 +362,11 @@
       }
       t.running = true;
       t.root.className = "sv2-turn sv2-running";
+      this._finishText(t);
     } else if (type === "model_init") {
       if (ev.model) t.modelEl.textContent = ev.model;
     } else if (type === "thinking_delta") {
+      this.hasVisibleContent = true;
       this._finishText(t);
       if (!t.activeThink) {
         var det = document.createElement("details");
@@ -357,9 +394,11 @@
       t.activeThink.bodyEl.scrollTop = t.activeThink.bodyEl.scrollHeight;
       if (ev.done) this._closeThinking(t);
     } else if (type === "tool_start" || type === "tool_done") {
+      this.hasVisibleContent = true;
       this._closeThinking(t);
       this._finishText(t);
-      var key = ev.step_index != null ? ("idx:" + ev.step_index) : ("tool:" + (ev.tool_name || "") + ":" + (ev.summary || ""));
+      var key = (ev.turno_id != null ? String(ev.turno_id) + ":" : "") +
+                (ev.step_index != null ? ("idx:" + ev.step_index) : ("tool:" + (ev.tool_name || "") + ":" + (ev.summary || "")));
       var card = t.tools[key];
       if (!card) {
         var dTool = document.createElement("details");
@@ -373,7 +412,7 @@
         badge.textContent = ev.tool_name || "tool";
         var summaryEl = document.createElement("span");
         summaryEl.className = "sv2-tool-summary";
-        summaryEl.textContent = ev.summary || ev.tool_name || "";
+        summaryEl.textContent = ev.summary ? ("(" + ev.summary + ")") : "";
         var durEl = document.createElement("span");
         durEl.className = "sv2-tool-dur";
 
@@ -402,12 +441,12 @@
       }
 
       if (ev.tool_name) card.badge.textContent = ev.tool_name;
-      if (ev.summary) card.summaryEl.textContent = ev.summary;
+      if (ev.summary) card.summaryEl.textContent = "(" + ev.summary + ")";
 
       if (type === "tool_done") {
         var isErr = ev.status === "error";
         card.details.className = "sv2-tool " + (isErr ? "sv2-tool-error" : "sv2-tool-done");
-        card.icon.innerHTML = isErr ? '<span class="sv2-icon-err">✕</span>' : '<span class="sv2-icon-ok">✓</span>';
+        card.icon.innerHTML = isErr ? '<span class="sv2-icon-err">✕</span>' : '<span class="sv2-icon-ok">●</span>';
         var durVal = ev.duration_s != null ? ev.duration_s : Math.max(0, (Date.now() / 1000) - card.tStart);
         card.durEl.textContent = fmtDur(durVal);
       }
@@ -432,7 +471,11 @@
         t.activeText = { el: txtEl, raw: "", streaming: true };
       }
       t.activeText.raw += String(ev.text || "");
-      t.activeText.el.innerHTML = renderMd(t.activeText.raw, true);
+      var shown = this.inline ? cleanInlineProse(t.activeText.raw) : t.activeText.raw;
+      if (shown) {
+        this.hasVisibleContent = true;
+        t.activeText.el.innerHTML = renderMd(shown, true);
+      }
     } else if (type === "steps_update") {
       this._renderChecklist(t, ev.steps);
     } else if (type === "step_done") {
@@ -447,25 +490,28 @@
     } else if (type === "turn_done") {
       this._closeThinking(t);
       this._finishText(t);
-      t.running = false;
-      var isErrTurn = ev.status === "error";
-      t.root.className = "sv2-turn " + (isErrTurn ? "sv2-error" : "sv2-done");
-      var totalDur = ev.duration_s != null ? ev.duration_s : Math.max(0, (Date.now() / 1000) - t.tStart);
-      t.elapsedEl.textContent = fmtDur(totalDur);
-      if (ev.usage) {
-        this._applyUsage(t, ev.usage, null, true);
-      }
-      if (ev.error) {
-        var errBox = document.createElement("div");
-        errBox.className = "sv2-err-box";
-        errBox.textContent = ev.error;
-        t.stepsEl.appendChild(errBox);
+      if (!this.inline) {
+        t.running = false;
+        var isErrTurn = ev.status === "error";
+        t.root.className = "sv2-turn " + (isErrTurn ? "sv2-error" : "sv2-done");
+        var totalDur = ev.duration_s != null ? ev.duration_s : Math.max(0, (Date.now() / 1000) - t.tStart);
+        t.elapsedEl.textContent = fmtDur(totalDur);
+        if (ev.usage) this._applyUsage(t, ev.usage, null, true);
+        if (ev.error) {
+          var errBox = document.createElement("div");
+          errBox.className = "sv2-err-box";
+          errBox.textContent = ev.error;
+          t.stepsEl.appendChild(errBox);
+        }
+      } else if (ev.usage) {
+        this._applyUsage(t, ev.usage, "done:" + (ev.turno_id || ""), false);
       }
     }
 
     if (this.onScrollNeeded) {
       this.onScrollNeeded();
     }
+    return this.hasVisibleContent;
   };
 
   function connectSSE(opts) {
@@ -590,7 +636,7 @@
     fmtUsage: fmtUsage
   };
 
-  // --- Safe, zero-invasive integration hook for Flos web/index.html (flos/sos + ?stream=v2) ---
+  // --- Flicker-free integration hook for Flos web/index.html ---
   function initBoardIntegration() {
     try {
       var panelChat = document.getElementById("panel-chat");
@@ -661,16 +707,26 @@
         }
       }
 
-      function setSosEnabled(on) {
+      function setEnabled(on) {
         try { localStorage.setItem(LS_KEY, on ? "1" : "0"); } catch (e) {}
       }
 
       var inlineConn = null;
       var inlineRenderer = null;
-      var inlineVueloId = null;
-      var inlineStartSec = 0;
+      var inlineTab = null;
+      var inlineMount = null;
+      var inlineActivated = false;
+      var stopTimer = null;
 
-      function stopInline() {
+      function cancelPendingStop() {
+        if (stopTimer) {
+          clearTimeout(stopTimer);
+          stopTimer = null;
+        }
+      }
+
+      function stopInlineNow() {
+        cancelPendingStop();
         if (inlineConn) {
           inlineConn.stop();
           inlineConn = null;
@@ -685,7 +741,34 @@
           var old = vEl.querySelector(".sv2-inline");
           if (old) old.remove();
         }
-        inlineVueloId = null;
+        inlineTab = null;
+        inlineMount = null;
+        inlineActivated = false;
+      }
+
+      function scheduleStop() {
+        if (stopTimer || !inlineConn) return;
+        // Grace window: if Flos's pintarVuelo() removes and immediately recreates #vuelo, we DON'T flicker or drop SSE!
+        stopTimer = setTimeout(function () {
+          stopTimer = null;
+          var vEl = document.getElementById("vuelo");
+          var tab = activeTab();
+          if (!vEl || !tab || !isEnabledForTab(tab) || tab !== inlineTab) {
+            stopInlineNow();
+          } else {
+            attachMountIfReady(vEl);
+          }
+        }, 450);
+      }
+
+      function attachMountIfReady(vEl) {
+        if (!vEl || !inlineMount || !inlineActivated) return;
+        if (!vEl.contains(inlineMount)) {
+          vEl.appendChild(inlineMount);
+        }
+        if (!vEl.classList.contains("sv2-active")) {
+          vEl.classList.add("sv2-active");
+        }
       }
 
       function ensureSosButtons() {
@@ -701,14 +784,14 @@
         btn.type = "button";
         btn.className = "sv2-bar-btn" + (on ? " sv2-on" : "");
         btn.textContent = on ? "⚡ stream v2" : "stream v2";
-        btn.title = "Alternar stream en vivo estilo Antigravity para flos/sos";
+        btn.title = "Alternar stream en vivo estilo Antigravity";
         btn.addEventListener("click", function () {
           var next = !isEnabledForTab("flos/sos");
-          setSosEnabled(next);
+          setEnabled(next);
           btn.className = "sv2-bar-btn" + (next ? " sv2-on" : "");
           btn.textContent = next ? "⚡ stream v2" : "stream v2";
           if (!next) {
-            stopInline();
+            stopInlineNow();
           } else {
             syncVuelo();
           }
@@ -721,7 +804,7 @@
         pop.target = "_blank";
         pop.rel = "noopener";
         pop.textContent = "↗ consola";
-        pop.title = "Abrir vista completa del stream en vivo en otra pestaña";
+        pop.title = "Abrir consola completa del stream en vivo";
 
         wrap.appendChild(btn);
         wrap.appendChild(pop);
@@ -732,22 +815,29 @@
         var vEl = document.getElementById("vuelo");
         var tab = activeTab();
         if (!vEl || !tab || !isEnabledForTab(tab)) {
-          if (inlineConn) stopInline();
+          if (inlineConn) scheduleStop();
           return;
         }
+        cancelPendingStop();
+
+        // Already connected to THIS tab: just make sure our mount stays attached if pintarVuelo recreated #vuelo!
+        if (inlineConn && inlineTab === tab) {
+          attachMountIfReady(vEl);
+          return;
+        }
+
         var base = getBase();
         var tok = getToken();
         if (!base || !tok) return;
 
-        var vid = String(vEl.dataset.vueloId || "") + "|" + tab;
-        if (inlineConn && inlineVueloId === vid) return;
-
-        stopInline();
-        inlineVueloId = vid;
-        var minSeq = null;
-        var minServerTs = null;
+        stopInlineNow();
+        inlineTab = tab;
+        inlineActivated = false;
 
         var mount = document.createElement("div");
+        mount.className = "sv2-inline";
+        inlineMount = mount;
+
         var hist = document.getElementById("hist");
         inlineRenderer = new StreamRenderer(mount, {
           inline: true,
@@ -758,7 +848,9 @@
           }
         });
 
-        var activated = false;
+        var minSeq = null;
+        var minServerTs = null;
+
         inlineConn = connectSSE({
           base: base,
           token: tok,
@@ -779,18 +871,13 @@
             }
             if (minSeq !== null && minSeq > 0 && ev.seq != null && Number(ev.seq) <= minSeq) return;
             if (minServerTs !== null && ev.ts != null && Number(ev.ts) < minServerTs) return;
-            var curVuelo = document.getElementById("vuelo");
-            if (!curVuelo) {
-              stopInline();
-              return;
+
+            var hasContent = inlineRenderer.handleEvent(ev);
+            if (hasContent) {
+              inlineActivated = true;
+              var curVuelo = document.getElementById("vuelo");
+              if (curVuelo) attachMountIfReady(curVuelo);
             }
-            if (!activated) {
-              activated = true;
-              mount.className = "sv2-inline";
-              if (!curVuelo.contains(mount)) curVuelo.appendChild(mount);
-              curVuelo.classList.add("sv2-active");
-            }
-            inlineRenderer.handleEvent(ev);
           }
         });
       }
@@ -803,16 +890,20 @@
       var moLista = new MutationObserver(function () {
         try { syncVuelo(); } catch (e) {}
       });
-      moLista.observe(lista, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-tema", "data-vuelo-id"] });
+      moLista.observe(lista, { childList: true });
 
       ensureSosButtons();
       syncVuelo();
       setInterval(function () {
         try {
           ensureSosButtons();
-          if (document.getElementById("vuelo") && !inlineConn) syncVuelo();
+          var vEl = document.getElementById("vuelo");
+          if (vEl) {
+            if (!inlineConn) syncVuelo();
+            else attachMountIfReady(vEl);
+          }
         } catch (e) {}
-      }, 700);
+      }, 600);
     } catch (e) {}
   }
 
