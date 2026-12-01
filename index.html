@@ -13,8 +13,8 @@
 <meta http-equiv="expires" content="0">
 <meta name="referrer" content="no-referrer">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="agente-web-version" content="4.669">
-<link rel="manifest" href="manifest.json?v=4.669">
+<meta name="agente-web-version" content="4.670">
+<link rel="manifest" href="manifest.json?v=4.670">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -27,8 +27,9 @@
      el texto del chat va en la paleta fluo (resaltar()): **negrita** amarilla, `code` cian, ## magenta,
      tablas con cabecera y filas alternadas, --- verde tenue, [tag] verde, ORDEN:/PROPUESTA: amarillo.
      lo chequea `python3 -m recetas.prueba_web_color` (va adentro de prueba_web). -->
-<link id="cssppal" rel="stylesheet" href="estilos.css?v=4.669">
+<link id="cssppal" rel="stylesheet" href="estilos.css?v=4.670">
 <link id="csstema" rel="stylesheet" href="tema-facu.css?v=4.607">
+<link id="cssstreamv2" rel="stylesheet" href="stream-v2.css?v=2">
 <style id="css-dock-mac">
 /* {board-dock-fullscreen} (facundo, 2026-11-16): en la mac a pantalla completa el dock asoma al empujar el puntero
    contra el borde de abajo; el pie del board llegaba hasta el ultimo pixel y el gesto se perdia. con puntero fino
@@ -2052,8 +2053,8 @@ function filaDeTab(tAct){
   if(act === "flos/sos"){
     if(cfgMotor && cfgMotor.filas && cfgMotor.filas["flos/sos"]) return cfgMotor.filas["flos/sos"];
     return {
-      modelos: ["gemini-4-argon", "opus", "sonnet", "claude", "agy", "geminiargon", "geminiflash", "geminipro", "cadena"],
-      modelo_default: "gemini-4-argon",
+      modelos: ["gemini-4-neon", "gemini-4-carbon", "gemini-4-hydrogen", "claude-sonnet-5-5", "sonnet", "opus", "claude", "agy", "geminiargon", "geminiflash", "geminipro", "cadena"],
+      modelo_default: "gemini-4-neon",
       efforts: ["high", "medium", "low"],
       effort_default: "high"
     };
@@ -2107,7 +2108,7 @@ function elegidoDeTab(tAct){
   if(act === "flos/sos"){
     if(cfgMotor && cfgMotor.elegidos && cfgMotor.elegidos["flos/sos"]) return cfgMotor.elegidos["flos/sos"];
     if(cfgMotor && cfgMotor.resueltos && cfgMotor.resueltos["flos/sos"]) return cfgMotor.resueltos["flos/sos"];
-    return {motor: "agy", modelo: "gemini-4-argon", effort: "high"};
+    return {motor: "agy", modelo: "gemini-4-neon", effort: "high"};
   }
   if(cfgMotor && cfgMotor.elegidos){
     if(cfgMotor.elegidos[act]) return cfgMotor.elegidos[act];
@@ -2225,7 +2226,7 @@ function pintarFilaMotor(){
 
   function modelosDisponibles(mot){
     if(esSos){
-      return ["gemini-4-argon", "opus", "sonnet", "gemini-3.8-flash"];
+      return ["gemini-4-neon", "gemini-4-carbon", "gemini-4-hydrogen", "claude-sonnet-5-5", "sonnet", "opus"];
     }
     if(mot === "cadena") return ["cadena"];
     var permitidos = (fil && fil.modelos) ? fil.modelos.slice() : [];
@@ -2264,7 +2265,7 @@ function pintarFilaMotor(){
   }
 
   function defaultModeloDe(mot){
-    if(esSos) return mot === "claude" ? "opus" : "gemini-4-argon";
+    if(esSos) return mot === "claude" ? "opus" : "gemini-4-neon";
     if(mot === "cadena") return "cadena";
     var disp = modelosDisponibles(mot);
     if(mot === "agy"){
@@ -2316,7 +2317,7 @@ function pintarFilaMotor(){
     if(mot === "cadena") modGuardado = "cadena";
     else if(!modGuardado || modGuardado === "agy" || modGuardado === "cadena" || listaMods.indexOf(modGuardado) < 0) modGuardado = defMod;
     if(esSos && forzarDefPorMotor){
-      modGuardado = (mot === "claude") ? "opus" : "gemini-4-argon";
+      modGuardado = (mot === "claude") ? "opus" : "gemini-4-neon";
     }
     selMod.innerHTML = "";
     listaMods.forEach(function(mod){
@@ -2473,16 +2474,25 @@ function clonProvisorio(cuerpo){
   if(!clonable(base)) return null;
   var tk = cuerpo.ticket ? ticketNorm(cuerpo.ticket) : null;
   if(cuerpo.ticket && !tk) return null;
-  var usados = {}, mismo = null, pend = clonPendLeer();
+  var usados = {}, maxN = 1, mismo = null, pend = clonPendLeer();
   function ver(id){
     var m = RE_CLON.exec(normTema(id));
-    if(m && normTema(m[1]) === base) usados[parseInt(m[2], 10)] = true;
+    if(m && normTema(m[1]) === base){
+      var num = parseInt(m[2], 10);
+      if(num > 0){ usados[num] = true; if(num > maxN) maxN = num; }
+    }
   }
   (CLONES || []).forEach(function(c){ ver(c && c.id ? c.id : c); });
   Object.keys(CLON_INFO || {}).forEach(function(k){
     ver(k);
     var it = CLON_INFO[k];
     if(tk && it && it.nombre === tk && normTema(k).split("#")[0] === base) mismo = normTema(k);
+  });
+  // Incluir tambien CLON_VIS (contiene clones archivados como awtomic#2 = a/mvpflow) para nunca reusar un id archivado
+  Object.keys(CLON_VIS || {}).forEach(function(k){
+    ver(k);
+    var vis = String(CLON_VIS[k] || "").split("/").pop();
+    if(tk && vis === tk && normTema(k).split("#")[0] === base) mismo = normTema(k);
   });
   tabs.forEach(ver);
   pend.forEach(function(it){
@@ -2492,7 +2502,8 @@ function clonProvisorio(cuerpo){
     }
   });
   if(mismo) return mismo;
-  var n = 2;
+  // Nunca reusar numeros bajos de clones viejos archivados: arrancar arriba del maximo conocido
+  var n = Math.max(2, maxN + 1);
   while(usados[n]) n++;
   return base + "#" + n;
 }
@@ -2500,7 +2511,11 @@ function clonProvisorio(cuerpo){
 function clonProvAbrir(cuerpo){
   var prov = clonProvisorio(cuerpo);
   if(!prov) return null;
-  if(cuerpo.ticket && !CLON_VIS[prov]) CLON_VIS[prov] = "a/" + ticketNorm(cuerpo.ticket);
+  if(cuerpo.ticket){
+    var tk = ticketNorm(cuerpo.ticket);
+    var visAct = String(CLON_VIS[prov] || "").split("/").pop();
+    if(tk && visAct !== tk) CLON_VIS[prov] = "a/" + tk;
+  }
   abrirTab(prov);
   return prov;
 }
@@ -2514,9 +2529,32 @@ function clonProvReconciliar(prov, real){
   delete CLON_VIS[prov];
 }
 // el catch comun de las tres: encola, avisa QUE paso de verdad y que se reintenta solo
+function clonPendClave(c){
+  if(!c || typeof c !== "object") return "";
+  if(c.archivar) return "archivar:" + normTema(c.archivar);
+  if(c.borrar) return "borrar:" + normTema(c.borrar) + (c.forzar ? ":f" : "");
+  if(c.ticket) return "ticket:" + (ticketNorm(c.ticket) || String(c.ticket).toLowerCase());
+  if(c.renombrar) return "renombrar:" + normTema(c.renombrar) + ":" + String(c.nombre || "") + (c.sacar ? ":s" : "");
+  if(c.tema) return "tema:" + normTema(c.tema);
+  return JSON.stringify(c);
+}
 function clonSinServer(e, cuerpo, que, dePend){
   if(dePend) return CLON_SIN;                  // ya esta en la cola: se reintenta en la proxima vuelta
   var l = clonPendLeer();
+  var clave = clonPendClave(cuerpo);
+  var yaIdx = -1;
+  for(var i = 0; i < l.length; i++){
+    if(l[i] && clonPendClave(l[i].cuerpo) === clave){ yaIdx = i; break; }
+  }
+  if(yaIdx >= 0){
+    // Deduplicar operacion repetida mientras no hay lan: no vuelve a encolar ni spamea el cartel rojo dos veces
+    l[yaIdx].ts = Date.now();
+    clonPendGuardar(l);
+    clonPendProgramar();
+    try{ probarLan(); }catch(x){}
+    if(l[yaIdx].prov) abrirTab(l[yaIdx].prov);
+    return CLON_SIN;
+  }
   var prov = clonProvAbrir(cuerpo);            // 3818: la pestaña no espera al server
   l.push({cuerpo: cuerpo, que: que, ts: Date.now(), prov: prov});
   clonPendGuardar(l);
@@ -20633,10 +20671,12 @@ window.__agente = {
   ponerPartes: function(p){ partesVistas = p || null; },
   partesDistintas: partesDistintas, partePintable: partePintable, aplicarPartes: aplicarPartes,
   draftsDe: draftsDe, sanearTextoAgenteWeb: sanearTextoAgenteWeb, esBloqueDraftRealWeb: esBloqueDraftRealWeb,
-  esCajaAbstractaOEcoSinAccionWeb: esCajaAbstractaOEcoSinAccionWeb, rescatarCajasRealesDeTramosWeb: rescatarCajasRealesDeTramosWeb
+  esCajaAbstractaOEcoSinAccionWeb: esCajaAbstractaOEcoSinAccionWeb, rescatarCajasRealesDeTramosWeb: rescatarCajasRealesDeTramosWeb,
+  lanBase: function(){ return lan.base; }, temaActivo: function(){ return temaActivo(); }
 };
 
 })();
 </script>
+<script src="stream-v2.js?v=2" defer></script>
 </body>
 </html>

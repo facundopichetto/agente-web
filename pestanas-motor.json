@@ -2,7 +2,9 @@
   "filas": {
     "flos/sos": {
       "modelos": [
-        "gemini-4-argon",
+        "gemini-4-neon",
+        "gemini-4-carbon",
+        "gemini-4-hydrogen",
         "opus",
         "sonnet",
         "claude",
@@ -10,18 +12,10 @@
         "geminiflash",
         "geminipro",
         "cadena",
-        "gemini-3.8-flash",
-        "gemini-3.7-flash",
-        "gemini-3.6-flash",
-        "gemini-3.1-pro",
         "claude-opus-5-5",
-        "claude-sonnet-5-5",
-        "gpt-oss-120b",
-        "gemini-4-neon",
-        "gemini-4-carbon",
-        "gemini-4-hydrogen"
+        "claude-sonnet-5-5"
       ],
-      "modelo_default": "gemini-4-argon",
+      "modelo_default": "gemini-4-neon",
       "efforts": [
         "ultracode",
         "max",
@@ -41,17 +35,11 @@
         "geminiflash",
         "geminipro",
         "cadena",
-        "gemini-4-argon",
-        "gemini-3.8-flash",
-        "gemini-3.7-flash",
-        "gemini-3.6-flash",
-        "gemini-3.1-pro",
-        "claude-opus-5-5",
-        "claude-sonnet-5-5",
-        "gpt-oss-120b",
         "gemini-4-neon",
         "gemini-4-carbon",
         "gemini-4-hydrogen",
+        "claude-opus-5-5",
+        "claude-sonnet-5-5",
         "geminiargon"
       ],
       "modelo_default": "cadena",
@@ -72,17 +60,11 @@
         "claude",
         "geminiflash",
         "cadena",
-        "gemini-4-argon",
-        "gemini-3.8-flash",
-        "gemini-3.7-flash",
-        "gemini-3.6-flash",
-        "gemini-3.1-pro",
-        "claude-opus-5-5",
-        "claude-sonnet-5-5",
-        "gpt-oss-120b",
         "gemini-4-neon",
         "gemini-4-carbon",
         "gemini-4-hydrogen",
+        "claude-opus-5-5",
+        "claude-sonnet-5-5",
         "geminipro",
         "geminiargon"
       ],
@@ -104,17 +86,11 @@
         "claude",
         "geminiflash",
         "cadena",
-        "gemini-4-argon",
-        "gemini-3.8-flash",
-        "gemini-3.7-flash",
-        "gemini-3.6-flash",
-        "gemini-3.1-pro",
-        "claude-opus-5-5",
-        "claude-sonnet-5-5",
-        "gpt-oss-120b",
         "gemini-4-neon",
         "gemini-4-carbon",
         "gemini-4-hydrogen",
+        "claude-opus-5-5",
+        "claude-sonnet-5-5",
         "geminipro",
         "geminiargon"
       ],
@@ -137,17 +113,11 @@
         "fable",
         "geminiflash",
         "cadena",
-        "gemini-4-argon",
-        "gemini-3.8-flash",
-        "gemini-3.7-flash",
-        "gemini-3.6-flash",
-        "gemini-3.1-pro",
-        "claude-opus-5-5",
-        "claude-sonnet-5-5",
-        "gpt-oss-120b",
         "gemini-4-neon",
         "gemini-4-carbon",
         "gemini-4-hydrogen",
+        "claude-opus-5-5",
+        "claude-sonnet-5-5",
         "geminipro",
         "geminiargon"
       ],
@@ -170,17 +140,11 @@
         "fable",
         "geminiflash",
         "cadena",
-        "gemini-4-argon",
-        "gemini-3.8-flash",
-        "gemini-3.7-flash",
-        "gemini-3.6-flash",
-        "gemini-3.1-pro",
-        "claude-opus-5-5",
-        "claude-sonnet-5-5",
-        "gpt-oss-120b",
         "gemini-4-neon",
         "gemini-4-carbon",
         "gemini-4-hydrogen",
+        "claude-opus-5-5",
+        "claude-sonnet-5-5",
         "geminipro",
         "geminiargon"
       ],
@@ -297,8 +261,8 @@
       "effort": "low"
     },
     "flos/sos": {
-      "motor": "claude",
-      "modelo": "opus",
+      "motor": "agy",
+      "modelo": "gemini-4-neon",
       "effort": "high"
     }
   },
@@ -324,11 +288,11 @@
       ],
       "primer_eslabon": {
         "motor": "agy",
-        "modelo": "gemini-4-argon",
+        "modelo": "gemini-4-neon",
         "effort": "low",
         "flags": [
           "--model",
-          "gemini-4-argon-low",
+          "gemini-4-neon-low",
           "--effort",
           "low"
         ]
@@ -348,7 +312,7 @@
       "cadena": [
         {
           "motor": "agy",
-          "modelo": "gemini-4-argon",
+          "modelo": "gemini-4-neon",
           "effort": "low"
         },
         {
@@ -405,11 +369,11 @@
       ],
       "primer_eslabon": {
         "motor": "agy",
-        "modelo": "gemini-4-argon",
+        "modelo": "gemini-4-neon",
         "effort": "low",
         "flags": [
           "--model",
-          "gemini-4-argon-low",
+          "gemini-4-neon-low",
           "--effort",
           "low"
         ]
@@ -429,7 +393,7 @@
       "cadena": [
         {
           "motor": "agy",
-          "modelo": "gemini-4-argon",
+          "modelo": "gemini-4-neon",
           "effort": "low"
         },
         {
@@ -486,11 +450,11 @@
       ],
       "primer_eslabon": {
         "motor": "agy",
-        "modelo": "gemini-4-argon",
+        "modelo": "gemini-4-neon",
         "effort": "low",
         "flags": [
           "--model",
-          "gemini-4-argon-low",
+          "gemini-4-neon-low",
           "--effort",
           "low"
         ]
@@ -510,7 +474,7 @@
       "cadena": [
         {
           "motor": "agy",
-          "modelo": "gemini-4-argon",
+          "modelo": "gemini-4-neon",
           "effort": "low"
         },
         {
@@ -567,11 +531,11 @@
       ],
       "primer_eslabon": {
         "motor": "agy",
-        "modelo": "gemini-4-argon",
+        "modelo": "gemini-4-neon",
         "effort": "low",
         "flags": [
           "--model",
-          "gemini-4-argon-low",
+          "gemini-4-neon-low",
           "--effort",
           "low"
         ]
@@ -591,7 +555,7 @@
       "cadena": [
         {
           "motor": "agy",
-          "modelo": "gemini-4-argon",
+          "modelo": "gemini-4-neon",
           "effort": "low"
         },
         {
@@ -648,11 +612,11 @@
       ],
       "primer_eslabon": {
         "motor": "agy",
-        "modelo": "gemini-4-argon",
+        "modelo": "gemini-4-neon",
         "effort": "low",
         "flags": [
           "--model",
-          "gemini-4-argon-low",
+          "gemini-4-neon-low",
           "--effort",
           "low"
         ]
@@ -672,7 +636,7 @@
       "cadena": [
         {
           "motor": "agy",
-          "modelo": "gemini-4-argon",
+          "modelo": "gemini-4-neon",
           "effort": "low"
         },
         {
@@ -729,11 +693,11 @@
       ],
       "primer_eslabon": {
         "motor": "agy",
-        "modelo": "gemini-4-argon",
+        "modelo": "gemini-4-neon",
         "effort": "low",
         "flags": [
           "--model",
-          "gemini-4-argon-low",
+          "gemini-4-neon-low",
           "--effort",
           "low"
         ]
@@ -753,7 +717,7 @@
       "cadena": [
         {
           "motor": "agy",
-          "modelo": "gemini-4-argon",
+          "modelo": "gemini-4-neon",
           "effort": "low"
         },
         {
@@ -810,11 +774,11 @@
       ],
       "primer_eslabon": {
         "motor": "agy",
-        "modelo": "gemini-4-argon",
+        "modelo": "gemini-4-neon",
         "effort": "low",
         "flags": [
           "--model",
-          "gemini-4-argon-low",
+          "gemini-4-neon-low",
           "--effort",
           "low"
         ]
@@ -834,7 +798,7 @@
       "cadena": [
         {
           "motor": "agy",
-          "modelo": "gemini-4-argon",
+          "modelo": "gemini-4-neon",
           "effort": "low"
         },
         {
@@ -891,11 +855,11 @@
       ],
       "primer_eslabon": {
         "motor": "agy",
-        "modelo": "gemini-4-argon",
+        "modelo": "gemini-4-neon",
         "effort": "low",
         "flags": [
           "--model",
-          "gemini-4-argon-low",
+          "gemini-4-neon-low",
           "--effort",
           "low"
         ]
@@ -915,7 +879,7 @@
       "cadena": [
         {
           "motor": "agy",
-          "modelo": "gemini-4-argon",
+          "modelo": "gemini-4-neon",
           "effort": "low"
         },
         {
@@ -972,11 +936,11 @@
       ],
       "primer_eslabon": {
         "motor": "agy",
-        "modelo": "gemini-4-argon",
+        "modelo": "gemini-4-neon",
         "effort": "low",
         "flags": [
           "--model",
-          "gemini-4-argon-low",
+          "gemini-4-neon-low",
           "--effort",
           "low"
         ]
@@ -996,7 +960,7 @@
       "cadena": [
         {
           "motor": "agy",
-          "modelo": "gemini-4-argon",
+          "modelo": "gemini-4-neon",
           "effort": "low"
         },
         {
@@ -1053,11 +1017,11 @@
       ],
       "primer_eslabon": {
         "motor": "agy",
-        "modelo": "gemini-4-argon",
+        "modelo": "gemini-4-neon",
         "effort": "low",
         "flags": [
           "--model",
-          "gemini-4-argon-low",
+          "gemini-4-neon-low",
           "--effort",
           "low"
         ]
@@ -1077,7 +1041,7 @@
       "cadena": [
         {
           "motor": "agy",
-          "modelo": "gemini-4-argon",
+          "modelo": "gemini-4-neon",
           "effort": "low"
         },
         {
@@ -1117,8 +1081,8 @@
       "pestana": "flos/sos",
       "tema": null,
       "fila": "flos/sos",
-      "motor": "claude",
-      "modelo": "opus",
+      "motor": "agy",
+      "modelo": "gemini-4-neon",
       "effort": "high",
       "cuenta": "personal",
       "origen_motor": "del_modelo",
@@ -1126,7 +1090,7 @@
       "origen_effort": "selector_exacto",
       "flags": [
         "--model",
-        "opus",
+        "gemini-4-neon",
         "--effort",
         "high"
       ],
@@ -1156,11 +1120,11 @@
       ],
       "primer_eslabon": {
         "motor": "agy",
-        "modelo": "gemini-4-argon",
+        "modelo": "gemini-4-neon",
         "effort": "low",
         "flags": [
           "--model",
-          "gemini-4-argon-low",
+          "gemini-4-neon-low",
           "--effort",
           "low"
         ]
@@ -1180,7 +1144,7 @@
       "cadena": [
         {
           "motor": "agy",
-          "modelo": "gemini-4-argon",
+          "modelo": "gemini-4-neon",
           "effort": "low"
         },
         {
@@ -1237,11 +1201,11 @@
       ],
       "primer_eslabon": {
         "motor": "agy",
-        "modelo": "gemini-4-argon",
+        "modelo": "gemini-4-neon",
         "effort": "low",
         "flags": [
           "--model",
-          "gemini-4-argon-low",
+          "gemini-4-neon-low",
           "--effort",
           "low"
         ]
@@ -1261,7 +1225,7 @@
       "cadena": [
         {
           "motor": "agy",
-          "modelo": "gemini-4-argon",
+          "modelo": "gemini-4-neon",
           "effort": "low"
         },
         {
@@ -1318,11 +1282,11 @@
       ],
       "primer_eslabon": {
         "motor": "agy",
-        "modelo": "gemini-4-argon",
+        "modelo": "gemini-4-neon",
         "effort": "low",
         "flags": [
           "--model",
-          "gemini-4-argon-low",
+          "gemini-4-neon-low",
           "--effort",
           "low"
         ]
@@ -1342,7 +1306,7 @@
       "cadena": [
         {
           "motor": "agy",
-          "modelo": "gemini-4-argon",
+          "modelo": "gemini-4-neon",
           "effort": "low"
         },
         {
@@ -1399,11 +1363,11 @@
       ],
       "primer_eslabon": {
         "motor": "agy",
-        "modelo": "gemini-4-argon",
+        "modelo": "gemini-4-neon",
         "effort": "low",
         "flags": [
           "--model",
-          "gemini-4-argon-low",
+          "gemini-4-neon-low",
           "--effort",
           "low"
         ]
@@ -1423,7 +1387,7 @@
       "cadena": [
         {
           "motor": "agy",
-          "modelo": "gemini-4-argon",
+          "modelo": "gemini-4-neon",
           "effort": "low"
         },
         {
@@ -1480,11 +1444,11 @@
       ],
       "primer_eslabon": {
         "motor": "agy",
-        "modelo": "gemini-4-argon",
+        "modelo": "gemini-4-neon",
         "effort": "low",
         "flags": [
           "--model",
-          "gemini-4-argon-low",
+          "gemini-4-neon-low",
           "--effort",
           "low"
         ]
@@ -1504,7 +1468,7 @@
       "cadena": [
         {
           "motor": "agy",
-          "modelo": "gemini-4-argon",
+          "modelo": "gemini-4-neon",
           "effort": "low"
         },
         {
@@ -1561,11 +1525,11 @@
       ],
       "primer_eslabon": {
         "motor": "agy",
-        "modelo": "gemini-4-argon",
+        "modelo": "gemini-4-neon",
         "effort": "low",
         "flags": [
           "--model",
-          "gemini-4-argon-low",
+          "gemini-4-neon-low",
           "--effort",
           "low"
         ]
@@ -1585,7 +1549,7 @@
       "cadena": [
         {
           "motor": "agy",
-          "modelo": "gemini-4-argon",
+          "modelo": "gemini-4-neon",
           "effort": "low"
         },
         {
@@ -1642,11 +1606,11 @@
       ],
       "primer_eslabon": {
         "motor": "agy",
-        "modelo": "gemini-4-argon",
+        "modelo": "gemini-4-neon",
         "effort": "low",
         "flags": [
           "--model",
-          "gemini-4-argon-low",
+          "gemini-4-neon-low",
           "--effort",
           "low"
         ]
@@ -1666,7 +1630,7 @@
       "cadena": [
         {
           "motor": "agy",
-          "modelo": "gemini-4-argon",
+          "modelo": "gemini-4-neon",
           "effort": "low"
         },
         {
@@ -1723,11 +1687,11 @@
       ],
       "primer_eslabon": {
         "motor": "agy",
-        "modelo": "gemini-4-argon",
+        "modelo": "gemini-4-neon",
         "effort": "low",
         "flags": [
           "--model",
-          "gemini-4-argon-low",
+          "gemini-4-neon-low",
           "--effort",
           "low"
         ]
@@ -1747,7 +1711,7 @@
       "cadena": [
         {
           "motor": "agy",
-          "modelo": "gemini-4-argon",
+          "modelo": "gemini-4-neon",
           "effort": "low"
         },
         {
@@ -1804,11 +1768,11 @@
       ],
       "primer_eslabon": {
         "motor": "agy",
-        "modelo": "gemini-4-argon",
+        "modelo": "gemini-4-neon",
         "effort": "low",
         "flags": [
           "--model",
-          "gemini-4-argon-low",
+          "gemini-4-neon-low",
           "--effort",
           "low"
         ]
@@ -1828,7 +1792,7 @@
       "cadena": [
         {
           "motor": "agy",
-          "modelo": "gemini-4-argon",
+          "modelo": "gemini-4-neon",
           "effort": "low"
         },
         {
@@ -1909,8 +1873,8 @@
       "modelo": "agy"
     },
     "flos/sos": {
-      "motor": "claude",
-      "modelo": "opus"
+      "motor": "gemini-4-neon",
+      "modelo": "gemini-4-neon"
     },
     "juegos": {
       "motor": "agy",
@@ -1928,8 +1892,7 @@
     },
     "personal": {
       "motor": "agy",
-      "modelo": "gemini-4-argon",
-      "effort": "low"
+      "modelo": "agy"
     },
     "plata": {
       "motor": "claude",
@@ -1954,43 +1917,6 @@
     }
   },
   "modelos_agy": {
-    "gemini-4-argon": [
-      "high",
-      "medium",
-      "low"
-    ],
-    "gemini-3.8-flash": [
-      "high",
-      "medium",
-      "low"
-    ],
-    "gemini-3.7-flash": [
-      "high",
-      "medium",
-      "low"
-    ],
-    "gemini-3.6-flash": [
-      "high",
-      "medium",
-      "low"
-    ],
-    "gemini-3.1-pro": [
-      "high",
-      "low"
-    ],
-    "claude-opus-5-5": [
-      "high",
-      "medium",
-      "low"
-    ],
-    "claude-sonnet-5-5": [
-      "high",
-      "medium",
-      "low"
-    ],
-    "gpt-oss-120b": [
-      "medium"
-    ],
     "gemini-4-neon": [
       "xhigh",
       "high",
@@ -2007,12 +1933,22 @@
       "high",
       "medium",
       "low"
+    ],
+    "claude-opus-5-5": [
+      "high",
+      "medium",
+      "low"
+    ],
+    "claude-sonnet-5-5": [
+      "high",
+      "medium",
+      "low"
     ]
   },
   "cadena_chat": [
     {
       "motor": "agy",
-      "modelo": "gemini-4-argon",
+      "modelo": "gemini-4-neon",
       "effort": "low"
     },
     {

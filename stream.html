@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#090c10">
+<title>Flos Stream v2</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="stream-v2.css?v=2">
+<style>
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; height: 100%;
+    background: #090c10; color: #e6edf3;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+  }
+  body { display: flex; flex-direction: column; }
+  .topbar {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    padding: 10px 14px;
+    background: #0d1117;
+    border-bottom: 1px solid #21262d;
+    flex: 0 0 auto;
+  }
+  .brand {
+    font-weight: 700; font-size: 13.5px; color: #f0f6fc;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .tabs-sel {
+    background: #161b22; color: #e6edf3;
+    border: 1px solid #30363d; border-radius: 7px;
+    padding: 4px 8px; font-size: 12.5px;
+    font-family: "Fira Code", ui-monospace, monospace;
+  }
+  .pill {
+    font-size: 11px; font-family: "Fira Code", ui-monospace, monospace;
+    padding: 3px 8px; border-radius: 999px;
+    border: 1px solid #30363d; background: #161b22; color: #8b949e;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .pill .sdot { width: 7px; height: 7px; border-radius: 50%; background: #6e7681; }
+  .pill.ok { border-color: #238636; color: #3fb950; }
+  .pill.ok .sdot { background: #3fb950; }
+  .pill.warn { border-color: #9e6a03; color: #d29922; }
+  .pill.warn .sdot { background: #d29922; }
+  .spacer { flex: 1 1 auto; }
+  .btn {
+    appearance: none; background: #161b22; color: #c9d1d9;
+    border: 1px solid #30363d; border-radius: 7px;
+    padding: 4px 10px; font-size: 12px; cursor: pointer;
+    text-decoration: none;
+  }
+  .btn:hover { border-color: #58a6ff; color: #f0f6fc; }
+  .main {
+    flex: 1 1 auto; overflow-y: auto;
+    padding: 14px 16px 24px 16px;
+  }
+  .feed {
+    max-width: 920px; margin: 0 auto;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .empty {
+    text-align: center; color: #6e7681;
+    padding: 48px 16px; font-size: 13px;
+  }
+  .empty code {
+    color: #79c0ff; background: #161b22; padding: 2px 6px; border-radius: 5px;
+  }
+  .composer-wrap {
+    flex: 0 0 auto;
+    background: #0d1117;
+    border-top: 1px solid #21262d;
+    padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px)) 14px;
+  }
+  .composer {
+    max-width: 920px; margin: 0 auto;
+    display: flex; gap: 8px; align-items: flex-end;
+  }
+  .composer textarea {
+    flex: 1 1 auto; min-height: 40px; max-height: 160px;
+    resize: none;
+    background: #161b22; color: #e6edf3;
+    border: 1px solid #30363d; border-radius: 9px;
+    padding: 9px 12px; font: inherit; font-size: 13.5px; line-height: 1.4;
+    outline: none;
+  }
+  .composer textarea:focus { border-color: #58a6ff; }
+  .composer button {
+    appearance: none; background: #1f6feb; color: #fff;
+    border: 0; border-radius: 9px;
+    padding: 9px 15px; font-weight: 600; font-size: 13px; cursor: pointer;
+    height: 40px;
+  }
+  .composer button:hover { background: #388bfd; }
+  .composer button:disabled { opacity: 0.45; cursor: default; }
+  .auth-box {
+    max-width: 440px; margin: 48px auto;
+    background: #0d1117; border: 1px solid #30363d; border-radius: 10px;
+    padding: 18px; display: none; flex-direction: column; gap: 10px;
+  }
+  .auth-box input {
+    background: #161b22; color: #e6edf3; border: 1px solid #30363d;
+    border-radius: 7px; padding: 8px 10px; font-family: "Fira Code", monospace; font-size: 12px;
+  }
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <span class="brand">⚡ Flos Stream</span>
+    <select id="tabSel" class="tabs-sel" title="Pestaña a monitorear">
+      <option value="flos/sos">flos/sos</option>
+      <option value="flos">flos</option>
+    </select>
+    <span id="statusPill" class="pill"><span class="sdot"></span><span id="statusTxt">conectando…</span></span>
+    <span class="spacer"></span>
+    <button id="clearBtn" class="btn" type="button">Limpiar</button>
+    <a class="btn" href="./">← Volver al board</a>
+  </div>
+
+  <div id="main" class="main">
+    <div id="authBox" class="auth-box">
+      <div style="font-weight:600">Token de acceso</div>
+      <div style="font-size:12.5px;color:#8b949e">No encontré <code>agente_token</code> en este navegador. Abrí el board una vez o pegalo acá:</div>
+      <input id="tokInp" type="password" placeholder="Bearer token">
+      <button id="tokSave" class="btn" type="button" style="align-self:flex-start">Guardar y conectar</button>
+    </div>
+    <div id="feed" class="feed">
+      <div id="empty" class="empty">
+        Escuchando eventos SSE en vivo para <code id="emptyTab">flos/sos</code>…<br><br>
+        Mandá un mensaje abajo o desde Flos para ver pensamiento, herramientas y texto en tiempo real.
+      </div>
+    </div>
+  </div>
+
+  <div class="composer-wrap">
+    <form id="form" class="composer">
+      <textarea id="inp" rows="1" placeholder="Escribir a flos/sos… (Enter envía, Shift+Enter salto de línea)"></textarea>
+      <button id="sendBtn" type="submit">Enviar</button>
+    </form>
+  </div>
+
+<script src="stream-v2.js?v=2"></script>
+<script>
+(function () {
+  "use strict";
+  var params = new URLSearchParams(window.location.search || "");
+  var tab = (params.get("pestana") || "flos/sos").trim().toLowerCase();
+  var base = window.location.origin;
+
+  var tabSel = document.getElementById("tabSel");
+  var statusPill = document.getElementById("statusPill");
+  var statusTxt = document.getElementById("statusTxt");
+  var feed = document.getElementById("feed");
+  var main = document.getElementById("main");
+  var emptyEl = document.getElementById("empty");
+  var emptyTab = document.getElementById("emptyTab");
+  var clearBtn = document.getElementById("clearBtn");
+  var form = document.getElementById("form");
+  var inp = document.getElementById("inp");
+  var sendBtn = document.getElementById("sendBtn");
+  var authBox = document.getElementById("authBox");
+  var tokInp = document.getElementById("tokInp");
+  var tokSave = document.getElementById("tokSave");
+
+  function getToken() {
+    try { return localStorage.getItem("agente_token") || ""; } catch (e) { return ""; }
+  }
+
+  function setStatus(state, extra) {
+    if (state === "connected") {
+      statusPill.className = "pill ok";
+      statusTxt.textContent = "SSE en vivo";
+    } else if (state === "connecting") {
+      statusPill.className = "pill warn";
+      statusTxt.textContent = "conectando…";
+    } else {
+      statusPill.className = "pill warn";
+      statusTxt.textContent = "reconectando…";
+    }
+  }
+
+  function ensureOption(val) {
+    for (var i = 0; i < tabSel.options.length; i++) {
+      if (tabSel.options[i].value === val) return;
+    }
+    var opt = document.createElement("option");
+    opt.value = val;
+    opt.textContent = val;
+    tabSel.appendChild(opt);
+  }
+
+  function updatePlaceholder() {
+    inp.placeholder = "Escribir a " + tab + "… (Enter envía, Shift+Enter salto de línea)";
+    emptyTab.textContent = tab;
+    document.title = "Stream · " + tab;
+  }
+
+  var conn = null;
+  var renderer = null;
+  var hasEvents = false;
+
+  function scrollIfNearBottom() {
+    var near = (main.scrollHeight - main.scrollTop - main.clientHeight) < 140;
+    if (near) main.scrollTop = main.scrollHeight;
+  }
+
+  function refreshTabs() {
+    var tok = getToken();
+    if (!tok) return;
+    fetch(base + "/chat/stream/tabs", {
+      headers: { "Authorization": "Bearer " + tok },
+      cache: "no-store"
+    }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      if (!j || !Array.isArray(j.tabs)) return;
+      j.tabs.forEach(function (t) {
+        if (t && t.pestana) ensureOption(t.pestana);
+      });
+      ensureOption(tab);
+      tabSel.value = tab;
+    }).catch(function () {});
+  }
+
+  function startStream() {
+    var tok = getToken();
+    if (!tok) {
+      authBox.style.display = "flex";
+      setStatus("reconnecting");
+      return;
+    }
+    authBox.style.display = "none";
+
+    if (conn) conn.stop();
+    if (renderer) renderer.destroy();
+    feed.innerHTML = "";
+    feed.appendChild(emptyEl);
+    emptyEl.style.display = "";
+    hasEvents = false;
+
+    ensureOption(tab);
+    tabSel.value = tab;
+    updatePlaceholder();
+
+    renderer = new window.FlosStreamV2.StreamRenderer(feed, {
+      inline: false,
+      onScrollNeeded: scrollIfNearBottom
+    });
+
+    conn = window.FlosStreamV2.connectSSE({
+      base: base,
+      token: tok,
+      pestana: tab,
+      desde: 0,
+      onStatus: setStatus,
+      onEvent: function (ev) {
+        if (!ev || ev.type === "hello") return;
+        if (!hasEvents) {
+          hasEvents = true;
+          emptyEl.style.display = "none";
+        }
+        renderer.handleEvent(ev);
+      }
+    });
+    refreshTabs();
+  }
+
+  tabSel.addEventListener("change", function () {
+    tab = tabSel.value;
+    var u = new URL(window.location.href);
+    u.searchParams.set("pestana", tab);
+    window.history.replaceState({}, "", u.toString());
+    startStream();
+  });
+
+  clearBtn.addEventListener("click", function () {
+    if (renderer) renderer.clear();
+    feed.appendChild(emptyEl);
+    emptyEl.style.display = "";
+    hasEvents = false;
+  });
+
+  tokSave.addEventListener("click", function () {
+    var v = (tokInp.value || "").trim();
+    if (!v) return;
+    try { localStorage.setItem("agente_token", v); } catch (e) {}
+    startStream();
+  });
+
+  function sendPrompt() {
+    var txt = (inp.value || "").trim();
+    var tok = getToken();
+    if (!txt || !tok) return;
+    sendBtn.disabled = true;
+    var body = "tema " + tab + ": " + txt;
+    var lid = "sv2-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7);
+    fetch(base + "/msg", {
+      method: "POST",
+      headers: {
+        "Authorization": "Bearer " + tok,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ body: body, lid: lid })
+    }).then(function (r) {
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      inp.value = "";
+      inp.style.height = "auto";
+    }).catch(function (err) {
+      alert("No se pudo enviar: " + err.message);
+    }).finally(function () {
+      sendBtn.disabled = false;
+      inp.focus();
+    });
+  }
+
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    sendPrompt();
+  });
+
+  inp.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      sendPrompt();
+    }
+  });
+
+  inp.addEventListener("input", function () {
+    inp.style.height = "auto";
+    inp.style.height = Math.min(160, inp.scrollHeight) + "px";
+  });
+
+  startStream();
+})();
+</script>
+</body>
+</html>
