@@ -608,23 +608,43 @@
 
       function getBase() {
         try {
-          if (window._board && typeof window._board.lanBase === "function") {
-            var b = window._board.lanBase();
-            if (b) return b;
+          var ag = window.__agente || window._board;
+          if (ag && typeof ag.lanBase === "function") {
+            var b = ag.lanBase();
+            if (b) return String(b).replace(/\/+$/, "");
+          }
+          if (ag && typeof ag.lan === "function") {
+            var lb = ag.lan();
+            if (lb && lb.base) return String(lb.base).replace(/\/+$/, "");
           }
         } catch (e) {}
         if (/^https?:/i.test(window.location.origin) && window.location.hostname.indexOf("github.io") < 0) {
           return window.location.origin;
         }
+        try {
+          var eps = JSON.parse(localStorage.getItem("agente_lan") || "[]") || [];
+          for (var i = 0; i < eps.length; i++) {
+            var u = eps[i] && eps[i].url;
+            if (!u) continue;
+            if (window.location.protocol === "https:" && /^http:/i.test(u)) continue;
+            return String(u).replace(/\/+$/, "");
+          }
+        } catch (e) {}
         return "";
       }
 
       function activeTab() {
         try {
-          if (window._board && typeof window._board.temaActivo === "function") {
-            return String(window._board.temaActivo() || "").trim().toLowerCase();
+          var ag = window.__agente || window._board;
+          if (ag && typeof ag.temaActivo === "function") {
+            var t = String(ag.temaActivo() || "").trim().toLowerCase();
+            if (t) return t;
           }
         } catch (e) {}
+        var vEl = document.getElementById("vuelo");
+        if (vEl && vEl.dataset && vEl.dataset.tema) {
+          return String(vEl.dataset.tema).trim().toLowerCase().replace(/~/g, "#");
+        }
         return "";
       }
 
@@ -696,7 +716,8 @@
 
         var pop = document.createElement("a");
         pop.className = "sv2-bar-btn";
-        pop.href = "stream.html?pestana=flos/sos";
+        var bUrl = getBase();
+        pop.href = "stream.html?pestana=flos/sos" + (bUrl ? ("&base=" + encodeURIComponent(bUrl)) : "");
         pop.target = "_blank";
         pop.rel = "noopener";
         pop.textContent = "↗ consola";
@@ -723,7 +744,8 @@
 
         stopInline();
         inlineVueloId = vid;
-        inlineStartSec = (Date.now() / 1000) - 8;
+        var minSeq = null;
+        var minServerTs = null;
 
         var mount = document.createElement("div");
         var hist = document.getElementById("hist");
@@ -745,12 +767,18 @@
           onEvent: function (ev) {
             if (!ev) return;
             if (ev.type === "hello") {
-              if (ev.meta && ev.meta.activo && ev.meta.t_inicio_turno) {
-                inlineStartSec = Math.min(inlineStartSec, Number(ev.meta.t_inicio_turno) - 2);
+              if (minSeq === null && ev.meta) {
+                if (ev.meta.activo && ev.meta.t_inicio_turno) {
+                  minServerTs = Number(ev.meta.t_inicio_turno) - 2;
+                  minSeq = 0;
+                } else {
+                  minSeq = Number(ev.meta.ultimo_seq || 0);
+                }
               }
               return;
             }
-            if (ev.ts && Number(ev.ts) < inlineStartSec) return;
+            if (minSeq !== null && minSeq > 0 && ev.seq != null && Number(ev.seq) <= minSeq) return;
+            if (minServerTs !== null && ev.ts != null && Number(ev.ts) < minServerTs) return;
             var curVuelo = document.getElementById("vuelo");
             if (!curVuelo) {
               stopInline();
@@ -779,6 +807,12 @@
 
       ensureSosButtons();
       syncVuelo();
+      setInterval(function () {
+        try {
+          ensureSosButtons();
+          if (document.getElementById("vuelo") && !inlineConn) syncVuelo();
+        } catch (e) {}
+      }, 700);
     } catch (e) {}
   }
 

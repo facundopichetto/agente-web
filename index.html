@@ -13,8 +13,8 @@
 <meta http-equiv="expires" content="0">
 <meta name="referrer" content="no-referrer">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="agente-web-version" content="4.671">
-<link rel="manifest" href="manifest.json?v=4.671">
+<meta name="agente-web-version" content="4.672">
+<link rel="manifest" href="manifest.json?v=4.672">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -27,7 +27,7 @@
      el texto del chat va en la paleta fluo (resaltar()): **negrita** amarilla, `code` cian, ## magenta,
      tablas con cabecera y filas alternadas, --- verde tenue, [tag] verde, ORDEN:/PROPUESTA: amarillo.
      lo chequea `python3 -m recetas.prueba_web_color` (va adentro de prueba_web). -->
-<link id="cssppal" rel="stylesheet" href="estilos.css?v=4.671">
+<link id="cssppal" rel="stylesheet" href="estilos.css?v=4.672">
 <link id="csstema" rel="stylesheet" href="tema-facu.css?v=4.607">
 <link id="cssstreamv2" rel="stylesheet" href="stream-v2.css?v=2">
 <style id="css-dock-mac">
@@ -1019,7 +1019,7 @@ function asegurarPestanasEnCurso(sinPublicar){
   var agregadas = false;
   enC.forEach(function(t){
     if(tabs.indexOf(t) >= 0) return;
-    if(tabsCerradas[t] && tabsCerradas[t] > layoutTs) return;
+    if((+tabsCerradas[t] || 0) > (+tabsAbiertas[t] || 0)) return;
     var idx = tabs.length && tabs[tabs.length - 1] === AUTO ? tabs.length - 1 : tabs.length;
     tabs.splice(idx, 0, t);
     marcarTabAbierta(t, layoutTs || Date.now());
@@ -2534,6 +2534,8 @@ function clonSinServer(e, cuerpo, que, dePend){
     return CLON_SIN;
   }
   var prov = clonProvAbrir(cuerpo);            // 3818: la pestaña no espera al server
+  var cerroLocal = !!(cuerpo && cuerpo.archivar);
+  if(cerroLocal && tabs.indexOf(cuerpo.archivar) >= 0) cerrarTab(cuerpo.archivar);
   l.push({cuerpo: cuerpo, que: que, ts: Date.now(), prov: prov});
   clonPendGuardar(l);
   clonPendProgramar();
@@ -2541,8 +2543,9 @@ function clonSinServer(e, cuerpo, que, dePend){
   var motivo = (e && e.message) || e || "?";
   sistema("no llegué al server para " + que + " (" + motivo + "). " +
           (prov ? "la pestaña ya está abierta acá (" + visibleTab(prov) + ") y " : "") +
+          (cerroLocal ? "la pestaña ya se cerró acá y el archivado " : "") +
           "quedó encolado acá y sale solo apenas " +
-          "vuelva la conexión; lo reintento cada " + Math.round(CLON_PEND_CADA / 1000) + " s.", prov ? "sistema" : "error");
+          "vuelva la conexión; lo reintento cada " + Math.round(CLON_PEND_CADA / 1000) + " s.", (prov || cerroLocal) ? "sistema" : "error");
   return CLON_SIN;
 }
 function clonAplicar(it){
@@ -2713,6 +2716,7 @@ function clonTicket(ticket, dePend){
 }
 // cerrar una sub = archivarla. la charla no se borra nunca (el `logs/chat-<id>.jsonl` queda igual).
 function clonArchivar(tema, dePend){
+  if(!dePend && tabs.indexOf(tema) >= 0) cerrarTab(tema);
   return clonPedir("/clones", {method: "POST", headers: {"content-type": "application/json"},
                                body: JSON.stringify({archivar: tema})})
     .then(function(j){
@@ -20655,6 +20659,6 @@ window.__agente = {
 
 })();
 </script>
-<script src="stream-v2.js?v=3" defer></script>
+<script src="stream-v2.js?v=4" defer></script>
 </body>
 </html>

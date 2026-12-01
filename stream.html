@@ -142,13 +142,30 @@
     </form>
   </div>
 
-<script src="stream-v2.js?v=3"></script>
+<script src="stream-v2.js?v=4"></script>
 <script>
 (function () {
   "use strict";
   var params = new URLSearchParams(window.location.search || "");
   var tab = (params.get("pestana") || "flos/sos").trim().toLowerCase();
-  var base = window.location.origin;
+  var base = (params.get("base") || "").trim().replace(/\/+$/, "");
+  if (!base) {
+    if (window.location.hostname.indexOf("github.io") < 0 && /^https?:/i.test(window.location.origin)) {
+      base = window.location.origin;
+    } else {
+      try {
+        var eps = JSON.parse(localStorage.getItem("agente_lan") || "[]") || [];
+        for (var i = 0; i < eps.length; i++) {
+          var u = eps[i] && eps[i].url;
+          if (!u) continue;
+          if (window.location.protocol === "https:" && /^http:/i.test(u)) continue;
+          base = String(u).replace(/\/+$/, "");
+          break;
+        }
+      } catch (e) {}
+      if (!base) base = "https://claudio.taile8a6a7.ts.net";
+    }
+  }
 
   var tabSel = document.getElementById("tabSel");
   var statusPill = document.getElementById("statusPill");
