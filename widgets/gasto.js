@@ -60,7 +60,7 @@
     var esActiva = activa(cu), bs = cu.barras || [], lp = lineasClaude[cu.nombre] || {};
     var estado = cu.agotada ? '<span class="r">agotada: sin creditos hasta que renueve</span>'
                : cu.dormida ? '<span class="r">dormida: la semana todavia tiene lugar</span>'
-               : esActiva ? '<span class="v">es la cuenta que usa el agente ahora</span>'
+               : esActiva ? '<span class="v">es la cuenta que usa FLOS ahora</span>'
                : '<span class="g">no es la cuenta activa</span>';
     var html = '<div class="cmod">' + estado +
       (lp && lp.prioritaria_txt ? '\n<span class="v">' + esc(sinPlata(lp.prioritaria_txt)) + "</span>" : "") +
