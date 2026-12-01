@@ -13,8 +13,8 @@
 <meta http-equiv="expires" content="0">
 <meta name="referrer" content="no-referrer">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="agente-web-version" content="4.674">
-<link rel="manifest" href="manifest.json?v=4.674">
+<meta name="agente-web-version" content="4.675">
+<link rel="manifest" href="manifest.json?v=4.675">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -27,7 +27,7 @@
      el texto del chat va en la paleta fluo (resaltar()): **negrita** amarilla, `code` cian, ## magenta,
      tablas con cabecera y filas alternadas, --- verde tenue, [tag] verde, ORDEN:/PROPUESTA: amarillo.
      lo chequea `python3 -m recetas.prueba_web_color` (va adentro de prueba_web). -->
-<link id="cssppal" rel="stylesheet" href="estilos.css?v=4.674">
+<link id="cssppal" rel="stylesheet" href="estilos.css?v=4.675">
 <link id="csstema" rel="stylesheet" href="tema-facu.css?v=4.607">
 <link id="cssstreamv2" rel="stylesheet" href="stream-v2.css?v=3">
 <style id="css-dock-mac">
@@ -303,6 +303,7 @@ body.arrastrando-liscaja #sellistas {
   </div>
 </div>
 
+<script src="modulos/clones.js?v=1"></script>
 <script>
 (function(){
 "use strict";
@@ -1033,6 +1034,21 @@ function asegurarPestanasEnCurso(sinPublicar){
   if(!sinPublicar && tabsListo) publicarTabs();
   return true;
 }
+var streamListeners = [];
+function notificarStream(evento){
+  if(!streamListeners.length) return;
+  for(var i = 0; i < streamListeners.length; i++){
+    try{ streamListeners[i](evento); }catch(x){}
+  }
+}
+function suscribirStream(fn){
+  if(typeof fn !== "function") return function(){};
+  if(streamListeners.indexOf(fn) < 0) streamListeners.push(fn);
+  return function(){
+    var idx = streamListeners.indexOf(fn);
+    if(idx >= 0) streamListeners.splice(idx, 1);
+  };
+}
 // pinta un layout (venga del cache o del buzon) sin dispararme una publicacion de vuelta
 function aplicarLayout(L, ts){
   var s = sanearLayout(L);
@@ -1043,6 +1059,7 @@ function aplicarLayout(L, ts){
   aplicando = true;
   try{ pintarTabs(); if(!igual){ render(); irDonde(true); } }finally{ aplicando = false; }
   guardarCache();
+  notificarStream("tab");
   return !igual;
 }
 function guardarCache(){
@@ -1973,7 +1990,8 @@ function pintarTabs(){
   // (un poll del buzon repinta la barra cuando quiere). el repintado queda anotado y sale al soltar.
   if(arrT){ arrT.repintar = true; return; }
   // 2300 {visible}: lo mismo con el input del nombre: un poll del buzon no le saca el teclado a facundo
-  if(tabEdit && document.activeElement === tabEdit.input) return;
+  var _te = clonesMod ? clonesMod.tabEdit() : null;
+  if(_te && document.activeElement === _te.input) return;
   barra.innerHTML = "";
   tabs.forEach(function(t){
     var b = document.createElement("button");
@@ -2144,6 +2162,7 @@ function pintarFilaMotor(){
   if(!tAct){
     filaMotor.classList.add("oculta");
     filaMotor.style.display = "none";
+    notificarStream("motor");
     return;
   }
   var actNorm = (typeof normTema === "function" ? normTema(tAct) : tAct).toLowerCase();
@@ -2278,7 +2297,7 @@ function pintarFilaMotor(){
       var efS = pSos.effort || "xhigh";
       return (disp.indexOf(efS) >= 0) ? efS : disp[0];
     }
-    if(mot === "cadena") return pChat.effort || "medium";
+    if(mot === "cadena") return pChat.effort || "low";
     if(mot === "agy") return (disp.indexOf("medium") >= 0) ? "medium" : disp[0];
     if(fil && fil.effort_default && fil.effort_default !== "standard" && disp.indexOf(fil.effort_default) >= 0) return fil.effort_default;
     if(disp.indexOf("medium") >= 0) return "medium";
@@ -2388,6 +2407,7 @@ function pintarFilaMotor(){
       mandar("effort " + tAct + " " + selEff.value, tAct, false);
     }finally{ mandarAparte = false; }
   };
+  notificarStream("motor");
 }
 
 // ---------- acciones de pestañas ----------
@@ -2409,496 +2429,76 @@ function abrirTab(tema){
     var t2 = ahoraMs(); irDonde(true); perf.tabIr = Math.round((ahoraMs() - t2) * 100) / 100;
   });
   scrollTabActiva(true);
+  notificarStream("tab");
   fueraDelGesto(function(){ chatDeTab(tema); });   // si nunca se bajo su charla, llega sola
 }
-// ---------- clones (2265 {clon}) ----------
-// el alta y la baja las hace el SERVER (`pestanas_clon.json`): la web pide y pinta lo que vuelve. sin lan
-// no se crea ni se borra nada (un clon que solo existiera en este navegador no tendria ni log ni carril).
-// `recetas/prueba_web_tabs` enchufa aca las respuestas del server para probar el `+` sin lan.
-// en produccion es null y esto es `docsPedir` pelado.
+// ---------- clones y gestion de pestanas (extraido a web/modulos/clones.js, orden 6875) ----------
 var clonStub = null;
-function clonPedir(ruta, opts){ return clonStub ? clonStub(ruta, opts) : docsPedir(ruta, opts); }
-// 2038 {sinlan}: el server es el unico que puede dar de alta, borrar o renombrar una sub pestaña, pero
-// que no conteste EN ESE INSTANTE ya no pierde el pedido. el transporte caido (sin lan, timeout, 5xx) deja
-// la operacion en una cola local (`agente_clon_pend`, localStorage, sobrevive al reload) y sale sola apenas
-// vuelve la base: al reconectar (`lanPoner`) y, mientras tanto, cada `CLON_PEND_CADA`. un `ok:false` del
-// server (nombre repetido, cola pendiente) NO se encola: eso es una respuesta, no una caida.
-var CLON_PEND_LS = "agente_clon_pend", CLON_PEND_CADA = 15000, clonPendTimer = null, clonPendCorriendo = false;
-var CLON_SIN = {sinLan: true};          // el marcador que devuelve una operacion que quedo encolada
-function clonPendLeer(){
-  try{ var l = JSON.parse(localStorage.getItem(CLON_PEND_LS) || "[]"); return l && l.length ? l : []; }
-  catch(x){ return []; }
-}
-function clonPendGuardar(l){
-  try{ localStorage.setItem(CLON_PEND_LS, JSON.stringify(l || [])); }catch(x){}
-  return l || [];
-}
-function clonPendProgramar(){
-  if(clonPendTimer || !clonPendLeer().length) return;
-  clonPendTimer = setInterval(function(){
-    if(!clonPendLeer().length){ clearInterval(clonPendTimer); clonPendTimer = null; return; }
-    clonPendFlush();
-  }, CLON_PEND_CADA);
-}
-// 3818 {destraba-pestanas-lan} (facundo, 2026-10-16: "no puedo laburar ya que no puedo ni abrir una pestana"):
-// sin server el alta de una pestaña (`crear` o `ticket`) ya no deja la barra muerta. la pestaña se abre YA con un
-// id provisorio (el mismo que daria el server: el primer `<base>#N` libre desde el 2, `pestanas_clon.proximo`;
-// o el de la sub que `CLON_INFO` ya conoce para ese ticket) y el pedido sigue encolado. cuando el server
-// contesta, `clonProvReconciliar` cambia el provisorio por el id real si difirieron. borrar, archivar y
-// renombrar NO se adelantan: esos cambian algo que ya existe y no se pueden fingir.
-function clonProvisorio(cuerpo){
-  if(!cuerpo || (!cuerpo.ticket && !cuerpo.tema)) return null;
-  var base = cuerpo.ticket ? TEMA_TICKET : normTema(cuerpo.tema);
-  if(!clonable(base)) return null;
-  var tk = cuerpo.ticket ? ticketNorm(cuerpo.ticket) : null;
-  if(cuerpo.ticket && !tk) return null;
-  var usados = {}, maxN = 1, mismo = null, pend = clonPendLeer();
-  function ver(id){
-    var m = RE_CLON.exec(normTema(id));
-    if(m && normTema(m[1]) === base){
-      var num = parseInt(m[2], 10);
-      if(num > 0){ usados[num] = true; if(num > maxN) maxN = num; }
-    }
-  }
-  (CLONES || []).forEach(function(c){ ver(c && c.id ? c.id : c); });
-  Object.keys(CLON_INFO || {}).forEach(function(k){
-    ver(k);
-    var it = CLON_INFO[k];
-    if(tk && it && it.nombre === tk && normTema(k).split("#")[0] === base) mismo = normTema(k);
-  });
-  // Incluir tambien CLON_VIS (contiene clones archivados como awtomic#2 = a/mvpflow) para nunca reusar un id archivado
-  Object.keys(CLON_VIS || {}).forEach(function(k){
-    ver(k);
-    var vis = String(CLON_VIS[k] || "").split("/").pop();
-    if(tk && vis === tk && normTema(k).split("#")[0] === base) mismo = normTema(k);
-  });
-  tabs.forEach(ver);
-  pend.forEach(function(it){
-    if(it && it.prov){
-      ver(it.prov);
-      if(tk && it.cuerpo && it.cuerpo.ticket && ticketNorm(it.cuerpo.ticket) === tk) mismo = it.prov;   // el mismo ticket dos veces: la misma pestaña
-    }
-  });
-  if(mismo) return mismo;
-  // Nunca reusar numeros bajos de clones viejos archivados: arrancar arriba del maximo conocido
-  var n = Math.max(2, maxN + 1);
-  while(usados[n]) n++;
-  return base + "#" + n;
-}
-// el id provisorio se abre como una pestaña mas: el visible de un ticket es el ticket (`a/cx5250`)
-function clonProvAbrir(cuerpo){
-  var prov = clonProvisorio(cuerpo);
-  if(!prov) return null;
-  if(cuerpo.ticket){
-    var tk = ticketNorm(cuerpo.ticket);
-    var visAct = String(CLON_VIS[prov] || "").split("/").pop();
-    if(tk && visAct !== tk) CLON_VIS[prov] = "a/" + tk;
-  }
-  abrirTab(prov);
-  return prov;
-}
-// el server dio el id real: si el provisorio era otro, la pestaña provisoria se cierra y queda la real
-function clonProvReconciliar(prov, real){
-  if(!prov || !real || prov === real) return;
-  var activa = activo === prov;
-  if(tabs.indexOf(prov) >= 0 && tabs.indexOf(real) >= 0){ cerrarTab(prov); }
-  else if(tabs.indexOf(prov) >= 0){ tabs[tabs.indexOf(prov)] = real; if(activa) activo = real; pintarTabs(); }
-  if(activa) abrirTab(real);
-  delete CLON_VIS[prov];
-}
-// el catch comun de las tres: encola, avisa QUE paso de verdad y que se reintenta solo
-function clonPendClave(c){
-  if(!c || typeof c !== "object") return "";
-  if(c.archivar) return "archivar:" + normTema(c.archivar);
-  if(c.borrar) return "borrar:" + normTema(c.borrar) + (c.forzar ? ":f" : "");
-  if(c.ticket) return "ticket:" + (ticketNorm(c.ticket) || String(c.ticket).toLowerCase());
-  if(c.renombrar) return "renombrar:" + normTema(c.renombrar) + ":" + String(c.nombre || "") + (c.sacar ? ":s" : "");
-  if(c.tema) return "tema:" + normTema(c.tema);
-  return JSON.stringify(c);
-}
-function clonSinServer(e, cuerpo, que, dePend){
-  if(dePend) return CLON_SIN;                  // ya esta en la cola: se reintenta en la proxima vuelta
-  var l = clonPendLeer();
-  var clave = clonPendClave(cuerpo);
-  var yaIdx = -1;
-  for(var i = 0; i < l.length; i++){
-    if(l[i] && clonPendClave(l[i].cuerpo) === clave){ yaIdx = i; break; }
-  }
-  if(yaIdx >= 0){
-    // Deduplicar operacion repetida mientras no hay lan: no vuelve a encolar ni spamea el cartel rojo dos veces
-    l[yaIdx].ts = Date.now();
-    clonPendGuardar(l);
-    clonPendProgramar();
-    try{ probarLan(); }catch(x){}
-    if(l[yaIdx].prov) abrirTab(l[yaIdx].prov);
-    return CLON_SIN;
-  }
-  var prov = clonProvAbrir(cuerpo);            // 3818: la pestaña no espera al server
-  var cerroLocal = !!(cuerpo && cuerpo.archivar);
-  if(cerroLocal && tabs.indexOf(cuerpo.archivar) >= 0) cerrarTab(cuerpo.archivar);
-  l.push({cuerpo: cuerpo, que: que, ts: Date.now(), prov: prov});
-  clonPendGuardar(l);
-  clonPendProgramar();
-  try{ probarLan(); }catch(x){}                // y el endpoint se vuelve a probar ya, sin esperar los 60 s
-  var motivo = (e && e.message) || e || "?";
-  sistema("no llegué al server para " + que + " (" + motivo + "). " +
-          (prov ? "la pestaña ya está abierta acá (" + visibleTab(prov) + ") y " : "") +
-          (cerroLocal ? "la pestaña ya se cerró acá y el archivado " : "") +
-          "quedó encolado acá y sale solo apenas " +
-          "vuelva la conexión; lo reintento cada " + Math.round(CLON_PEND_CADA / 1000) + " s.", (prov || cerroLocal) ? "sistema" : "error");
-  return CLON_SIN;
-}
-function clonAplicar(it){
-  var c = (it && it.cuerpo) || {};
-  if(c.borrar) return clonBorrar(c.borrar, c.forzar, true);
-  if(c.ticket) return clonTicket(c.ticket, true);              // 2220 {ticket}
-  if(c.archivar) return clonArchivar(c.archivar, true);
-  if(c.renombrar) return clonRenombrar(c.renombrar, c.nombre, c.sacar, true);
-  if(c.tema) return clonCrear(c.tema, true);
-  return Promise.resolve(null);                // fila ilegible: se descarta
-}
-// vacia la cola en orden (el orden importa: crear y despues renombrar esa misma pestaña). la primera que
-// sigue sin server corta la vuelta y deja el resto para la proxima.
-function clonPendFlush(){
-  if(clonPendCorriendo || !clonPendLeer().length) return Promise.resolve(0);
-  clonPendCorriendo = true;
-  var hechas = 0;
-  function sig(){
-    var l = clonPendLeer();
-    if(!l.length) return Promise.resolve(hechas);
-    return Promise.resolve(clonAplicar(l[0])).then(function(r){
-      if(r === CLON_SIN) return hechas;        // sigue caido: la fila se queda donde esta
-      var it0 = l[0];
-      clonPendGuardar(clonPendLeer().slice(1));
-      if(it0 && it0.prov && typeof r === "string") clonProvReconciliar(it0.prov, r);   // 3818: id real en vez del provisorio
-      hechas++;
-      return sig();
-    });
-  }
-  return sig().then(function(n){
-    clonPendCorriendo = false;
-    if(n) sistema("volvió la conexión: salieron " + n + " pedido(s) de pestaña que estaban encolados.");
-    return n;
-  }, function(){ clonPendCorriendo = false; return hechas; });
-}
-clonPendProgramar();   // lo que quedo encolado en una sesion anterior sigue vivo
-function clonesPedir(){
-  return clonPedir("/clones").then(function(j){
-    if(j && Array.isArray(j.clones)) CLONES = j.clones;
-    if(j && j.info) CLON_INFO = j.info;
-    if(j && (j.visibles || j.info)) clonVisPoner(j.visibles, j.info);
-    asegurarPestanasEnCurso();
-    return CLONES;
-  }).catch(function(){ return CLONES; });
-}
-function clonCrear(tema, dePend){
-  return clonPedir("/clones", {method: "POST", headers: {"content-type": "application/json"},
-                               body: JSON.stringify({tema: tema})})
-    .then(function(j){
-      if(!j || !j.ok){ sistema("no pude crear la pestaña: " + ((j && j.motivo) || "?"), "error"); return null; }
-      CLONES = j.clones || CLONES;
-      if(j.info) CLON_INFO = j.info;
-      clonVisPoner(j.visibles, j.info);
-      abrirTab(j.nombre);
-      sistema("pestaña " + visibleTab(j.nombre) + " lista");   // 2277: el id interno no se nombra
-      return j.nombre;
-    }).catch(function(e){
-      return clonSinServer(e, {tema: tema}, "crear la pestaña de " + tema, dePend);
-    });
-}
-function clonBorrar(tema, forzar, dePend){
-  return clonPedir("/clones", {method: "POST", headers: {"content-type": "application/json"},
-                               body: JSON.stringify({borrar: tema, forzar: !!forzar})})
-    .then(function(j){
-      if(!j || !j.ok){
-        // la unica razon por la que el server se niega: le queda cola pendiente (2265 paso 5)
-        if(j && j.cola){
-          dd(tema + " tiene " + j.cola + " orden(es) en la cola", [
-            ["borrar igual (la cola sigue corriendo)", "si"], ["dejarlo", "no"]],
-            function(r){ if(r === "si") clonBorrar(tema, true); });
-          return null;
-        }
-        sistema("no pude borrar la pestaña: " + ((j && j.motivo) || "?"), "error");
-        return null;
-      }
-      CLONES = j.clones || [];
-      if(j.info) CLON_INFO = j.info;
-      clonVisPoner(j.visibles, j.info);
-      if(tabs.indexOf(tema) >= 0) cerrarTab(tema);
-      sistema("pestaña " + visibleTab(tema) + " borrada (el tema " + visibleTab(baseTema(tema)) + " no se toca)");
-      return tema;
-    }).catch(function(e){
-      return clonSinServer(e, {borrar: tema, forzar: !!forzar}, "borrar la pestaña " + tema, dePend);
-    });
-}
-// ---------- 2300 {visible}: el nombre visible de un clon (doble toque en la pestaña) ----------
-// el registro lo manda el server (`pestanas_clon.json`): la web pinta lo que vuelve. nada de un nombre que
-// exista solo en este navegador (el chat, la cola y la tui tienen que ver el mismo).
-function clonVisPoner(m, info){
-  if(!m || typeof m !== "object") m = {};
-  var antes = JSON.stringify(CLON_VIS);
-  var nuevo = {};
-  var inf = (info && typeof info === "object") ? info : CLON_INFO;
-  if(inf && typeof inf === "object"){
-    Object.keys(inf).forEach(function(k){
-      var item = inf[k];
-      if(item && item.nombre){
-        var b = item.base || normTema(k).split(/[#/]/)[0];
-        var ini = (b === "awtomic" ? "a" : ((m && m[b]) || b || "?").charAt(0));
-        nuevo[normTema(k)] = ini + "/" + item.nombre;
-      }
-    });
-  }
-  Object.keys(m).forEach(function(k){ if(m[k]) nuevo[normTema(k)] = m[k]; });
-  CLON_VIS = nuevo;
-  var ahora = JSON.stringify(CLON_VIS);
-  if(ahora === antes) return CLON_VIS;
-  try{ localStorage.setItem(CLON_VIS_LS, ahora); }catch(x){}   // 2277: el proximo arranque ya lo sabe
-  // 2277 {cambios} + {pedazos}: el nombre cambio, asi que se repinta LA BARRA en el acto (no el chat):
-  // ni el scroll ni lo tipeado se tocan, y facundo no tiene que cambiar de pestaña y volver.
-  pintarTabs();
-  return CLON_VIS;
-}
-function clonRenombrar(tema, nombre, sacar, dePend){
-  return clonPedir("/clones", {method: "POST", headers: {"content-type": "application/json"},
-                               body: JSON.stringify({renombrar: tema, nombre: nombre || "", sacar: !!sacar})})
-    .then(function(j){
-      if(!j || !j.ok){ sistema("no pude renombrar la pestaña: " + ((j && j.motivo) || "?"), "error"); return null; }
-      if(j.info) CLON_INFO = j.info;
-      clonVisPoner(j.visibles, j.info);
-      if(j.clones) CLONES = j.clones;
-      pintarTabs();                    // solo la barra: ni el scroll del chat ni lo tipeado se tocan
-      return j.visible || null;
-    }).catch(function(e){
-      return clonSinServer(e, {renombrar: tema, nombre: nombre || "", sacar: !!sacar},
-                           "renombrar la pestaña " + tema, dePend);
-    });
-}
-// ---------- 2220 {ticket}: las subs de `awtomic` son tickets, y se archivan ----------
-// facundo, 2026-09-27: "las subpestañas de la pestaña `awtomic` pasan a nombrarse por ticket y se archivan".
-// una sub de awtomic se llama como el ticket del que habla, en minuscula y sin guion (`cx5129`, `mvp6484`):
-// el formato se valida aca y en el server (`pestanas_clon.ticket_norm`), que es el unico que escribe el
-// registro. cerrarla la **archiva**: sale de la barra y de todas las listas, su charla queda entera y vuelve
-// cuando facundo escribe su nombre exacto en el chat o toca ese ticket en un widget.
-var TEMA_TICKET = "awtomic";
-var RE_TICKET_TAB = /^(cx|mvp)[ _-]?(\d{2,6})$/i;
-function ticketNorm(x){
-  var m = RE_TICKET_TAB.exec(String(x === null || x === undefined ? "" : x).trim());
-  return m ? m[1].toLowerCase() + m[2] : null;
-}
-function esSubTicket(t){ t = normTema(t); return esClon(t) && baseTema(t) === TEMA_TICKET; }
-// la sub de ESE ticket, abierta: el server la crea si falta y la saca del archivo si estaba cerrada.
-function clonTicket(ticket, dePend){
-  var tk = ticketNorm(ticket);
-  if(!tk){ sistema("eso no es un ticket: una pestaña de awtomic se llama `cx5129` o `mvp6484`", "error"); return Promise.resolve(null); }
-  if(!dePend){
-    var ya = null;                        // ya abierta y con nombre puesto: es un toque, no un pedido al server
-    // 2277 {cambios}: el prefijo del visible sale del tema como se ve, asi que se compara el nombre, no `a/`
-    tabs.forEach(function(t){ if(esSubTicket(t) && String(CLON_VIS[t] || "").split("/").pop() === tk) ya = t; });
-    if(ya){ abrirTab(ya); return Promise.resolve(ya); }
-  }
-  return clonPedir("/clones", {method: "POST", headers: {"content-type": "application/json"},
-                               body: JSON.stringify({ticket: tk})})
-    .then(function(j){
-      if(!j || !j.ok || !j.nombre){ sistema("no pude abrir la pestaña de " + tk + ": " + ((j && j.motivo) || "?"), "error"); return null; }
-      CLONES = j.clones || CLONES;
-      if(j.info) CLON_INFO = j.info;
-      if(j.visible && j.nombre && (!j.visibles || !j.visibles[j.nombre])) {
-        if(!j.visibles) j.visibles = {};
-        j.visibles[j.nombre] = j.visible;
-      }
-      clonVisPoner(j.visibles, j.info);
-      abrirTab(j.nombre);
-      return j.nombre;
-    }).catch(function(e){
-      return clonSinServer(e, {ticket: tk}, "abrir la pestaña de " + tk, dePend);
-    });
-}
-// cerrar una sub = archivarla. la charla no se borra nunca (el `logs/chat-<id>.jsonl` queda igual).
-function clonArchivar(tema, dePend){
-  if(!dePend && tabs.indexOf(tema) >= 0) cerrarTab(tema);
-  return clonPedir("/clones", {method: "POST", headers: {"content-type": "application/json"},
-                               body: JSON.stringify({archivar: tema})})
-    .then(function(j){
-      if(!j || !j.ok){ sistema("no pude archivar la pestaña: " + ((j && j.motivo) || "?"), "error"); return null; }
-      CLONES = j.clones || CLONES;
-      if(j.info) CLON_INFO = j.info;
-      clonVisPoner(j.visibles, j.info);
-      if(tabs.indexOf(tema) >= 0) cerrarTab(tema);
-      sistema("pestaña " + (j.visible || tema) + " archivada: la charla queda y vuelve escribiendo su nombre.");
-      return tema;
-    }).catch(function(e){
-      return clonSinServer(e, {archivar: tema}, "archivar la pestaña " + tema, dePend);
-    });
-}
-// el input inline: reemplaza el texto de ESA pestaña y nada mas. enter confirma, esc cancela, perder el foco
-// cancela. la pestaña activa no cambia (el editor no abre pestaña) y el borrador de la caja no se toca.
-var tabEdit = null;
-// 1930 {visible} (facundo, 2026-09-24: "quiero poder renombrar las que ya hay!! o cualquier pestaña... si
-// renombro una pestana principal, que renombre el tema; y si es una sub, que renombre el x/nombre"): el
-// editor es el mismo para las dos, un input de texto libre adentro de la pestaña, precargado con el nombre
-// que se ve. lo que cambia es que guarda el server: un clon se pinta `<inicial>/<nombre>` y un tema
-// principal con el nombre pelado. la pestaña general (`auto`) no se renombra nunca (es la puerta de entrada).
-function tabEditar(tema){
-  tema = normTema(tema);
-  if(tema === AUTO) return false;
-  var nodo = document.querySelector('#tabs .tab[data-tema="' + tema + '"]');
-  if(!nodo || tabEdit) return false;
-  var inp = document.createElement("input");
-  inp.type = "text"; inp.className = "tabnom";
-  // el precargado es lo que facundo lee hoy en la pestaña: de un clon, solo la parte editable del `x/nombre`
-  inp.value = esClon(tema) ? (CLON_VIS[tema] || "").split("/").pop() : (CLON_VIS[tema] || tema);
-  inp.setAttribute("aria-label", "nombre de la pestaña " + tema);
-  inp.maxLength = 24;                           // el mismo tope que `pestanas_clon.TOPE_NOMBRE`
-  inp.size = Math.max(6, (inp.value || tema).length + 1);
-  nodo.textContent = "";
-  nodo.appendChild(inp);
-  tabEdit = {tema: tema, input: inp};
-  inp.focus(); inp.select();
-  function cerrar(){ tabEdit = null; pintarTabs(); }
-  inp.addEventListener("keydown", function(e){
-    if(e.key === "Enter"){
-      e.preventDefault(); e.stopPropagation();
-      var val = inp.value.trim();
-      tabEdit = null;
-      clonRenombrar(tema, val, !val);          // vacio = volver al id de siempre (`flos#2`)
-      pintarTabs();
-    } else if(e.key === "Escape"){
-      e.preventDefault(); e.stopPropagation();
-      cerrar();
-    }
-  });
-  inp.addEventListener("blur", function(){ if(tabEdit && tabEdit.input === inp) cerrar(); });
-  inp.addEventListener("click", function(e){ e.stopPropagation(); });
-  return true;
-}
-// 2220 {ticket}: el `+` de la pestaña `awtomic` no crea una sub muda: pide el ticket en un input inline,
-// el mismo molde que el renombrar (enter confirma, esc y perder el foco cancelan). el formato se valida acá
-// antes de molestar al server, y si ese ticket ya tenía su sub -abierta o archivada- vuelve esa misma.
-function tabTicketNuevo(tema){
-  tema = normTema(tema);
-  var nodo = document.querySelector('#tabs .tab[data-tema="' + tema + '"]');
-  if(!nodo || tabEdit) return false;
-  var inp = document.createElement("input");
-  inp.type = "text"; inp.className = "tabnom";
-  inp.value = ""; inp.placeholder = "cx5129";
-  inp.setAttribute("aria-label", "ticket de la pestaña nueva de " + tema);
-  inp.maxLength = 12; inp.size = 8;
-  nodo.textContent = "";
-  nodo.appendChild(inp);
-  tabEdit = {tema: tema, input: inp, ticket: true};
-  inp.focus();
-  function cerrar(){ tabEdit = null; pintarTabs(); }
-  inp.addEventListener("keydown", function(e){
-    if(e.key === "Enter"){
-      e.preventDefault(); e.stopPropagation();
-      var val = inp.value.trim();
-      tabEdit = null;
-      pintarTabs();
-      if(!val) return;
-      if(!ticketNorm(val)){
-        sistema("una pestaña de awtomic se llama como su ticket, en minúscula y sin guion (`cx5129`, `mvp6484`)", "error");
-        return;
-      }
-      clonTicket(val);
-    } else if(e.key === "Escape"){
-      e.preventDefault(); e.stopPropagation();
-      cerrar();
-    }
-  });
-  inp.addEventListener("blur", function(){ if(tabEdit && tabEdit.input === inp) cerrar(); });
-  inp.addEventListener("click", function(e){ e.stopPropagation(); });
-  return true;
-}
-// el `+` de una pestaña: en `awtomic` pide el ticket, en el resto crea el clon siguiente como siempre
-function clonMas(tema){
-  if(normTema(tema) === TEMA_TICKET) return tabTicketNuevo(tema);
-  return clonCrear(tema);
-}
-// 2220 {ticket}: una sub de `awtomic` se ARCHIVA y listo, sin preguntar: cerrarla es archivarla (la charla
-// queda y vuelve con su nombre), asi que no hay dos caminos que elegir.
-// punto 2 (facundo): las subpestañas (excepto tickets) se cierran pero pueden volver facil
-function cerrarOClon(tema){
-  if(!esClon(tema)) return cerrarTab(tema);
-  if(esSubTicket(tema)) return clonArchivar(tema);
-  return cerrarTab(tema);
-}
-// renombrar una pestaña (si ya habia una de ese tema, no se duplica). la general ya no se renombra sola
-// (facundo, 2026-09-11); queda por si hace falta renombrar a mano.
-function renombrarTab(viejo, nuevo){
-  if(viejo === nuevo || tabs.indexOf(viejo) < 0) return;
-  if(tabs.indexOf(nuevo) >= 0) tabs.splice(tabs.indexOf(viejo), 1);
-  else tabs[tabs.indexOf(viejo)] = nuevo;
-  marcarTabCerrada(viejo);
-  marcarTabAbierta(nuevo);
-  if(activo === viejo) activo = nuevo;
-  pintarTabs(); render(true); irDonde(true);
-}
-function cerrarTab(tema){
-  if(tabs.length < 2){ sistema("la última pestaña se queda abierta"); return; }
-  var j = tabs.indexOf(tema);
-  if(j < 0) return;
-  tabs.splice(j, 1);
-  marcarTabCerrada(tema);
-  var reemplazo = tabs[Math.min(j, tabs.length - 1)];
-  if(activo === tema) activo = reemplazo;
-  pintarTabs(); render(true); irDonde(true);
-}
-// 2248 {pestanas} (facundo, 2026-09-20): "cada pestaña tiene un nombre y sus reglas... rompemos con la
-// idea de ayer de claude / no claude". el `MAS` abre UNA lista plana de pestañas por nombre: se fue el
-// grupo `claude` y se fue el grupo de proveedores. la lista la genera `clasificar_tema` en `PESTANAS_TAB`
-// desde el mismo `pestanas-proveedor.json`, asi que una pestaña con `"menu": false` (hoy `groq` y
-// `groq-tandas`) no aparece aca aunque su config siga viva. la mayoria las contesta el chat de siempre;
-// `gemini` la contesta su proveedor, y eso lo decide el daemon por el nombre de la pestaña
-// (`pestanas_proveedor.es_pestana`), no el menu: la web las manda igual que cualquier otra.
-function nuevaTab(){
-  var lista = (typeof PESTANAS_TAB !== "undefined" ? PESTANAS_TAB : []);
-  var ops = [["general (sin tema, la puerta de entrada)", AUTO]];
-  var grupos = {};
-
-  // punto 1, 2 y 3 (facundo): agrupar subpestañas por su padre (baseTema), sin # (nombre visible literal como $/usa), salvo tickets
-  CLONES.forEach(function(t){
-    if(tabs.indexOf(t) >= 0 || !esTema(t) || esSubTicket(t)) return;
-    var base = baseTema(t);
-    if(!grupos[base]) grupos[base] = [];
-    grupos[base].push([visibleTab(t), t]);
-  });
-
-  lista.forEach(function(m){
-    var base = m[0];
-    var subtabs = grupos[base] || [];
-    delete grupos[base];
-    var abierto = tabs.indexOf(base) >= 0;
-    var nom = visibleTab(base) !== base ? visibleTab(base) : m[1];
-
-    if(!abierto && subtabs.length === 0){
-      ops.push([nom, base]);
-    } else if(subtabs.length > 0){
-      ops.push({
-        txt: nom,
-        val: base,
-        abierto: abierto,
-        hijos: subtabs
-      });
-    }
-  });
-
-  // Clones sueltos de algun tema no listado
-  Object.keys(grupos).forEach(function(base){
-    var subtabs = grupos[base];
-    if(subtabs.length > 0){
-      var nom = visibleTab(base);
-      ops.push({
-        txt: nom,
-        val: base,
-        abierto: tabs.indexOf(base) >= 0,
-        hijos: subtabs
-      });
-    }
-  });
-
-  dd("pestaña nueva: cuál?", ops, abrirTab);
-}
+var clonesMod = window.FlosClones.crear({
+  AUTO: AUTO,
+  RE_CLON: RE_CLON,
+  CLON_VIS_LS: CLON_VIS_LS,
+  getTabs: function(){ return tabs; },
+  getActivo: function(){ return activo; },
+  setActivo: function(v){ activo = v; },
+  getClones: function(){ return CLONES; },
+  setClones: function(v){ CLONES = v; },
+  getClonInfo: function(){ return CLON_INFO; },
+  setClonInfo: function(v){ CLON_INFO = v; },
+  getClonVis: function(){ return CLON_VIS; },
+  setClonVis: function(v){ CLON_VIS = v; },
+  getClonStub: function(){ return clonStub; },
+  getPestanasTab: function(){ return typeof PESTANAS_TAB !== "undefined" ? PESTANAS_TAB : []; },
+  docsPedir: docsPedir,
+  abrirTab: abrirTab,
+  pintarTabs: pintarTabs,
+  render: render,
+  irDonde: irDonde,
+  marcarTabCerrada: marcarTabCerrada,
+  marcarTabAbierta: marcarTabAbierta,
+  asegurarPestanasEnCurso: asegurarPestanasEnCurso,
+  sistema: sistema,
+  probarLan: probarLan,
+  dd: dd,
+  normTema: normTema,
+  esClon: esClon,
+  baseTema: baseTema,
+  clonable: clonable,
+  esTema: esTema,
+  visibleTab: visibleTab
+});
+var TEMA_TICKET = clonesMod.TEMA_TICKET;
+var RE_TICKET_TAB = clonesMod.RE_TICKET_TAB;
+var CLON_PEND_LS = clonesMod.CLON_PEND_LS;
+var CLON_PEND_CADA = clonesMod.CLON_PEND_CADA;
+var CLON_SIN = clonesMod.CLON_SIN;
+function clonPedir(ruta, opts){ return clonesMod.clonPedir(ruta, opts); }
+function clonPendLeer(){ return clonesMod.clonPendLeer(); }
+function clonPendGuardar(l){ return clonesMod.clonPendGuardar(l); }
+function clonPendProgramar(){ return clonesMod.clonPendProgramar(); }
+function clonProvisorio(cuerpo){ return clonesMod.clonProvisorio(cuerpo); }
+function clonProvAbrir(cuerpo){ return clonesMod.clonProvAbrir(cuerpo); }
+function clonProvReconciliar(prov, real){ return clonesMod.clonProvReconciliar(prov, real); }
+function clonPendClave(c){ return clonesMod.clonPendClave(c); }
+function clonSinServer(e, cuerpo, que, dePend){ return clonesMod.clonSinServer(e, cuerpo, que, dePend); }
+function clonAplicar(it){ return clonesMod.clonAplicar(it); }
+function clonPendFlush(){ return clonesMod.clonPendFlush(); }
+function clonesPedir(){ return clonesMod.clonesPedir(); }
+function clonCrear(tema, dePend){ return clonesMod.clonCrear(tema, dePend); }
+function clonBorrar(tema, forzar, dePend){ return clonesMod.clonBorrar(tema, forzar, dePend); }
+function clonVisPoner(m, info){ return clonesMod.clonVisPoner(m, info); }
+function clonRenombrar(tema, nombre, sacar, dePend){ return clonesMod.clonRenombrar(tema, nombre, sacar, dePend); }
+function ticketNorm(x){ return clonesMod.ticketNorm(x); }
+function esSubTicket(t){ return clonesMod.esSubTicket(t); }
+function clonTicket(ticket, dePend){ return clonesMod.clonTicket(ticket, dePend); }
+function clonArchivar(tema, dePend){ return clonesMod.clonArchivar(tema, dePend); }
+function tabEditar(tema){ return clonesMod.tabEditar(tema); }
+function tabTicketNuevo(tema){ return clonesMod.tabTicketNuevo(tema); }
+function clonMas(tema){ return clonesMod.clonMas(tema); }
+function cerrarOClon(tema){ return clonesMod.cerrarOClon(tema); }
+function renombrarTab(viejo, nuevo){ return clonesMod.renombrarTab(viejo, nuevo); }
+function cerrarTab(tema){ return clonesMod.cerrarTab(tema); }
+function nuevaTab(){ return clonesMod.nuevaTab(); }
 // ---------- dropdown (pestaña nueva / esto parece de otro tema) ----------
 function dd(titulo, opciones, alElegir){
   var d = $("dd");
@@ -12759,13 +12359,14 @@ function vueloTerminar(tema){
   var n = document.getElementById("vuelo");
   if(!vuelo && n) n.remove();
   else if(vuelo) pintarVuelo();
+  notificarStream("vuelo");
   reprogramar();
 }
 function pintarVuelo(){
   sincronizarVueloActivo();
   var v = vuelo;
   var n = document.getElementById("vuelo");
-  if(!v || !lista || !deEstaTab(v.tema, temaActivo())){ if(n) n.remove(); return; }
+  if(!v || !lista || !deEstaTab(v.tema, temaActivo())){ if(n) n.remove(); notificarStream("vuelo"); return; }
   var kTab = claveVueloTab(v.tema), idV = String(v.id !== undefined ? v.id : "");
   if(n && (n.dataset.tema !== kTab || n.dataset.vueloId !== idV)){
     n.remove();
@@ -12790,6 +12391,7 @@ function pintarVuelo(){
   if(fs.textContent !== ft) faseCambiar(fs, ft);
   n.querySelector(".eta").textContent = etaTexto(undefined, v);
   vueloOcultarActivo();
+  notificarStream("vuelo");
 }
 // 1776 (facundo, 2026-09-16: "comunicacion mas progresiva, que no se borren cosas y de repente aparezca un choclo"):
 // el estado trae `tramos` = lo que el modelo ya termino (`recetas/chat_stream.py` -> `chat_estado.Intercambio.tramo`):
@@ -20083,7 +19685,7 @@ window.__agente = {
   // sola (es lo que prueba `recetas/prueba_web_tabnombre`), como cuando el mapa llega del server.
   clonVisPoner: function(m, inf){ return clonVisPoner(m, inf); },
   visibleTab: visibleTab, tabEditar: tabEditar, clonRenombrar: clonRenombrar,
-  tabEditando: function(){ return tabEdit ? tabEdit.tema : null; },
+  tabEditando: function(){ return clonesMod.tabEditando(); },
   esClon: esClon, baseTema: baseTema, clonable: clonable, esTema: esTema, padreTema: padreTema,
   clonar: function(t){ return clonCrear(t); }, clonBorrar: clonBorrar, cerrarOClon: cerrarOClon,
   // 2220 {ticket}: las subs de awtomic por ticket (crear/abrir, archivar, el `+` que pide el ticket)
@@ -20654,11 +20256,12 @@ window.__agente = {
   partesDistintas: partesDistintas, partePintable: partePintable, aplicarPartes: aplicarPartes,
   draftsDe: draftsDe, sanearTextoAgenteWeb: sanearTextoAgenteWeb, esBloqueDraftRealWeb: esBloqueDraftRealWeb,
   esCajaAbstractaOEcoSinAccionWeb: esCajaAbstractaOEcoSinAccionWeb, rescatarCajasRealesDeTramosWeb: rescatarCajasRealesDeTramosWeb,
-  lanBase: function(){ return lan.base; }, temaActivo: function(){ return temaActivo(); }
+  lanBase: function(){ return lan.base; }, temaActivo: function(){ return temaActivo(); },
+  suscribirStream: suscribirStream
 };
 
 })();
 </script>
-<script src="stream-v2.js?v=5" defer></script>
+<script src="stream-v2.js?v=6" defer></script>
 </body>
 </html>

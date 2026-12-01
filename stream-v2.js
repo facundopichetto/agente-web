@@ -654,7 +654,7 @@
 
       function getBase() {
         try {
-          var ag = window.__agente || window._board;
+          var ag = window.__agente;
           if (ag && typeof ag.lanBase === "function") {
             var b = ag.lanBase();
             if (b) return String(b).replace(/\/+$/, "");
@@ -681,7 +681,7 @@
 
       function activeTab() {
         try {
-          var ag = window.__agente || window._board;
+          var ag = window.__agente;
           if (ag && typeof ag.temaActivo === "function") {
             var t = String(ag.temaActivo() || "").trim().toLowerCase();
             if (t) return t;
@@ -882,28 +882,58 @@
         });
       }
 
-      var moFila = new MutationObserver(function () {
+      var SYNC_DEBOUNCE_MS = 60;
+      var syncTimer = null;
+      var syncCalls = 0;
+
+      function runBoardSync() {
+        syncTimer = null;
+        syncCalls++;
         try { ensureSosButtons(); } catch (e) {}
-      });
-      moFila.observe(filaMotor, { childList: true, attributes: true, attributeFilter: ["class", "style"] });
-
-      var moLista = new MutationObserver(function () {
-        try { syncVuelo(); } catch (e) {}
-      });
-      moLista.observe(lista, { childList: true });
-
-      ensureSosButtons();
-      syncVuelo();
-      setInterval(function () {
         try {
-          ensureSosButtons();
+          syncVuelo();
           var vEl = document.getElementById("vuelo");
-          if (vEl) {
-            if (!inlineConn) syncVuelo();
-            else attachMountIfReady(vEl);
-          }
+          if (vEl && inlineConn) attachMountIfReady(vEl);
         } catch (e) {}
-      }, 600);
+      }
+
+      function scheduleBoardSync() {
+        if (syncTimer) return;
+        syncTimer = setTimeout(runBoardSync, SYNC_DEBOUNCE_MS);
+      }
+
+      var ag = window.__agente;
+      var usaSuscripcion = false;
+      var unsubStream = null;
+      if (ag && typeof ag.suscribirStream === "function") {
+        unsubStream = ag.suscribirStream(scheduleBoardSync);
+        usaSuscripcion = true;
+      }
+
+      document.addEventListener("visibilitychange", function () {
+        if (!document.hidden) scheduleBoardSync();
+      });
+
+      var fallbackTimer = null;
+      if (!usaSuscripcion) {
+        fallbackTimer = setInterval(scheduleBoardSync, 1500);
+      }
+
+      window.FlosStreamV2.integracion = {
+        usaSuscripcion: usaSuscripcion,
+        usaObserver: false,
+        debounceMs: SYNC_DEBOUNCE_MS,
+        syncCalls: function () { return syncCalls; },
+        forzarSync: scheduleBoardSync,
+        destruir: function () {
+          if (syncTimer) { clearTimeout(syncTimer); syncTimer = null; }
+          if (fallbackTimer) { clearInterval(fallbackTimer); fallbackTimer = null; }
+          if (typeof unsubStream === "function") { unsubStream(); unsubStream = null; }
+          stopInlineNow();
+        }
+      };
+
+      runBoardSync();
     } catch (e) {}
   }
 
