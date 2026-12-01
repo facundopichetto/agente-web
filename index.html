@@ -13,8 +13,8 @@
 <meta http-equiv="expires" content="0">
 <meta name="referrer" content="no-referrer">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="agente-web-version" content="4.670">
-<link rel="manifest" href="manifest.json?v=4.670">
+<meta name="agente-web-version" content="4.671">
+<link rel="manifest" href="manifest.json?v=4.671">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -27,7 +27,7 @@
      el texto del chat va en la paleta fluo (resaltar()): **negrita** amarilla, `code` cian, ## magenta,
      tablas con cabecera y filas alternadas, --- verde tenue, [tag] verde, ORDEN:/PROPUESTA: amarillo.
      lo chequea `python3 -m recetas.prueba_web_color` (va adentro de prueba_web). -->
-<link id="cssppal" rel="stylesheet" href="estilos.css?v=4.670">
+<link id="cssppal" rel="stylesheet" href="estilos.css?v=4.671">
 <link id="csstema" rel="stylesheet" href="tema-facu.css?v=4.607">
 <link id="cssstreamv2" rel="stylesheet" href="stream-v2.css?v=2">
 <style id="css-dock-mac">
@@ -2050,54 +2050,34 @@ function filaDeTab(tAct){
   if(!tAct) return null;
   var act = (typeof normTema === "function" ? normTema(tAct) : tAct).toLowerCase();
   var base = act.split(/[#/]/)[0].toLowerCase();
+  var _modelosAgyVivos = (cfgMotor && cfgMotor.modelos_agy)
+    ? (Array.isArray(cfgMotor.modelos_agy) ? cfgMotor.modelos_agy.slice() : Object.keys(cfgMotor.modelos_agy))
+    : [];
+  var _perfilSos = (cfgMotor && cfgMotor.perfiles && cfgMotor.perfiles.sos) || {};
+  var _perfilChat = (cfgMotor && cfgMotor.perfiles && cfgMotor.perfiles.chat) || {};
+  var _modSosDef = _perfilSos.modelo || _modelosAgyVivos[0] || "gemini-4-neon";
+  var _effSosDef = _perfilSos.effort || "xhigh";
+  var _effChatDef = _perfilChat.effort || "medium";
+
   if(act === "flos/sos"){
     if(cfgMotor && cfgMotor.filas && cfgMotor.filas["flos/sos"]) return cfgMotor.filas["flos/sos"];
     return {
-      modelos: ["gemini-4-neon", "gemini-4-carbon", "gemini-4-hydrogen", "claude-sonnet-5-5", "sonnet", "opus", "claude", "agy", "geminiargon", "geminiflash", "geminipro", "cadena"],
-      modelo_default: "gemini-4-neon",
-      efforts: ["high", "medium", "low"],
-      effort_default: "high"
+      modelos: _modelosAgyVivos.concat(["opus", "sonnet", "claude", "cadena"]),
+      modelo_default: _modSosDef,
+      efforts: ["xhigh", "high", "medium", "low"],
+      effort_default: _effSosDef
     };
   }
   if(cfgMotor && cfgMotor.filas){
     if(cfgMotor.filas[act]) return cfgMotor.filas[act];
     if(cfgMotor.filas[base]) return cfgMotor.filas[base];
   }
-  var esAwt = (base === "awtomic" || act === "qa" || act === "board");
-  var esFlos = (base === "flos");
-  var esJuegos = (base === "juegos");
-  var esServer = (base === "server");
-  var esPlata = (base === "plata");
-  var agyFallback = ["gemini-3.8-flash", "gemini-3.7-flash", "gemini-3.6-flash", "gemini-3.1-pro", "claude-opus-5-5", "claude-sonnet-5-5", "gpt-oss-120b", "geminiflash", "geminipro"];
-  if(esFlos) return {
-    modelos: ["claude", "opus", "sonnet", "fable"].concat(agyFallback).concat(["cadena"]),
-    modelo_default: "claude",
-    efforts: ["ultracode", "max", "xhigh", "high", "medium", "low"],
-    effort_default: "ultracode"
-  };
-  if(esAwt) return {
-    modelos: ["sonnet", "opus", "claude"].concat(agyFallback).concat(["cadena"]),
-    modelo_default: "sonnet",
-    efforts: ["max", "xhigh", "high", "medium", "low"],
-    effort_default: "medium"
-  };
-  if(esJuegos || esPlata) return {
-    modelos: ["sonnet", "opus", "claude", "fable"].concat(agyFallback).concat(["cadena"]),
-    modelo_default: "sonnet",
-    efforts: ["max", "xhigh", "high", "medium", "low"],
-    effort_default: "medium"
-  };
-  if(esServer) return {
-    modelos: ["sonnet", "opus", "claude"].concat(agyFallback).concat(["cadena"]),
-    modelo_default: "sonnet",
-    efforts: ["ultracode", "max", "xhigh", "high", "medium", "low"],
-    effort_default: "high"
-  };
+  var agyFallback = _modelosAgyVivos.length ? _modelosAgyVivos : ["gemini-4-carbon", "gemini-4-hydrogen", "gemini-4-neon"];
   return {
-    modelos: ["sonnet", "opus", "claude"].concat(agyFallback).concat(["cadena"]),
-    modelo_default: "sonnet",
+    modelos: ["cadena"].concat(agyFallback).concat(["sonnet", "opus", "claude"]),
+    modelo_default: "cadena",
     efforts: ["ultracode", "max", "xhigh", "high", "medium", "low"],
-    effort_default: "medium"
+    effort_default: _effChatDef
   };
 }
 
@@ -2108,7 +2088,8 @@ function elegidoDeTab(tAct){
   if(act === "flos/sos"){
     if(cfgMotor && cfgMotor.elegidos && cfgMotor.elegidos["flos/sos"]) return cfgMotor.elegidos["flos/sos"];
     if(cfgMotor && cfgMotor.resueltos && cfgMotor.resueltos["flos/sos"]) return cfgMotor.resueltos["flos/sos"];
-    return {motor: "agy", modelo: "gemini-4-neon", effort: "high"};
+    var pSos = (cfgMotor && cfgMotor.perfiles && cfgMotor.perfiles.sos) || {};
+    return {motor: pSos.motor || "agy", modelo: pSos.modelo || "gemini-4-neon", effort: pSos.effort || "xhigh"};
   }
   if(cfgMotor && cfgMotor.elegidos){
     if(cfgMotor.elegidos[act]) return cfgMotor.elegidos[act];
@@ -2225,36 +2206,29 @@ function pintarFilaMotor(){
   controles.appendChild(selEff);
 
   function modelosDisponibles(mot){
+    var listaAgyLive = [];
+    if(cfgMotor && cfgMotor.modelos_agy){
+      listaAgyLive = Array.isArray(cfgMotor.modelos_agy) ? cfgMotor.modelos_agy.slice() : Object.keys(cfgMotor.modelos_agy);
+    }
     if(esSos){
-      return ["gemini-4-neon", "gemini-4-carbon", "gemini-4-hydrogen", "claude-sonnet-5-5", "sonnet", "opus"];
+      if(mot === "claude") return ["opus", "sonnet"];
+      return listaAgyLive.length ? listaAgyLive : ["gemini-4-neon", "gemini-4-carbon", "gemini-4-hydrogen"];
     }
     if(mot === "cadena") return ["cadena"];
     var permitidos = (fil && fil.modelos) ? fil.modelos.slice() : [];
     if(mot === "agy"){
-      var listaAgy = [];
-      if(cfgMotor && cfgMotor.modelos_agy){
-        listaAgy = Array.isArray(cfgMotor.modelos_agy) ? cfgMotor.modelos_agy.slice() : Object.keys(cfgMotor.modelos_agy);
-      }
+      var listaAgy = listaAgyLive.slice();
       if(!listaAgy.length){
         listaAgy = permitidos.filter(function(x){
           return x !== "agy" && x !== "claude" && x !== "sonnet" && x !== "opus" && x !== "fable" && x !== "cadena";
         });
       }
-      if(!listaAgy.length){
-        listaAgy = ["gemini-3.8-flash", "gemini-3.7-flash", "gemini-3.6-flash", "gemini-3.1-pro", "claude-opus-5-5", "claude-sonnet-5-5", "gpt-oss-120b"];
-      }
-      // 3382 {dinamica}: excluir el alias generico 'agy' como opcion de modelo
       listaAgy = listaAgy.filter(function(x){ return x !== "agy" && x !== "cadena"; });
-      // Si la pestaña tenia elegido geminiflash/geminipro guardado de antes, mantenerlo en las opciones
-      var guardado = (el && el.modelo) || "";
-      if(guardado && (guardado === "geminiflash" || guardado === "geminipro") && listaAgy.indexOf(guardado) < 0){
-        listaAgy.unshift(guardado);
-      }
       if(listaAgy.indexOf("cadena") < 0) listaAgy.push("cadena");
       return listaAgy;
     }
     var modsClaude = permitidos.filter(function(x){
-      if(x === "agy" || x === "geminiflash" || x === "geminipro" || x === "cadena") return false;
+      if(x === "agy" || x === "geminiflash" || x === "geminipro" || x === "geminiargon" || x === "cadena" || x === "fable") return false;
       if(cfgMotor && cfgMotor.modelos_agy && cfgMotor.modelos_agy[x]) return false;
       if(x.indexOf("gemini-") === 0 || x.indexOf("gpt-oss-") === 0 || x.indexOf("claude-") === 0) return false;
       return true;
@@ -2265,13 +2239,14 @@ function pintarFilaMotor(){
   }
 
   function defaultModeloDe(mot){
-    if(esSos) return mot === "claude" ? "opus" : "gemini-4-neon";
+    var pSos = (cfgMotor && cfgMotor.perfiles && cfgMotor.perfiles.sos) || {};
+    var pChat = (cfgMotor && cfgMotor.perfiles && cfgMotor.perfiles.chat) || {};
+    if(esSos) return mot === "claude" ? "opus" : (pSos.modelo || "gemini-4-neon");
     if(mot === "cadena") return "cadena";
     var disp = modelosDisponibles(mot);
     if(mot === "agy"){
+      if(pChat.modelo && disp.indexOf(pChat.modelo) >= 0) return pChat.modelo;
       if(fil && fil.modelo_default && disp.indexOf(fil.modelo_default) >= 0) return fil.modelo_default;
-      if(disp.indexOf("gemini-3.8-flash") >= 0) return "gemini-3.8-flash";
-      if(disp.indexOf("geminiflash") >= 0) return "geminiflash";
       return disp[0];
     }
     if(fil && fil.modelo_default && disp.indexOf(fil.modelo_default) >= 0) return fil.modelo_default;
@@ -2280,28 +2255,30 @@ function pintarFilaMotor(){
   }
 
   function effortsDisponibles(mot){
-    if(esSos) return ["high", "medium", "low"];
-    if(mot === "cadena") return ["low", "medium", "high"];
-    var permitidos = (fil && fil.efforts) ? fil.efforts.slice() : ["max", "xhigh", "high", "medium", "low"];
-    permitidos = permitidos.filter(function(e){ return e !== "standard"; });
+    var modSel = (selMod && selMod.value) || (el && el.modelo) || defaultModeloDe(mot);
     if(mot === "agy"){
-      var modSel = (selMod && selMod.value) || (el && el.modelo) || "gemini-3.8-flash";
       if(cfgMotor && cfgMotor.modelos_agy && cfgMotor.modelos_agy[modSel]){
         var effsMod = cfgMotor.modelos_agy[modSel];
         if(Array.isArray(effsMod) && effsMod.length) return effsMod;
       }
-      if(modSel === "gemini-3.1-pro" || modSel === "geminipro") return ["high", "low"];
-      if(modSel === "gpt-oss-120b") return ["medium"];
-      var agyEffs = permitidos.filter(function(e){ return e === "high" || e === "medium" || e === "low"; });
-      return agyEffs.length ? agyEffs : ["high", "medium", "low"];
+      return ["xhigh", "high", "medium", "low"];
     }
+    if(esSos) return ["high", "medium", "low"];
+    if(mot === "cadena") return ["low", "medium", "high"];
+    var permitidos = (fil && fil.efforts) ? fil.efforts.slice() : ["max", "xhigh", "high", "medium", "low"];
+    permitidos = permitidos.filter(function(e){ return e !== "standard"; });
     return permitidos.length ? permitidos : ["high", "medium", "low"];
   }
 
   function defaultEffortDe(mot){
-    if(esSos) return "high";
-    if(mot === "cadena") return "low";
+    var pSos = (cfgMotor && cfgMotor.perfiles && cfgMotor.perfiles.sos) || {};
+    var pChat = (cfgMotor && cfgMotor.perfiles && cfgMotor.perfiles.chat) || {};
     var disp = effortsDisponibles(mot);
+    if(esSos){
+      var efS = pSos.effort || "xhigh";
+      return (disp.indexOf(efS) >= 0) ? efS : disp[0];
+    }
+    if(mot === "cadena") return pChat.effort || "medium";
     if(mot === "agy") return (disp.indexOf("medium") >= 0) ? "medium" : disp[0];
     if(fil && fil.effort_default && fil.effort_default !== "standard" && disp.indexOf(fil.effort_default) >= 0) return fil.effort_default;
     if(disp.indexOf("medium") >= 0) return "medium";
@@ -2317,7 +2294,8 @@ function pintarFilaMotor(){
     if(mot === "cadena") modGuardado = "cadena";
     else if(!modGuardado || modGuardado === "agy" || modGuardado === "cadena" || listaMods.indexOf(modGuardado) < 0) modGuardado = defMod;
     if(esSos && forzarDefPorMotor){
-      modGuardado = (mot === "claude") ? "opus" : "gemini-4-neon";
+      var pSos2 = (cfgMotor && cfgMotor.perfiles && cfgMotor.perfiles.sos) || {};
+      modGuardado = (mot === "claude") ? "opus" : (pSos2.modelo || defMod);
     }
     selMod.innerHTML = "";
     listaMods.forEach(function(mod){
@@ -20677,6 +20655,6 @@ window.__agente = {
 
 })();
 </script>
-<script src="stream-v2.js?v=2" defer></script>
+<script src="stream-v2.js?v=3" defer></script>
 </body>
 </html>

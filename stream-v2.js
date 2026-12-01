@@ -598,7 +598,8 @@
       var lista = document.getElementById("lista");
       if (!panelChat || !filaMotor || !lista) return;
 
-      var LS_KEY = "flos_stream_v2_sos";
+      var LS_KEY = "flos_stream_v2_all";
+      var urlForceOff = /[?&]stream=v1\b/i.test(window.location.search || "");
       var urlForce = /[?&]stream=v2\b/i.test(window.location.search || "");
 
       function getToken() {
@@ -629,16 +630,15 @@
 
       function isEnabledForTab(tab) {
         var t = String(tab || "").toLowerCase();
+        if (!t) return false;
+        if (urlForceOff) return false;
         if (urlForce) return true;
-        if (t === "flos/sos") {
-          try {
-            var v = localStorage.getItem(LS_KEY);
-            return v === null ? true : (v === "1");
-          } catch (e) {
-            return true;
-          }
+        try {
+          var v = localStorage.getItem(LS_KEY);
+          return v === null ? true : (v === "1");
+        } catch (e) {
+          return true;
         }
-        return false;
       }
 
       function setSosEnabled(on) {
@@ -775,7 +775,7 @@
       var moLista = new MutationObserver(function () {
         try { syncVuelo(); } catch (e) {}
       });
-      moLista.observe(lista, { childList: true });
+      moLista.observe(lista, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-tema", "data-vuelo-id"] });
 
       ensureSosButtons();
       syncVuelo();
