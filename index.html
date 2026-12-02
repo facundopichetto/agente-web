@@ -13,8 +13,8 @@
 <meta http-equiv="expires" content="0">
 <meta name="referrer" content="no-referrer">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="agente-web-version" content="4.676">
-<link rel="manifest" href="manifest.json?v=4.676">
+<meta name="agente-web-version" content="4.677">
+<link rel="manifest" href="manifest.json?v=4.677">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -27,9 +27,9 @@
      el texto del chat va en la paleta fluo (resaltar()): **negrita** amarilla, `code` cian, ## magenta,
      tablas con cabecera y filas alternadas, --- verde tenue, [tag] verde, ORDEN:/PROPUESTA: amarillo.
      lo chequea `python3 -m recetas.prueba_web_color` (va adentro de prueba_web). -->
-<link id="cssppal" rel="stylesheet" href="estilos.css?v=4.676">
+<link id="cssppal" rel="stylesheet" href="estilos.css?v=4.677">
 <link id="csstema" rel="stylesheet" href="tema-facu.css?v=4.676">
-<link id="cssstreamv2" rel="stylesheet" href="stream-v2.css?v=3">
+<link id="cssstreamv2" rel="stylesheet" href="stream-v2.css?v=4">
 <style id="css-dock-mac">
 /* {board-dock-fullscreen} (facundo, 2026-11-16): en la mac a pantalla completa el dock asoma al empujar el puntero
    contra el borde de abajo; el pie del board llegaba hasta el ultimo pixel y el gesto se perdia. con puntero fino
@@ -4778,11 +4778,15 @@ function nodoAcciones(m, lista_){
       if(b.disabled) return;
       if(!b.classList.contains("selec")){ b.classList.add("selec"); return; }
       b.classList.remove("selec");
-      // 2334 {caja}: la caja se apaga (`hecho` + el checkmark) SOLO si el envio vuelve ok; mientras viaja
-      // queda deshabilitada para no mandarla dos veces, y si falla vuelve a estar tocable con el error.
+      // Respuesta inmediata optimista (6928): la caja pasa a marcada en el acto al tocarla, confirma en segundo
+      // plano y revierte limpio con el motivo visible si el envío falla (conservando la garantía 2334).
+      cajaSinError(d);
       b.disabled = true;
+      b.classList.add("hecho", "confirmando");
       alEnviar((accMandarFn || mandar)("dale " + a.id, m.tema || temaActivo(), true), function(ok, r){
-        if(ok){ b.classList.add("hecho"); accMarcar(a.id); return; }
+        b.classList.remove("confirmando");
+        if(ok){ accMarcar(a.id); return; }
+        b.classList.remove("hecho");
         b.disabled = false;
         cajaError(d, r.motivo);
       });
@@ -5380,13 +5384,19 @@ function estadoDeducido(m){
   }
   return est;
 }
+var opcOptimista = {};   // 6928: estado visual optimista en vuelo por clave de caja (no persiste hasta confirmar)
 function estadoCaja(m){
   try{
     if(opcLsActivo && localStorage.getItem("agente_opciones") === null){
-      opcHecho = {}; opcRemoto = {}; opcLsActivo = false;
+      opcHecho = {}; opcRemoto = {}; opcOptimista = {}; opcLsActivo = false;
     }
   }catch(x){}
-  var k = claveCajas(m), loc = opcHecho[k], ded = estadoDeducido(m), tsM = fecha(m && m.iso);
+  var k = claveCajas(m), opt = opcOptimista[k], loc = opcHecho[k], ded = estadoDeducido(m), tsM = fecha(m && m.iso);
+  if(opt){
+    var oMOpt = m ? cajasDe(m) : null;
+    var lOpt = oMOpt && oMOpt.lista && oMOpt.lista.length ? letrasEnLista(opt.l || "", oMOpt.lista) : (opt.l || "");
+    return {l: lOpt, ts: +opt.ts || Date.now(), h: limpiarHoras(lOpt, opt.h), optimista: true, confirmando: opt.confirmando || ""};
+  }
   if(typeof loc === "string") loc = {l: loc === "-" ? "" : loc, ts: 1};   // formato viejo (una letra)
   var cands = [ded];
   if(loc) cands.push(loc);
@@ -5693,6 +5703,7 @@ function nodoCajas(m, lista_){
   });
   var e0 = estadoCaja(m);
   marcarHecho(caja, e0.l || "", e0.h);
+  if(e0.optimista) cajaPonerConfirmando(caja, e0.confirmando || e0.l || "", true);
   return caja;
 }
 // 2149 {pestana}: con el render incremental el nodo de una caja sobrevive al repintado, pero el objeto del
@@ -5750,6 +5761,14 @@ function tocarCaja(m, caja, o, lista_, target){
   }
   pedirConfirm(caja, o, letras.indexOf(o.letra) >= 0 ? "revertir" : "sumar");
 }
+function cajaPonerConfirmando(caja, letras, on){
+  if(!caja) return;
+  [].forEach.call(caja.querySelectorAll(".opc"), function(b){
+    var aplica = !letras || letras.indexOf(b.dataset.letra) >= 0;
+    if(on && aplica) b.classList.add("confirmando");
+    else if(!on) b.classList.remove("confirmando");
+  });
+}
 // deja la caja marcada con `marcar` y manda un solo mensaje con las opciones `decir` (por default, las mismas).
 // al sumar una opcion sale `A y C: <texto a> / <texto c>`, el formato que ya entiende `opciones_de` del daemon.
 function mandarCaja(m, caja, lista_, marcar, decir){
@@ -5760,19 +5779,29 @@ function mandarCaja(m, caja, lista_, marcar, decir){
   if(!ops.length) return;
   // 1875 {clonvista}: el tema es el de la pestaña que EMITIO la caja (nunca el de la pestaña activa)
   var vieja = cajaVieja(m), tema = m.tema || m.tag || temaActivo();
+  var prevEst = estadoCaja(m);
+  var prevLetras = prevEst.l || "", prevHoras = limpiarHoras(prevLetras, prevEst.h || {});
   // 1203: la hora es la de ESTE envio, y solo para las letras nuevas: la que ya estaba conserva la suya
-  var horas = conHoras(estadoCaja(m), marcar, Date.now());
-  // 2334 {caja} (facundo, 2026-09-24: "mira la queue. NO ENTRA NADA NUEVO DESDE HACE HORAS"): la caja se
-  // marcaba `enviada` ANTES de mandar, y `mandar()` tenia salidas mudas (otro mensaje saliendo, el mismo
-  // texto repetido) donde no postea nada: quedaba el checkmark y el mensaje no salia nunca. ahora la marca
-  // se pone SOLO cuando el envio vuelve ok; si falla, la caja queda sin marcar y el error se ve en el momento.
+  var horas = conHoras(prevEst, marcar, Date.now());
+  // 6928: respuesta visual inmediata al tocar la caja (se pinta verde al instante, 0 ms) con confirmación en
+  // segundo plano; si el envío falla, revierte limpio al estado exacto anterior y muestra el error (2334).
+  cajaSinError(caja);
+  limpiarSelec(caja);
+  opcOptimista[k] = {l: marcar, h: limpiarHoras(marcar, horas), ts: Date.now(), confirmando: decir};
+  marcarHecho(caja, marcar, horas);
+  cajaPonerConfirmando(caja, decir, true);
   var siSalio = function(x){
     caja.dataset.vuelo = "1";
     return alEnviar(x, function(ok, r){
+      var cViva = (caja && caja.isConnected) ? caja : (lista && [].filter.call(lista.querySelectorAll(".opciones"), function(el){ return el.dataset.clave === k; })[0]) || caja;
       delete caja.dataset.vuelo;
-      if(ok){ cajaSinError(caja); guardarOpc(k, marcar, horas); marcarHecho(caja, marcar, horas); return; }
-      limpiarSelec(caja);
-      cajaError(caja, r.motivo);
+      if(cViva && cViva !== caja) delete cViva.dataset.vuelo;
+      delete opcOptimista[k];
+      cajaPonerConfirmando(cViva, null, false);
+      if(ok){ cajaSinError(cViva); guardarOpc(k, marcar, horas); marcarHecho(cViva, marcar, horas); return; }
+      limpiarSelec(cViva);
+      marcarHecho(cViva, prevLetras, prevHoras);
+      cajaError(cViva, r.motivo);
     });
   };
   if(ops.some(function(o){ return o.cmd; })){          // `op N X`: crudo, uno por linea (el daemon los corre todos)
@@ -5802,30 +5831,37 @@ function cajaSinError(caja){
   var e = caja.querySelector(".opcerr");
   if(e) e.remove();
 }
-// confirmado el `revertir?`: esa letra se desmarca (las otras, si habia sumadas, quedan) y sale `me arrepentí`
+// confirmado el `revertir?`: esa letra se desmarca al toque (las otras, si habia sumadas, quedan) y sale `me arrepentí`
 function arrepentirse(m, caja, lista_, letra){
-  var k = caja.dataset.clave, letras = estadoCaja(m).l || "";
+  var k = caja.dataset.clave, prevEst = estadoCaja(m), letras = prevEst.l || "";
+  var prevHoras = limpiarHoras(letras, prevEst.h || {});
   var op = lista_.filter(function(o){ return o.letra === letra; })[0];
   if(!op || letras.indexOf(letra) < 0) return;
   var quedan = letras.split("").filter(function(l){ return l !== letra; }).join("");
-  var horas = conHoras(estadoCaja(m), quedan, Date.now());   // 1203: la desmarcada pierde su hora
+  var horas = conHoras(prevEst, quedan, Date.now());   // 1203: la desmarcada pierde su hora
+  // 6928: desmarcado optimista inmediato con reversión limpia si el envío falla
+  cajaSinError(caja);
+  opcOptimista[k] = {l: quedan, h: limpiarHoras(quedan, horas), ts: Date.now(), confirmando: letra};
+  marcarHecho(caja, quedan, horas);
+  cajaPonerConfirmando(caja, letra, true);
+  caja.dataset.vuelo = "1";
+  var finalizar = function(ok, r){
+    var cViva = (caja && caja.isConnected) ? caja : (lista && [].filter.call(lista.querySelectorAll(".cajas"), function(el){ return el.dataset.clave === k; })[0]) || caja;
+    delete caja.dataset.vuelo;
+    if(cViva && cViva !== caja) delete cViva.dataset.vuelo;
+    delete opcOptimista[k];
+    cajaPonerConfirmando(cViva, null, false);
+    if(!ok){ marcarHecho(cViva, letras, prevHoras); cajaError(cViva, r.motivo); return; }
+    cajaSinError(cViva); guardarOpc(k, quedan, horas); marcarHecho(cViva, quedan, horas);
+  };
   // 3868 {orden-directa-cola}: revertir una caja `orden` manda `frenar {<slug>}` directo al sistema (cancela si
   // esta en `[ ]` y mata el arbol si ya arranco en `[>]`), sin pasar por el asistente ni publicar burbuja en el chat
   if(esCajaOrden(op)){
-    return alEnviar((accMandarFn || mandar)(frenarCajaLinea(m, op), m.tema || m.tag || temaActivo(), true),
-                    function(ok, r){
-                      if(!ok){ cajaError(caja, r.motivo); return; }
-                      cajaSinError(caja); guardarOpc(k, quedan, horas); marcarHecho(caja, quedan, horas);
-                    });
+    return alEnviar((accMandarFn || mandar)(frenarCajaLinea(m, op), m.tema || m.tag || temaActivo(), true), finalizar);
   }
   var codA = cajaCod(m, letra, true);   // 2096: `#k7f2-A`
-  // 2334 {caja}: igual que al mandar, la caja no se toca hasta que el `me arrepentí` salio de verdad
   return alEnviar((accMandarFn || mandar)(codA || (citaCaja(m) + "me arrepentí: " + letra + ": " + op.texto),
-                                          m.tema || m.tag || temaActivo(), false),
-                  function(ok, r){
-                    if(!ok){ cajaError(caja, r.motivo); return; }
-                    cajaSinError(caja); guardarOpc(k, quedan, horas); marcarHecho(caja, quedan, horas);
-                  });
+                                          m.tema || m.tag || temaActivo(), false), finalizar);
 }
 // un mensaje suelto que llega (lo que escribio facundo, la respuesta que baja el poll): se pinta ese nodo y
 // nada mas. 2149 {pestana}: el nodo se marca con su `data-clave` y su `data-firma`, asi el proximo render
@@ -6350,6 +6386,7 @@ function lanPoner(x){
   // 3816 {foto-409-sync-cola}: apenas hay endpoint la cola se pide ya (el modulo olvida su backoff de hasta 60 s):
   // sin esto, con la lan de vuelta la caja seguia en `sin sync` hasta agotar la espera de un corte viejo
   if(lan.base && antes !== lan.base){ try{ colaReanudar(); }catch(x){} }
+  if(antes !== lan.base) notificarStream("lan");
 }
 function probarLan(){
   if(!token && !lanStub) return Promise.resolve(null);
@@ -12291,9 +12328,19 @@ window.addEventListener("keydown", function(ev){
 // en `chat/estado-<clave>.json` (clave = el tema del prefijo `tema x:` o `auto`, igual que
 // `recetas/chat_estado.clave_archivo`) y lo que falta para la respuesta (`8s`... `1s`). mientras hay uno en vuelo el estado se mira cada 1 s y
 // los comentarios cada 3 s. llega la respuesta (o el estado dice `listo` y pasan 15 s): el bloque se va.
-var GIRO = ["-", "\\", "|", "/"], VUELO_MAX_MS = 600000, VUELO_LISTO_MS = 15000;
+var GIRO = ["-", "\\", "|", "/"], VUELO_MAX_MS = 600000, VUELO_TECHO_MS = 3600000, VUELO_LISTO_MS = 15000;
 var vuelo = null, vuelos = {}, vueloGiro = null, vueloPoll = null, etagEstado = null;
 var vueloHidratando = false, vuelosHidratando = {};
+function vueloActividad(tema){
+  var v = vueloDe(tema || temaActivo());
+  if(v){ v.ultAct = Date.now(); return true; }
+  return false;
+}
+function vueloRef(tema){
+  var v = vueloDe(tema || temaActivo());
+  if(!v) return 0;
+  return Math.floor((v.ref || v.t || Date.now()) / 1000);
+}
 function claveEstado(cuerpo){
   var m = /^\s*tema\s+([\w\/#-]+)\s*:/i.exec(cuerpo || "");
   return m ? m[1].toLowerCase().replace(/\//g, "-").replace(/#/g, "~") : "auto";
@@ -12344,7 +12391,7 @@ function vueloIniciar(m, cuerpo){
   var cl = claveEstado(cuerpo);
   if(cl === "auto" && temaV !== AUTO && (!cuerpo || !/^\s*tema\s+/i.test(cuerpo))) cl = claveDeTema(temaV);
   var kTab = claveVueloTab(temaV);
-  var v = {id: m.id, tema: temaV, iso: m.iso, t: t0, ref: fecha(m.creado) || t0, clave: cl,
+  var v = {id: m.id, tema: temaV, iso: m.iso, t: t0, ultAct: t0, ref: fecha(m.creado) || t0, clave: cl,
            etag: null, subprocesoSeq: 0,
            palabra: "", paso: null, eta: null, fin: 0, giro: 0, listo: 0, anim: animSpinner(),   // 1373: sin animaciones, la ruedita. 1842: arranca solo la animacion, sin texto
            tramos: []};   // 1776: lo ya pintado del hilo, en orden; solo crece
@@ -12383,7 +12430,9 @@ function pintarVuelo(){
   var n = document.getElementById("vuelo");
   if(!v || !lista || !deEstaTab(v.tema, temaActivo())){ if(n) n.remove(); notificarStream("vuelo"); return; }
   var kTab = claveVueloTab(v.tema), idV = String(v.id !== undefined ? v.id : "");
-  if(n && (n.dataset.tema !== kTab || n.dataset.vueloId !== idV)){
+  if(n && n.dataset.tema === kTab && n.dataset.vueloId && n.dataset.vueloId.indexOf("env:") === 0 && idV && idV.indexOf("env:") !== 0){
+    n.dataset.vueloId = idV;   // 6928: el vuelo provisional se confirmó con su id real sin parpadear ni cortar SSE
+  } else if(n && (n.dataset.tema !== kTab || n.dataset.vueloId !== idV)){
     n.remove();
     n = null;
   }
@@ -12812,6 +12861,7 @@ function recibirEstado(e, ahora, vTarget){
   }
   if(e.ts_inicio && e.ts_inicio * 1000 < v.ref - 15000) return false;
   ahora = ahora === undefined ? Date.now() : ahora;
+  v.ultAct = ahora;
   if(e.tramos && typeof vueloTramos === "function") vueloTramos(e.tramos, v);   // 1776: el hilo crece, nunca se reescribe
   v.palabra = e.palabra || e.fase || v.palabra;
   v.paso = e.paso ? String(e.paso) : null;   // 1835: el ruteo, efimero: se pisa, no se anexa
@@ -12836,21 +12886,30 @@ function mirarUnVuelo(v){
   if(!v) return;
   var kTab = claveVueloTab(v.tema);
   if(vuelos[kTab] !== v) return;
-  if(Date.now() - v.t > VUELO_MAX_MS || (v.listo && Date.now() - v.listo > VUELO_LISTO_MS)){
+  var ahoraM = Date.now();
+  if((ahoraM - (v.ultAct || v.t) > VUELO_MAX_MS) || (ahoraM - v.t > VUELO_TECHO_MS) || (v.listo && ahoraM - v.listo > VUELO_LISTO_MS)){
     vueloTerminar(v.tema); return;
   }
   if(!token && !apiStub) return;
-  if(lan.base && (v.tema === "flos" || v.tema === "flos/sos" || v.tema.indexOf("flos#") === 0 || v.tema.indexOf("flos/sos#") === 0)) {
+  // 6928: leer `/subproceso/buffer` para TODAS las pestañas (no solo flos), parseando `r.json()` correctamente
+  // y conservando el aislamiento estricto por pestaña (`normTema(j.pestana) === normTema(v.tema)`).
+  if(lan.base && v.tema && v.tema !== AUTO) {
     var sSeq = v.subprocesoSeq || 0;
     var desdeT = Math.max(0, Math.floor((v.t - 2000) / 1000));
-    lanFetch(lan.base + "/subproceso/buffer?pestana=" + encodeURIComponent(v.tema) + "&desde=" + sSeq + "&desde_t=" + desdeT, {headers: {"authorization": "Bearer " + token}})
+    lanFetch(lan.base + "/subproceso/buffer?pestana=" + encodeURIComponent(v.tema) + "&desde=" + sSeq + "&desde_t=" + desdeT, {headers: {"authorization": "Bearer " + token}, cache: "no-store"})
       .then(function(r) {
+        if(!r) return null;
+        if(typeof r.json === "function") return r.ok ? r.json() : null;
+        return r.json || null;
+      })
+      .then(function(j) {
         if(vuelos[kTab] !== v) return;
-        if(r && r.json && r.json.ok && r.json.chunks && r.json.chunks.length > 0) {
-           if(r.json.pestana && normTema(r.json.pestana) !== normTema(v.tema)) return;
-           v.subprocesoSeq = r.json.ultimo_seq;
+        if(j && j.ok && j.chunks && j.chunks.length > 0) {
+           if(j.pestana && normTema(j.pestana) !== normTema(v.tema)) return;
+           v.ultAct = Date.now();
+           v.subprocesoSeq = j.ultimo_seq;
            var trs = v.tramos ? v.tramos.slice() : [];
-           r.json.chunks.forEach(function(c) {
+           j.chunks.forEach(function(c) {
              if(c.t * 1000 < v.t - 2000) return; // Ignore chunks from before this turn
              if(c.meta && c.meta.pestana && normTema(c.meta.pestana) !== normTema(v.tema)) return;
              if(c.tipo === "evento" && c.meta && (c.meta.event === "chunk" || c.meta.event === "thinking" || c.meta.event === "paso" || c.meta.event === "hecho") && c.meta.texto !== undefined && c.meta.texto !== null && String(c.meta.texto).length > 0) {
@@ -12943,7 +13002,8 @@ function vueloHidratarSiFalta(tema){
   if(!token && !apiStub) return Promise.resolve(false);
   var vExist = vueloDe(tema);
   if(vExist){
-    if(vueloContestadoDe(vExist) || Date.now() - vExist.t > VUELO_MAX_MS || (vExist.listo && Date.now() - vExist.listo > VUELO_LISTO_MS)){
+    var ahoraH = Date.now();
+    if(vueloContestadoDe(vExist) || (ahoraH - (vExist.ultAct || vExist.t) > VUELO_MAX_MS) || (ahoraH - vExist.t > VUELO_TECHO_MS) || (vExist.listo && ahoraH - vExist.listo > VUELO_LISTO_MS)){
       vueloTerminar(vExist.tema);
     } else {
       return Promise.resolve(false);
@@ -12967,7 +13027,7 @@ function vueloHidratarSiFalta(tema){
   }
   if(!ultYo || ultYo.enviando) return Promise.resolve(false);
   var tMsg = fecha(ultYo.iso) || Date.now();
-  if(Date.now() - tMsg > VUELO_MAX_MS) return Promise.resolve(false);
+  if(Date.now() - tMsg > VUELO_TECHO_MS) return Promise.resolve(false);
 
   var clave = claveEstado(ultYo.texto);
   if(clave === "auto"){
@@ -12999,6 +13059,7 @@ function vueloHidratarSiFalta(tema){
       tema: normTema(ultYo.tema || tema) || AUTO,
       iso: ultYo.iso,
       t: t0,
+      ultAct: ahora,
       ref: fecha(ultYo.creado) || t0,
       clave: clave,
       etag: r.etag || null,
@@ -13091,10 +13152,13 @@ function mandar(texto, tema, crudo, tsEnvio){
            disp: dispDe(sacarDesde(cuerpo).desde) || null, modo: modoDe(sacarDesde(cuerpo).desde) || null};
   if(!aparte){
     msgsCom.push(m); msgs.push(m); pintarMsg(m, false);
+    if(!esCaja) vueloIniciar(m, cuerpo);   // 6928: el avance/spinner arranca al instante al mandar
     alFinal();
   }
   function sacarProvisional(){
     [msgs, msgsCom].forEach(function(l){ var i = l.indexOf(m); if(i >= 0) l.splice(i, 1); });
+    var vProv = vueloDe(tema);
+    if(vProv && vProv.id === m.id) vueloTerminar(tema);
     render();
   }
   var res = {ok: true, via: "post"};
@@ -13103,11 +13167,21 @@ function mandar(texto, tema, crudo, tsEnvio){
       if(r.json && !vistos[r.json.id]){
         vistos[r.json.id] = true;
         // la hora que se pinta es la de ENVIO, no la que le puso github al comentario (1191)
+        var provId = m.id;
         m.id = r.json.id; m.creado = r.json.created_at || null; m.enviando = false;
         if(aparte){ msgsCom.push(m); msgs.push(m); pintarMsg(m, false); }
         else {
-          render();                  // la misma burbuja, ya sin la opacidad: es un solo nodo, no el hilo entero
-          vueloIniciar(m, cuerpo);   // spinner + fase + eta hasta que llegue la respuesta
+          var vAct = vueloDe(tema);
+          if(vAct && vAct.id === provId){
+            vAct.id = m.id;
+            vAct.ref = fecha(m.creado) || vAct.t;
+            vAct.ultAct = Date.now();
+            render();
+            pintarVuelo();
+          } else {
+            render();                  // la misma burbuja, ya sin la opacidad: es un solo nodo, no el hilo entero
+            if(!esCaja) vueloIniciar(m, cuerpo);   // spinner + fase + eta hasta que llegue la respuesta
+          }
           alFinal();
         }
       }
@@ -13394,13 +13468,22 @@ function oportunidadesDe(texto){
 var FOTO_TOPE = 2 * 1024 * 1024;    // tope de subida: menos de 2 mb
 var FOTO_LADO = 1600;               // lado mayor; alcanza para leer una captura de celu
 var FOTO_Q = [0.82, 0.7, 0.6, 0.5, 0.4];
+var FOTO_DEC_MS = 15000;            // 6928: tope de decodificación/compresión para nunca trabar `#camara`
 var subiendoFoto = false;
+var subiendoFotoDesde = 0;
+var colaFotos = [];
 
 function leerImagen(file){
   return new Promise(function(res, rej){
-    var url = URL.createObjectURL(file), im = new Image();
-    im.onload = function(){ res({im: im, url: url}); };
-    im.onerror = function(){ URL.revokeObjectURL(url); rej(new Error("no pude leer la imagen")); };
+    var url = URL.createObjectURL(file), im = new Image(), listo = false;
+    var tmo = setTimeout(function(){
+      if(listo) return;
+      listo = true;
+      try{ URL.revokeObjectURL(url); }catch(x){}
+      rej(new Error("timeout al leer la imagen"));
+    }, FOTO_DEC_MS);
+    im.onload = function(){ if(listo) return; listo = true; clearTimeout(tmo); res({im: im, url: url}); };
+    im.onerror = function(){ if(listo) return; listo = true; clearTimeout(tmo); try{ URL.revokeObjectURL(url); }catch(x){} rej(new Error("no pude leer la imagen")); };
     im.src = url;
   });
 }
@@ -13412,13 +13495,33 @@ function comprimirFoto(file){
     var c = document.createElement("canvas");
     c.width = Math.max(1, Math.round(r.im.width * esc));
     c.height = Math.max(1, Math.round(r.im.height * esc));
-    c.getContext("2d").drawImage(r.im, 0, 0, c.width, c.height);
-    URL.revokeObjectURL(r.url);
+    try{
+      var ctx = c.getContext("2d");
+      if(!ctx) throw new Error("sin canvas 2d");
+      ctx.drawImage(r.im, 0, 0, c.width, c.height);
+    }finally{
+      try{ URL.revokeObjectURL(r.url); }catch(x){}
+    }
     var i = 0;
     function intento(){
       return new Promise(function(res, rej){
-        c.toBlob(function(b){ b ? res(b) : rej(new Error("no pude comprimir la foto")); },
-                 "image/jpeg", FOTO_Q[i]);
+        var hecho = false;
+        var tmo = setTimeout(function(){
+          if(hecho) return;
+          hecho = true;
+          rej(new Error("timeout al comprimir la foto"));
+        }, FOTO_DEC_MS);
+        try{
+          c.toBlob(function(b){
+            if(hecho) return;
+            hecho = true; clearTimeout(tmo);
+            b ? res(b) : rej(new Error("no pude comprimir la foto"));
+          }, "image/jpeg", FOTO_Q[i]);
+        }catch(err){
+          if(hecho) return;
+          hecho = true; clearTimeout(tmo);
+          rej(err);
+        }
       }).then(function(b){
         if(b.size <= FOTO_TOPE || i >= FOTO_Q.length - 1) return b;
         i++; return intento();
@@ -13435,11 +13538,67 @@ function bytesAb64(u8){
   for(var i = 0; i < u8.length; i += paso) s += String.fromCharCode.apply(null, u8.subarray(i, i + paso));
   return btoa(s);
 }
+function sha256Js12(buf){
+  // 6928: respaldo determinista cuando el board corre sobre HTTP LAN sin `crypto.subtle`
+  var data = buf instanceof Uint8Array ? buf : new Uint8Array(buf || 0);
+  var K = [
+    0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+    0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+    0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+    0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+    0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+    0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+    0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+    0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+  ];
+  var H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+  var l = data.length, bitLen = l * 8;
+  var padLen = ((l + 9 + 63) >> 6) << 6;
+  var m = new Uint8Array(padLen);
+  m.set(data);
+  m[l] = 0x80;
+  var hi = Math.floor(bitLen / 0x100000000), lo = bitLen >>> 0;
+  m[padLen - 8] = (hi >>> 24) & 255; m[padLen - 7] = (hi >>> 16) & 255;
+  m[padLen - 6] = (hi >>> 8) & 255;  m[padLen - 5] = hi & 255;
+  m[padLen - 4] = (lo >>> 24) & 255; m[padLen - 3] = (lo >>> 16) & 255;
+  m[padLen - 2] = (lo >>> 8) & 255;  m[padLen - 1] = lo & 255;
+  var W = new Int32Array(64);
+  for(var off = 0; off < padLen; off += 64){
+    for(var i = 0; i < 16; i++){
+      W[i] = (m[off + i*4] << 24) | (m[off + i*4 + 1] << 16) | (m[off + i*4 + 2] << 8) | m[off + i*4 + 3];
+    }
+    for(var j = 16; j < 64; j++){
+      var s0 = ((W[j-15] >>> 7) | (W[j-15] << 25)) ^ ((W[j-15] >>> 18) | (W[j-15] << 14)) ^ (W[j-15] >>> 3);
+      var s1 = ((W[j-2] >>> 17) | (W[j-2] << 15)) ^ ((W[j-2] >>> 19) | (W[j-2] << 13)) ^ (W[j-2] >>> 10);
+      W[j] = (W[j-16] + s0 + W[j-7] + s1) | 0;
+    }
+    var a=H[0],b=H[1],c=H[2],d=H[3],e=H[4],f=H[5],g=H[6],h=H[7];
+    for(var t = 0; t < 64; t++){
+      var S1 = ((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7));
+      var ch = (e & f) ^ ((~e) & g);
+      var t1 = (h + S1 + ch + K[t] + W[t]) | 0;
+      var S0 = ((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10));
+      var maj = (a & b) ^ (a & c) ^ (b & c);
+      var t2 = (S0 + maj) | 0;
+      h=g; g=f; f=e; e=(d + t1) | 0; d=c; c=b; b=a; a=(t1 + t2) | 0;
+    }
+    H[0]=(H[0]+a)|0; H[1]=(H[1]+b)|0; H[2]=(H[2]+c)|0; H[3]=(H[3]+d)|0;
+    H[4]=(H[4]+e)|0; H[5]=(H[5]+f)|0; H[6]=(H[6]+g)|0; H[7]=(H[7]+h)|0;
+  }
+  var hex = "";
+  for(var x = 0; x < 2; x++) hex += ("00000000" + (H[x] >>> 0).toString(16)).slice(-8);
+  return hex.slice(0, 12);
+}
 function sha12(buf){
-  return crypto.subtle.digest("SHA-256", buf).then(function(h){
-    return [].map.call(new Uint8Array(h).subarray(0, 6), function(b){
-      return ("0" + b.toString(16)).slice(-2); }).join("");
-  });
+  if(typeof crypto !== "undefined" && crypto && crypto.subtle && typeof crypto.subtle.digest === "function"){
+    try{
+      return crypto.subtle.digest("SHA-256", buf).then(function(h){
+        return [].map.call(new Uint8Array(h).subarray(0, 6), function(b){
+          return ("0" + b.toString(16)).slice(-2); }).join("");
+      }, function(){ return sha256Js12(buf); });
+    }catch(e){}
+  }
+  return Promise.resolve(sha256Js12(buf));
 }
 function nombreFoto(hash, file){
   var base = (file.name || "foto.jpg").replace(/[^\w.-]+/g, "-");
@@ -13453,10 +13612,13 @@ function subirBuzon(ruta, b64, mensaje, bytes){
   if(fotoStub) return Promise.resolve(fotoStub(ruta, b64)).then(function(){ return ruta; });
   // lan primero: los bytes crudos al endpoint (el daemon la sube al buzon despues, sin que esto espere)
   if(lan.base && bytes && /^(img|audio)\//.test(ruta)){
+    var ctlLan = (!lanStub && typeof AbortController !== "undefined") ? new AbortController() : null;
+    var tmoLan = ctlLan ? setTimeout(function(){ try{ ctlLan.abort(); }catch(x){} }, LAN_FETCH_MS) : null;
     return lanFetch(lan.base + "/subir?ruta=" + encodeURIComponent(ruta), {method: "POST", cache: "no-store",
-        headers: {"authorization": "Bearer " + token, "content-type": "application/octet-stream"}, body: bytes})
-      .then(function(r){ if(!r.ok) throw new Error("http " + r.status); return ruta; })
-      .catch(function(){ lanPoner(null); return subirBuzon(ruta, b64, mensaje); });
+        headers: {"authorization": "Bearer " + token, "content-type": "application/octet-stream"}, body: bytes,
+        signal: ctlLan ? ctlLan.signal : undefined})
+      .then(function(r){ if(tmoLan) clearTimeout(tmoLan); if(!r.ok) throw new Error("http " + r.status); return ruta; })
+      .catch(function(){ if(tmoLan) clearTimeout(tmoLan); lanPoner(null); return subirBuzon(ruta, b64, mensaje); });
   }
   return ghEscribir(function(){ return ghPutArchivo(ruta, b64, mensaje, 0, null); });
 }
@@ -13481,23 +13643,31 @@ function ghPausa(ms){ return new Promise(function(res){ setTimeout(res, ms); });
 function ghEspera(intento){ return GH_PUT_ESPERA_MS * Math.pow(2, intento) + Math.floor(Math.random() * GH_PUT_ESPERA_MS / 2); }
 // el estado actual del archivo en el buzon: {existe, sha}; `existe: null` = no se pudo leer (se reintenta igual)
 function ghLeerSha(ruta){
+  var ctl = typeof AbortController !== "undefined" ? new AbortController() : null;
+  var tmo = ctl ? setTimeout(function(){ try{ ctl.abort(); }catch(x){} }, 30000) : null;
   return fetch(API + "/repos/" + REPO + "/contents/" + ruta, {
-    cache: "no-store", headers: {"authorization": "Bearer " + token, "accept": "application/vnd.github+json"}
+    cache: "no-store", headers: {"authorization": "Bearer " + token, "accept": "application/vnd.github+json"},
+    signal: ctl ? ctl.signal : undefined
   }).then(function(r){
+    if(tmo) clearTimeout(tmo);
     if(r.status === 404) return {existe: false, sha: null};
     if(!r.ok) return {existe: null, sha: null};
     return r.json().then(function(j){ return {existe: true, sha: (j && j.sha) || null}; });
-  }, function(){ return {existe: null, sha: null}; });
+  }, function(){ if(tmo) clearTimeout(tmo); return {existe: null, sha: null}; });
 }
 function ghPutArchivo(ruta, b64, mensaje, intento, sha){
   var cuerpo = {message: mensaje + " " + DISPOSITIVO, content: b64};
   if(sha) cuerpo.sha = sha;
+  var ctl = typeof AbortController !== "undefined" ? new AbortController() : null;
+  var tmo = ctl ? setTimeout(function(){ try{ ctl.abort(); }catch(x){} }, 30000) : null;
   return fetch(API + "/repos/" + REPO + "/contents/" + ruta, {
     method: "PUT", cache: "no-store",
     headers: {"authorization": "Bearer " + token, "accept": "application/vnd.github+json",
               "content-type": "application/json"},
-    body: JSON.stringify(cuerpo)
+    body: JSON.stringify(cuerpo),
+    signal: ctl ? ctl.signal : undefined
   }).then(function(r){
+    if(tmo) clearTimeout(tmo);
     if(r.ok || r.status === 422) return ruta;     // 422 = ya existe con ese hash: es el mismo archivo
     if(r.status === 409 && intento < GH_PUT_REINTENTOS){
       return ghPausa(ghEspera(intento)).then(function(){ return ghLeerSha(ruta); }).then(function(est){
@@ -13506,6 +13676,9 @@ function ghPutArchivo(ruta, b64, mensaje, intento, sha){
       });
     }
     return r.text().then(function(t){ throw new Error("http " + r.status + " " + t.slice(0, 80)); });
+  }, function(e){
+    if(tmo) clearTimeout(tmo);
+    throw e;
   });
 }
 function subirFoto(ruta, b64, bytes){ return subirBuzon(ruta, b64, "foto", bytes); }
@@ -13773,7 +13946,19 @@ function pintarNotiPush(){
       else marcaLetra(b);
       b.addEventListener("click", function(){
         if(b.classList.contains("sel")) return;
-        if(responderNotiPush(ord || cod || op.cmd || (op.letra + ": " + op.texto), !!(ord || cod || op.cmd))) b.classList.add("sel");
+        b.classList.add("sel", "confirmando");
+        var resNoti = responderNotiPush(ord || cod || op.cmd || (op.letra + ": " + op.texto), !!(ord || cod || op.cmd));
+        if(!resNoti){
+          b.classList.remove("sel", "confirmando");
+          return;
+        }
+        alEnviar(resNoti, function(ok, r){
+          b.classList.remove("confirmando");
+          if(!ok){
+            b.classList.remove("sel");
+            estadoNotiPush("no salió: " + ((r && r.motivo) || "error"));
+          }
+        });
       });
       w.appendChild(b);
     });
@@ -13829,12 +14014,13 @@ function responderNotiPush(texto, crudo){
   if(!p || !texto) return false;
   if(enviando){ estadoNotiPush("hay un mensaje saliendo: probá en un segundo"); return false; }
   var c = p.ctx || buscarNotiPush(p);
+  var prom;
   mandarAparte = true;
-  try{ mandar(crudo ? texto : citaNotiPush(c) + texto, c.tema, crudo); }
+  try{ prom = mandar(crudo ? texto : citaNotiPush(c) + texto, c.tema, crudo); }
   finally{ mandarAparte = false; }
   if(c.noti) marcarLeidos([c.noti.id]);
   estadoNotiPush("mandado a " + c.tema);
-  return true;
+  return prom || true;
 }
 function cerrarNotiPush(){
   if(!notiPush) return false;
@@ -13918,18 +14104,73 @@ if(window.visualViewport) visualViewport.addEventListener("resize", posNotiModal
     if(document.visibilityState === "hidden" && apretado){ soltar(false)(null); estadoNotiPush("se cortó la grabación"); }
   });
 })();
+// 6928: burbuja optimista inmediata mientras la foto comprime y sube (sin texto transitorio "subiendo", 1658)
+function burbujaEnviandoFoto(files, pieTexto, tsEnvio, tema){
+  try{
+    var srcs = [], lineasPrev = [];
+    files.forEach(function(f, idx){
+      var sr = "img/enviando-" + tsEnvio + "-" + idx + ".jpg";
+      imgUrls[sr] = URL.createObjectURL(f);
+      srcs.push(sr);
+      lineasPrev.push("![" + (f.name || "foto") + "](" + sr + ")");
+    });
+    var pie = (pieTexto || "").trim();
+    var m = {id: "envf:" + tsEnvio, clase: "yo", quien: QUIEN_F,
+             texto: (pie ? pie + "\n" : "") + lineasPrev.join("\n"),
+             iso: new Date(tsEnvio).toISOString(), explicito: true, tema: tema,
+             enviando: true, prevSrcs: srcs};
+    msgsCom.push(m); msgs.push(m); pintarMsg(m, false);
+    if(deEstaTab(tema, temaActivo())) alFinal();
+    return m;
+  }catch(e){ return null; }
+}
+function sacarEnviandoFoto(m){
+  if(!m) return;
+  [msgsCom, msgs].forEach(function(l){ var i = l.indexOf(m); if(i >= 0) l.splice(i, 1); });
+  var n = lista && lista.querySelector('.msg[data-id="' + m.id + '"]');
+  if(n) n.remove();
+  (m.prevSrcs || []).forEach(function(sr){
+    try{ if(imgUrls[sr]) URL.revokeObjectURL(imgUrls[sr]); }catch(e){}
+    delete imgUrls[sr];
+  });
+}
+function esperarEnvioLibre(maxMs){
+  var fin = Date.now() + (maxMs || 4000);
+  return new Promise(function(res){
+    function mirar(){
+      if(!enviando || Date.now() >= fin){ res(); return; }
+      setTimeout(mirar, 80);
+    }
+    mirar();
+  });
+}
 // el camino entero: comprimir -> hash -> subir -> mandar el mensaje de la pestaña donde se mando.
 function mandarFoto(file, pieTexto, tsEnvio, temaDestino){
   // 3341: `file` puede ser una lista: se suben todas y viajan juntas en UN mensaje, en el orden en que se eligieron
   var files = (Array.isArray(file) ? file : [file]).filter(Boolean);
   if(!files.length) return Promise.resolve();
-  if(subiendoFoto) return Promise.resolve();
   tsEnvio = tsEnvio || Date.now();      // se mando ahora, aunque el mensaje salga cuando termine de subir
   var tema = temaDestino || temaActivo();
   if(!token && !fotoStub){ sistema("no se puede subir la foto sin token", "error"); return Promise.resolve(); }
+  // 6928: si hay otra subida de foto en vuelo, encolar en vez de descartar en silencio
+  if(subiendoFoto){
+    if(subiendoFotoDesde && (Date.now() - subiendoFotoDesde) > 90000){
+      subiendoFoto = false; $("camara").disabled = false;
+    } else {
+      return new Promise(function(res){
+        colaFotos.push({files: files, pieTexto: pieTexto, tsEnvio: tsEnvio, tema: tema, res: res});
+      });
+    }
+  }
+  return mandarFotoYa(files, pieTexto, tsEnvio, tema);
+}
+function mandarFotoYa(files, pieTexto, tsEnvio, tema){
   subiendoFoto = true;
+  subiendoFotoDesde = Date.now();
   $("camara").disabled = true;   // 1658: mientras sube alcanza con el boton apagado,
-                               // sin ningun mensaje en el chat (el de la foto sale con `tsEnvio`)
+                                 // sin ningun mensaje en el chat (el de la foto sale con `tsEnvio`)
+  var pieInicial = (pieTexto !== undefined ? pieTexto : txt.value || "").trim();
+  var mPrev = burbujaEnviandoFoto(files, pieInicial, tsEnvio, tema);
   var ruta, lineas = [];
   function subirUna(f){
     var blob, r_;
@@ -13948,26 +14189,71 @@ function mandarFoto(file, pieTexto, tsEnvio, temaDestino){
       lineas.push("![" + (f.name || "foto") + "](" + r_ + ")");
     });
   }
-  return files.reduce(function(p, f){ return p.then(function(){ return subirUna(f); }); }, Promise.resolve()).then(function(){
-    var pie = (pieTexto !== undefined ? pieTexto : txt.value || "").trim();
+  var antesLan = (lan.base || fotoStub) ? Promise.resolve(lan.base) : probarLan().catch(function(){ return null; });
+  return Promise.resolve(antesLan).then(function(){
+    return files.reduce(function(p, f){ return p.then(function(){ return subirUna(f); }); }, Promise.resolve());
+  }).then(function(){
+    var pie = (pieTexto !== undefined ? pieTexto : (txt.value || pieInicial || "")).trim();
     txt.value = ""; txt.style.height = "";
-    return mandar((pie ? pie + "\n" : "") + lineas.join("\n"), tema, false, tsEnvio);
+    return esperarEnvioLibre(4000).then(function(){
+      sacarEnviandoFoto(mPrev); mPrev = null;
+      return mandar((pie ? pie + "\n" : "") + lineas.join("\n"), tema, false, tsEnvio);
+    }).then(function(resM){
+      if(resM && resM.ok === false) throw new Error(resM.motivo || "no se pudo mandar");
+      return resM;
+    });
   }).catch(function(e){
-    sistema("no pude subir la foto: " + e.message, "error");
+    sacarEnviandoFoto(mPrev); mPrev = null;
+    sistema("no pude subir la foto: " + ((e && e.message) || e), "error");
     ruta = null;                                  // fallo: el que la mando la puede volver a adjuntar
   }).then(function(){
-    subiendoFoto = false; $("camara").disabled = false; $("foto").value = "";
+    subiendoFoto = false; subiendoFotoDesde = 0; $("camara").disabled = false;
+    try{ $("foto").value = ""; }catch(x){}
+    if(colaFotos.length){
+      var sig = colaFotos.shift();
+      mandarFotoYa(sig.files, sig.pieTexto, sig.tsEnvio, sig.tema).then(sig.res, function(){ sig.res(null); });
+    }
     return ruta;
   });
 }
-$("camara").addEventListener("click", function(){
-  // {enviar}: grabando, la camara es la cruz verde que cancela ese audio; en reposo, la foto de siempre
-  if(grabador){ terminarGrabacion(false); return; }
-  $("foto").click();
+function abrirSelectorFoto(ev){
+  var bCam = $("camara"), f = $("foto");
+  if(!f) return false;
+  // 6928: si `grabador` quedó muerto (`inactive`) de un corte previo, limpiar el micro en vez de comerse el toque
+  if(grabador){
+    if(grabador.state && grabador.state === "inactive"){
+      try{ soltarMicro(); }catch(x){ grabador = null; }
+    } else {
+      terminarGrabacion(false);
+      return false;
+    }
+  }
+  // 6928: si `subiendoFoto` quedó colgado sin actividad real > 90s, destrabarlo automáticamente
+  if(subiendoFoto && subiendoFotoDesde && (Date.now() - subiendoFotoDesde) > 90000){
+    subiendoFoto = false; subiendoFotoDesde = 0;
+    if(bCam) bCam.disabled = false;
+  }
+  if(bCam){
+    bCam.classList.add("tocando");
+    setTimeout(function(){ bCam.classList.remove("tocando"); }, 180);
+  }
+  f.disabled = false;
+  try{ f.value = ""; }catch(x){}
+  if(ev && ev.isTrusted && typeof f.showPicker === "function"){
+    try{ f.showPicker(); return true; }catch(err){}
+  }
+  f.click();
+  return true;
+}
+$("camara").addEventListener("click", function(e){
+  abrirSelectorFoto(e);
 });
 $("foto").addEventListener("change", function(e){
-  [].slice.call(e.target.files || []).forEach(function(f){ adjuntarFoto(f, temaActivo()); });   // 3341: varias
-  $("foto").value = "";                          // asi elegir dos veces la misma foto vuelve a disparar
+  var elegidas = [].slice.call((e && e.target && e.target.files) || []);
+  try{ $("foto").value = ""; }catch(x){}          // asi elegir dos veces la misma foto vuelve a disparar
+  elegidas.forEach(function(f){
+    try{ adjuntarFoto(f, temaActivo()); }catch(err){}
+  });
 });
 
 // ---------- adjunto pendiente: la foto o el audio no se mandan solos (facundo, 2026-09-12) ----------
@@ -14026,7 +14312,7 @@ function descartarAdjunto(){
 }
 function adjuntarFoto(file, temaFijo){
   if(!file) return null;
-  if(subiendoFoto || subiendoAudio) return null;
+  // 6928: subir un audio en segundo plano o una foto previa nunca descarta la foto que facundo acaba de elegir
   var temaF = temaFijo || temaActivo();
   var fo = {file: file, nombre: file.name || "foto.jpg", url: URL.createObjectURL(file)};
   // 3341 (facundo, 12:33 pm): una foto mas se SUMA a las que ya estan en el pie (hasta `FOTOS_TOPE`) y viajan
@@ -17412,8 +17698,14 @@ widgetsEl.addEventListener("click", function(e){
   var b = e.target.closest("button[data-msg]");
   if(b){
     b.disabled = true;
-    mandar(b.dataset.msg, temaActivo(), true);   // `op N X` / `dale N`: los resuelve el daemon sin modelo
-    setTimeout(function(){ b.disabled = false; }, 1500);
+    b.classList.add("hecho", "confirmando");
+    alEnviar((accMandarFn || mandar)(b.dataset.msg, temaActivo(), true), function(ok, r){
+      b.classList.remove("confirmando");
+      if(ok){ setTimeout(function(){ b.disabled = false; b.classList.remove("hecho"); }, 1500); return; }
+      b.classList.remove("hecho");
+      b.disabled = false;
+      sistema("no salió (" + ((r && r.motivo) || "error") + ")", "error");
+    });
     return;
   }
   // 2220 {ticket}: la clave de un ticket salta a su subpestaña, antes de que la fila abra la ficha
@@ -20237,6 +20529,7 @@ window.__agente = {
   leerMeta: leerMeta, modeloCorto: modeloCorto, sinDobles: sinDobles, claveEstado: claveEstado,
   vueloIniciar: vueloIniciar, vueloTerminar: vueloTerminar, recibirEstado: recibirEstado,
   vueloHidratar: vueloHidratarSiFalta, vueloDe: vueloDe, vueloTramos: vueloTramos,
+  vueloActividad: vueloActividad, vueloRef: vueloRef,
   vueloOcultarActivo: vueloOcultarActivo, coincideAccionVuelo: coincideAccionVuelo,
   vuelo: function(t){
     var v = (t !== undefined && t !== null) ? vueloDe(t) : (vueloDe(temaActivo()) || vuelo);
@@ -20273,11 +20566,12 @@ window.__agente = {
   draftsDe: draftsDe, sanearTextoAgenteWeb: sanearTextoAgenteWeb, esBloqueDraftRealWeb: esBloqueDraftRealWeb,
   esCajaAbstractaOEcoSinAccionWeb: esCajaAbstractaOEcoSinAccionWeb, rescatarCajasRealesDeTramosWeb: rescatarCajasRealesDeTramosWeb,
   lanBase: function(){ return lan.base; }, temaActivo: function(){ return temaActivo(); },
-  suscribirStream: suscribirStream
+  suscribirStream: suscribirStream,
+  camaraEstado: function(){ return {subiendo: subiendoFoto, cola: colaFotos.length, disabled: !!$("camara").disabled, grabador: !!(grabador && grabador.state !== "inactive")}; }
 };
 
 })();
 </script>
-<script src="stream-v2.js?v=6" defer></script>
+<script src="stream-v2.js?v=7" defer></script>
 </body>
 </html>

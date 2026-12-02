@@ -949,6 +949,10 @@
   .opciones .opc.A.sel{background:var(--verde);color:#000}
   .opciones .opc.B.sel{background:var(--cian);color:#000}
   .opciones .opc.C.sel{background:var(--magenta);color:#000}
+  .opciones .opc.confirmando{opacity:.92}
+  .opciones .opc:active:not(.sel){opacity:.78;transform:scale(.99)}
+  .accion .accdale.confirmando{opacity:.92}
+  .ico:active,.bterm:active,.bverde:active,.wbtn:active,.barrabtn:active,.adj-x:active{opacity:.72}
   .opciones.hecho .opc:not(.sel){opacity:.45}
   /* 2557 {votacion}: de la D a la P (una caja por modelo) los colores rotan verde / cian / magenta como A/B/C;
      con mas de 3 van de a dos por fila (una en el celu angosto), y las que llegan en vuelo se ven apagadas. */
@@ -1164,9 +1168,9 @@
   /* camara (facundo, 2026-09-11: "se puede poner una funcion tipo camara aca? como en whatsapp").
      mismo look terminal que el boton de mandar; el input file de verdad esta escondido. */
   #camara{color:var(--cian)}
-  #camara:active{background:#001a1a}
+  #camara:active,#camara.tocando{background:#001a1a}
   #camara:disabled{color:var(--gris)}
-  #foto{display:none;font-size:var(--icono-max)}
+  #foto{position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none;border:0;padding:0;margin:0;font-size:var(--icono-max)}
   /* grabar un audio (facundo, 2026-09-11: "estaria bueno poder mandarte audios como en whatsapp").
      tap and hold como whatsapp: se aprieta y graba, se suelta y manda. */
   #grabar{color:var(--magenta);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}

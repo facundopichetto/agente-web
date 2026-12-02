@@ -9,14 +9,51 @@
       .replace(/"/g, "&quot;");
   }
 
+  function normTab(tab) {
+    var t = String(tab || "").trim().toLowerCase().replace(/~/g, "#");
+    if (t === "flos-sos" || t === "tools/sos" || t === "tools-sos") return "flos/sos";
+    if (t === "tools") return "flos";
+    if (t.indexOf("tools#") === 0) return "flos" + t.slice(5);
+    return t;
+  }
+
   function fmtDur(sec) {
     if (sec == null || isNaN(sec)) return "";
-    var n = Number(sec);
+    var n = Math.max(0, Number(sec));
     if (n < 1) return (n * 1000).toFixed(0) + "ms";
     if (n < 60) return n.toFixed(1) + "s";
     var m = Math.floor(n / 60);
     var s = Math.floor(n % 60);
-    return m + "m " + s + "s";
+    return m + "m " + (s < 10 ? "0" : "") + s + "s";
+  }
+
+  function humanizeTool(ev) {
+    if (!ev) return { tag: "paso", text: "" };
+    var rawName = String(ev.tool_name || "tool").trim();
+    var nl = rawName.toLowerCase();
+    var lbl = String(ev.label || "").trim();
+    var sum = String(ev.summary || "").trim();
+    if (sum) {
+      sum = sum.replace(/\/home\/agente\/\.claudio\/tools\/agente\//g, "")
+               .replace(/\/home\/agente\//g, "~/");
+    }
+    var tag = rawName;
+    if (nl === "run_command" || nl === "bash" || nl === "shell" || nl === "execute_command" || nl === "terminal") {
+      tag = "cmd";
+    } else if (nl === "read_file" || nl === "view_file" || nl === "read") {
+      tag = "leer";
+    } else if (nl === "edit_file" || nl === "write_file" || nl === "write_to_file" || nl === "replace_file_content" || nl === "multi_replace_file_content" || nl === "edit" || nl === "write") {
+      tag = "editar";
+    } else if (nl === "grep_search" || nl === "grep" || nl === "search" || nl === "ripgrep") {
+      tag = "buscar";
+    } else if (nl === "find_by_name" || nl === "glob" || nl === "list_dir") {
+      tag = "listar";
+    } else if (nl === "search_web" || nl === "web_search") {
+      tag = "web";
+    }
+    var text = lbl || sum || rawName;
+    if (text.length > 92) text = text.slice(0, 91) + "…";
+    return { tag: tag, text: text };
   }
 
   function fmtTok(n) {
@@ -183,9 +220,72 @@
       var t = this.turns[this.turnOrder[i]];
       if (t && t.running && t.elapsedEl) {
         var dt = Math.max(0, now - t.tStart);
-        t.elapsedEl.textContent = dt.toFixed(1) + "s";
+        t.elapsedEl.textContent = dt < 60 ? (dt.toFixed(1) + "s") : fmtDur(dt);
       }
     }
+  };
+
+  StreamRenderer.prototype._setPhase = function (t, text) {
+    if (!t || !t.phaseEl) return;
+    var s = String(text || "").replace(/^»\s*/, "").trim();
+    if (s.length > 72) s = s.slice(0, 71) + "…";
+    t.phaseEl.textContent = s;
+  };
+
+  StreamRenderer.prototype.setConnectionState = function (state) {
+    var t = this.currentTurnKey ? this.turns[this.currentTurnKey] : null;
+    if (!t || !t.connEl) return;
+    if (state === "reconnecting") {
+      t.connEl.textContent = "reconectando…";
+      t.connEl.className = "sv2-conn sv2-conn-warn";
+    } else {
+      t.connEl.textContent = "";
+      t.connEl.className = "sv2-conn";
+    }
+  };
+
+  StreamRenderer.prototype._foldOldTools = function (t) {
+    if (!this.inline || !t || !t.toolOrder) return;
+    var MAX_VISIBLE_DONE = 4;
+    var doneCards = [];
+    for (var i = 0; i < t.toolOrder.length; i++) {
+      var c = t.tools[t.toolOrder[i]];
+      if (c && c.done && !c.folded) doneCards.push(c);
+    }
+    if (doneCards.length <= MAX_VISIBLE_DONE) return;
+    if (!t.historyDet) {
+      var det = document.createElement("details");
+      det.className = "sv2-history";
+      var sum = document.createElement("summary");
+      sum.className = "sv2-history-sum";
+      var chev = document.createElement("span");
+      chev.className = "sv2-chev";
+      chev.textContent = "▸";
+      var lbl = document.createElement("span");
+      lbl.className = "sv2-history-lbl";
+      sum.appendChild(chev);
+      sum.appendChild(lbl);
+      var body = document.createElement("div");
+      body.className = "sv2-history-body";
+      det.appendChild(sum);
+      det.appendChild(body);
+      t.stepsEl.insertBefore(det, t.stepsEl.firstChild);
+      t.historyDet = det;
+      t.historyLbl = lbl;
+      t.historyBody = body;
+      t.historyCount = 0;
+      t.historyDur = 0;
+    }
+    var toFold = doneCards.length - MAX_VISIBLE_DONE;
+    for (var j = 0; j < toFold; j++) {
+      var card = doneCards[j];
+      card.folded = true;
+      t.historyBody.appendChild(card.details);
+      t.historyCount++;
+      if (card.durVal && !isNaN(card.durVal)) t.historyDur += Number(card.durVal);
+    }
+    var durTxt = t.historyDur > 0.05 ? (" · " + fmtDur(t.historyDur)) : "";
+    t.historyLbl.textContent = t.historyCount + (t.historyCount === 1 ? " paso anterior" : " pasos anteriores") + durTxt;
   };
 
   StreamRenderer.prototype._getOrCreateTurn = function (ev) {
@@ -208,6 +308,8 @@
 
       var dot = document.createElement("span");
       dot.className = "sv2-dot";
+      var phaseEl = document.createElement("span");
+      phaseEl.className = "sv2-phase";
       var usageEl = document.createElement("span");
       usageEl.className = "sv2-usage";
       var modelEl = document.createElement("span");
@@ -216,11 +318,15 @@
       var elapsedEl = document.createElement("span");
       elapsedEl.className = "sv2-elapsed";
       elapsedEl.textContent = "0.0s";
+      var connEl = document.createElement("span");
+      connEl.className = "sv2-conn";
 
       head.appendChild(dot);
+      head.appendChild(phaseEl);
       head.appendChild(usageEl);
       head.appendChild(modelEl);
       head.appendChild(elapsedEl);
+      head.appendChild(connEl);
       root.appendChild(head);
 
       if (!this.inline && ev && ev.prompt_preview) {
@@ -236,16 +342,30 @@
 
       this.container.appendChild(root);
 
+      var nowSec = Date.now() / 1000;
+      var evSec = (ev && ev.ts) ? Number(ev.ts) : nowSec;
+      // Avoid bogus negative/future durations from clock skew between server and browser
+      var startSec = (evSec > nowSec || (nowSec - evSec) > 3600) ? nowSec : evSec;
+      elapsedEl.textContent = fmtDur(Math.max(0, nowSec - startSec));
+
       t = {
         key: tid,
         root: root,
+        phaseEl: phaseEl,
         modelEl: modelEl,
         elapsedEl: elapsedEl,
         usageEl: usageEl,
+        connEl: connEl,
         stepsEl: stepsEl,
         running: true,
-        tStart: (ev && ev.ts) ? Number(ev.ts) : (Date.now() / 1000),
+        tStart: startSec,
         tools: {},
+        toolOrder: [],
+        historyDet: null,
+        historyLbl: null,
+        historyBody: null,
+        historyCount: 0,
+        historyDur: 0,
         activeThink: null,
         activeText: null,
         checklistEl: null,
@@ -362,11 +482,19 @@
       }
       t.running = true;
       t.root.className = "sv2-turn sv2-running";
+      this._setPhase(t, "iniciando…");
       this._finishText(t);
     } else if (type === "model_init") {
       if (ev.model) t.modelEl.textContent = ev.model;
+    } else if (type === "status") {
+      var stTxt = String(ev.text || ev.texto || "").trim();
+      if (stTxt) {
+        this.hasVisibleContent = true;
+        this._setPhase(t, stTxt);
+      }
     } else if (type === "thinking_delta") {
       this.hasVisibleContent = true;
+      this._setPhase(t, "pensando…");
       this._finishText(t);
       if (!t.activeThink) {
         var det = document.createElement("details");
@@ -400,6 +528,7 @@
       var key = (ev.turno_id != null ? String(ev.turno_id) + ":" : "") +
                 (ev.step_index != null ? ("idx:" + ev.step_index) : ("tool:" + (ev.tool_name || "") + ":" + (ev.summary || "")));
       var card = t.tools[key];
+      var hum = humanizeTool(ev);
       if (!card) {
         var dTool = document.createElement("details");
         dTool.className = "sv2-tool sv2-tool-running";
@@ -409,10 +538,10 @@
         icon.innerHTML = '<span class="sv2-spinner"></span>';
         var badge = document.createElement("span");
         badge.className = "sv2-tool-name";
-        badge.textContent = ev.tool_name || "tool";
+        badge.textContent = this.inline ? hum.tag : (ev.tool_name || "tool");
         var summaryEl = document.createElement("span");
         summaryEl.className = "sv2-tool-summary";
-        summaryEl.textContent = ev.summary ? ("(" + ev.summary + ")") : "";
+        summaryEl.textContent = this.inline ? hum.text : (ev.summary ? ("(" + ev.summary + ")") : "");
         var durEl = document.createElement("span");
         durEl.className = "sv2-tool-dur";
 
@@ -435,29 +564,56 @@
           summaryEl: summaryEl,
           durEl: durEl,
           bodyEl: bodyEl,
-          tStart: (ev.ts ? Number(ev.ts) : Date.now() / 1000)
+          tStart: (ev.ts ? Number(ev.ts) : Date.now() / 1000),
+          parameters: null,
+          output: "",
+          toolName: ev.tool_name || "",
+          done: false,
+          folded: false,
+          durVal: 0
         };
         t.tools[key] = card;
+        t.toolOrder.push(key);
       }
 
-      if (ev.tool_name) card.badge.textContent = ev.tool_name;
-      if (ev.summary) card.summaryEl.textContent = "(" + ev.summary + ")";
+      if (ev.tool_name) {
+        card.toolName = ev.tool_name;
+        card.badge.textContent = this.inline ? hum.tag : ev.tool_name;
+      }
+      if (ev.label || ev.summary) {
+        card.summaryEl.textContent = this.inline ? hum.text : ("(" + ev.summary + ")");
+      }
+      if (type === "tool_start") {
+        this._setPhase(t, hum.text || hum.tag);
+      }
 
       if (type === "tool_done") {
         var isErr = ev.status === "error";
+        card.done = true;
         card.details.className = "sv2-tool " + (isErr ? "sv2-tool-error" : "sv2-tool-done");
         card.icon.innerHTML = isErr ? '<span class="sv2-icon-err">✕</span>' : '<span class="sv2-icon-ok">●</span>';
-        var durVal = ev.duration_s != null ? ev.duration_s : Math.max(0, (Date.now() / 1000) - card.tStart);
+        var durVal = ev.duration_s != null ? Number(ev.duration_s) : Math.max(0, (Date.now() / 1000) - card.tStart);
+        card.durVal = durVal;
         card.durEl.textContent = fmtDur(durVal);
+        this._foldOldTools(t);
       }
 
+      if (ev.parameters && typeof ev.parameters === "object" && Object.keys(ev.parameters).length) {
+        card.parameters = ev.parameters;
+      }
+      if (ev.output) {
+        card.output = String(ev.output);
+      }
       var bHtml = [];
-      var pStr = fmtParams(ev.parameters);
+      if (this.inline && card.toolName) {
+        bHtml.push('<div class="sv2-tool-label">' + esc(card.toolName) + "</div>");
+      }
+      var pStr = fmtParams(card.parameters);
       if (pStr) {
         bHtml.push('<div class="sv2-tool-label">Entrada</div><pre class="sv2-tool-pre">' + esc(pStr) + "</pre>");
       }
-      if (ev.output) {
-        bHtml.push('<div class="sv2-tool-label">Salida</div><pre class="sv2-tool-pre">' + esc(ev.output) + "</pre>");
+      if (card.output) {
+        bHtml.push('<div class="sv2-tool-label">Salida</div><pre class="sv2-tool-pre">' + esc(card.output) + "</pre>");
       }
       if (bHtml.length) {
         card.bodyEl.innerHTML = bHtml.join("");
@@ -474,6 +630,7 @@
       var shown = this.inline ? cleanInlineProse(t.activeText.raw) : t.activeText.raw;
       if (shown) {
         this.hasVisibleContent = true;
+        this._setPhase(t, "escribiendo…");
         t.activeText.el.innerHTML = renderMd(shown, true);
       }
     } else if (type === "steps_update") {
@@ -519,6 +676,8 @@
     var token = String(opts.token || "");
     var pestana = String(opts.pestana || "flos/sos");
     var desde = Number(opts.desde || 0);
+    var modo = String(opts.modo || "");
+    var desdeTs = Number(opts.desdeTs || 0);
     var onEvent = typeof opts.onEvent === "function" ? opts.onEvent : function () {};
     var onStatus = typeof opts.onStatus === "function" ? opts.onStatus : function () {};
 
@@ -563,6 +722,8 @@
       onStatus("connecting");
       controller = typeof AbortController !== "undefined" ? new AbortController() : null;
       var url = base + "/chat/stream?pestana=" + encodeURIComponent(pestana) + "&desde=" + encodeURIComponent(String(desde));
+      if (modo && desde === 0) url += "&modo=" + encodeURIComponent(modo);
+      if (desdeTs > 0 && desde === 0) url += "&desde_ts=" + encodeURIComponent(String(Math.floor(desdeTs)));
       var headers = { "Accept": "text/event-stream" };
       if (token) headers["Authorization"] = "Bearer " + token;
 
@@ -714,6 +875,7 @@
       var inlineConn = null;
       var inlineRenderer = null;
       var inlineTab = null;
+      var inlineVueloId = null;
       var inlineMount = null;
       var inlineActivated = false;
       var stopTimer = null;
@@ -742,6 +904,7 @@
           if (old) old.remove();
         }
         inlineTab = null;
+        inlineVueloId = null;
         inlineMount = null;
         inlineActivated = false;
       }
@@ -752,8 +915,9 @@
         stopTimer = setTimeout(function () {
           stopTimer = null;
           var vEl = document.getElementById("vuelo");
-          var tab = activeTab();
-          if (!vEl || !tab || !isEnabledForTab(tab) || tab !== inlineTab) {
+          var tab = normTab(activeTab());
+          var vid = vEl && vEl.dataset ? String(vEl.dataset.vueloId || "") : "";
+          if (!vEl || !tab || !isEnabledForTab(tab) || tab !== inlineTab || (inlineVueloId && vid && vid !== inlineVueloId)) {
             stopInlineNow();
           } else {
             attachMountIfReady(vEl);
@@ -813,15 +977,19 @@
 
       function syncVuelo() {
         var vEl = document.getElementById("vuelo");
-        var tab = activeTab();
-        if (!vEl || !tab || !isEnabledForTab(tab)) {
+        var tab = normTab(activeTab());
+        if (!vEl || !tab || tab === "auto" || !isEnabledForTab(tab)) {
           if (inlineConn) scheduleStop();
           return;
         }
         cancelPendingStop();
 
-        // Already connected to THIS tab: just make sure our mount stays attached if pintarVuelo recreated #vuelo!
-        if (inlineConn && inlineTab === tab) {
+        var vid = vEl.dataset ? String(vEl.dataset.vueloId || "") : "";
+        // Already connected to THIS tab and THIS turn: just keep mount attached if pintarVuelo recreated #vuelo!
+        if (inlineConn && inlineTab === tab && (!vid || !inlineVueloId || inlineVueloId === vid || inlineVueloId.indexOf("env:") === 0)) {
+          if (vid && inlineVueloId && inlineVueloId.indexOf("env:") === 0 && vid.indexOf("env:") !== 0) {
+            inlineVueloId = vid;
+          }
           attachMountIfReady(vEl);
           return;
         }
@@ -832,6 +1000,7 @@
 
         stopInlineNow();
         inlineTab = tab;
+        inlineVueloId = vid;
         inlineActivated = false;
 
         var mount = document.createElement("div");
@@ -850,18 +1019,33 @@
 
         var minSeq = null;
         var minServerTs = null;
+        var vueloRefSec = 0;
+        try {
+          var agRef = window.__agente;
+          if (agRef && typeof agRef.vueloRef === "function") {
+            vueloRefSec = Number(agRef.vueloRef(tab) || 0);
+          }
+        } catch (e) {}
 
         inlineConn = connectSSE({
           base: base,
           token: tok,
           pestana: tab,
           desde: 0,
+          modo: "activo",
+          desdeTs: vueloRefSec > 0 ? (vueloRefSec - 5) : 0,
+          onStatus: function (st) {
+            if (inlineRenderer && inlineActivated) {
+              inlineRenderer.setConnectionState(st);
+            }
+          },
           onEvent: function (ev) {
             if (!ev) return;
             if (ev.type === "hello") {
               if (minSeq === null && ev.meta) {
                 if (ev.meta.activo && ev.meta.t_inicio_turno) {
-                  minServerTs = Number(ev.meta.t_inicio_turno) - 2;
+                  var refFloor = vueloRefSec > 0 ? Math.max(Number(ev.meta.t_inicio_turno) - 2, vueloRefSec - 10) : (Number(ev.meta.t_inicio_turno) - 2);
+                  minServerTs = refFloor;
                   minSeq = 0;
                 } else {
                   minSeq = Number(ev.meta.ultimo_seq || 0);
@@ -869,14 +1053,24 @@
               }
               return;
             }
+            if (ev.pestana && normTab(ev.pestana) !== tab) return;
             if (minSeq !== null && minSeq > 0 && ev.seq != null && Number(ev.seq) <= minSeq) return;
             if (minServerTs !== null && ev.ts != null && Number(ev.ts) < minServerTs) return;
+
+            try {
+              var agAct = window.__agente;
+              if (agAct && typeof agAct.vueloActividad === "function") {
+                agAct.vueloActividad(tab);
+              }
+            } catch (e) {}
 
             var hasContent = inlineRenderer.handleEvent(ev);
             if (hasContent) {
               inlineActivated = true;
               var curVuelo = document.getElementById("vuelo");
-              if (curVuelo) attachMountIfReady(curVuelo);
+              if (curVuelo && normTab(curVuelo.dataset && curVuelo.dataset.tema || tab) === tab) {
+                attachMountIfReady(curVuelo);
+              }
             }
           }
         });
