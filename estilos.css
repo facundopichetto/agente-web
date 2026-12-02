@@ -2284,7 +2284,7 @@
   #tabs .tab{
     flex:0 0 auto;min-width:60px;background:#000;color:var(--gris);border:0;
     border-radius:4px 4px 0 0;padding: 3px 12px;font:inherit;font-size:12px;cursor:pointer;
-    white-space:nowrap;display:block;text-align:left;
+    white-space:nowrap;display:inline-flex;align-items:center;text-align:left;
     letter-spacing:normal;font-weight:100;
   }
   @media (min-width:900px) and (min-aspect-ratio: 1/1){
@@ -2336,14 +2336,21 @@
      linea de la pestaña: el medio de la caja cae a media altura de las minusculas del texto, con cualquier
      fuente. con el padding de 5 px la caja mide 22 px (para tocar), la linea queda en 22 y la pestaña en 28,
      el mismo alto que antes, con los iconos justo en el medio de la pestaña. */
+  /* 6918 {board-en-flos-y-centrado}: centrado vertical visual real de `+` y `×` contra la tinta del texto.
+     `vertical-align:middle` sobre `display:block` alineaba los iconos a mitad de la x-height (2.5 px@2x por
+     debajo del centro visual de `a/cx5443`/`f/board` en Fira Code). `display:inline-flex;align-items:center`
+     en `.tab`/`.barrabtn` + `translateY(-0.5px)` en `.mas`/`.x` (antes de `rotate(45deg)` en `.x`) centra
+     la tinta de `+`, `×` y el `+` final sobre Fira Code (`0.0 px` en `flos`, `0.5 px@2x` en `a/cx5443` y
+     `f/board`, trazos nitidos de 4 px enteros en Retina @2x) con `0.000 px` de corrimiento horizontal. */
   #tabs .mas,#tabs .x{
-    display:inline-block;vertical-align:middle;box-sizing:content-box;width:22px;height:12px;padding:5px 0;
+    display:inline-block;flex:0 0 auto;box-sizing:content-box;width:22px;height:12px;padding:5px 0;
     margin:0 0 0 5px;font-size:0;line-height:0;color:#555;
+    transform:translateY(-0.5px);
     background:linear-gradient(currentColor,currentColor) center/10px 2px no-repeat,
                linear-gradient(currentColor,currentColor) center/2px 10px no-repeat;
   }
   #tabs .x{
-    margin-right:-3px;transform:rotate(45deg);
+    margin-right:-3px;transform:translateY(-0.5px) rotate(45deg);
     background-size:12px 2px,2px 12px;
   }
   #tabs .tab .mas + .x{margin-left:-5px}
@@ -2360,7 +2367,7 @@
   #tabs .barrabtn{
     flex:0 0 auto;background:transparent;color:#888;border:0;
     border-radius:4px;padding:3px 0;font:inherit;font-size:12px;cursor:pointer;white-space:nowrap;
-    margin:0 0 0 4px;display:block;width:22px;
+    margin:0 0 0 4px;display:inline-flex;align-items:center;justify-content:center;width:22px;
   }
   #tabs .barrabtn .mas{margin-left:0;color:inherit}
   #tabs .barrabtn:hover{color:var(--verde)}

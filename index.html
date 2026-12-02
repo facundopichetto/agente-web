@@ -13,8 +13,8 @@
 <meta http-equiv="expires" content="0">
 <meta name="referrer" content="no-referrer">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="agente-web-version" content="4.675">
-<link rel="manifest" href="manifest.json?v=4.675">
+<meta name="agente-web-version" content="4.676">
+<link rel="manifest" href="manifest.json?v=4.676">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -27,8 +27,8 @@
      el texto del chat va en la paleta fluo (resaltar()): **negrita** amarilla, `code` cian, ## magenta,
      tablas con cabecera y filas alternadas, --- verde tenue, [tag] verde, ORDEN:/PROPUESTA: amarillo.
      lo chequea `python3 -m recetas.prueba_web_color` (va adentro de prueba_web). -->
-<link id="cssppal" rel="stylesheet" href="estilos.css?v=4.675">
-<link id="csstema" rel="stylesheet" href="tema-facu.css?v=4.607">
+<link id="cssppal" rel="stylesheet" href="estilos.css?v=4.676">
+<link id="csstema" rel="stylesheet" href="tema-facu.css?v=4.676">
 <link id="cssstreamv2" rel="stylesheet" href="stream-v2.css?v=3">
 <style id="css-dock-mac">
 /* {board-dock-fullscreen} (facundo, 2026-11-16): en la mac a pantalla completa el dock asoma al empujar el puntero
@@ -303,7 +303,7 @@ body.arrastrando-liscaja #sellistas {
   </div>
 </div>
 
-<script src="modulos/clones.js?v=1"></script>
+<script src="modulos/clones.js?v=2"></script>
 <script>
 (function(){
 "use strict";
@@ -577,6 +577,10 @@ var PALABRAS = {
   "flos": ["claude", "iterm", "fish", "chrome", "tui", "consola", "daemon", "agente", "receta", "recetas", "skill", "terminal", "tmux", "widget", "widgets", "web terminal", "mision", "cola", "launchd", "pesta[\u00f1n]a", "pesta[\u00f1n]as", "interfaz", "chat"],
 };
 /* /TEMAS-JS */
+// 6918 {board-en-flos-y-centrado}: pestañas raíz absorbidas como subpestaña existente de otro tema.
+// Arrancan pobladas acá (para offline/file://) y además se sincronizan desde `/clones` (`migradas`).
+var TEMAS_MIGRADAS = {"board": "flos#12"};
+var CLON_VIS_DEFAULT = {"flos#12": "f/board"};
 var AUTO = "auto";
 // la general: puerta de entrada sin tema fijo. en el layout se guarda como `auto`, se muestra `general`
 var ETIQUETA = {auto: "general"};
@@ -630,6 +634,7 @@ function visibleTab(t){
     CLON_VIS[n] = ini + "/" + CLON_INFO[n].nombre;
     return CLON_VIS[n];
   }
+  if(CLON_VIS_DEFAULT && CLON_VIS_DEFAULT[n]) return CLON_VIS_DEFAULT[n];
   var m = RE_CLON.exec(n);
   if(m){
     if(m[1] === "awtomic" || baseTema(n) === "awtomic"){
@@ -649,7 +654,10 @@ function clonN(t){ var m = RE_CLON.exec(normTema(t)); return m ? parseInt(m[2], 
 function normTema(t){
   t = (t || "").trim().toLowerCase();
   var m = RE_CLON.exec(t);
-  if(!m) return (ALIAS && ALIAS[t]) || t;
+  if(!m){
+    var a = (ALIAS && ALIAS[t]) || t;
+    return (TEMAS_MIGRADAS && TEMAS_MIGRADAS[a]) || a;
+  }
   return ((ALIAS && ALIAS[m[1]]) || m[1]) + "#" + parseInt(m[2], 10);
 }
 // el padre de un motor (`awtomic/qa` -> `awtomic`). un clon **no tiene padre**: es su propia pestaña, si no
@@ -701,7 +709,7 @@ function clasificar(txt){
   var m = RE_TEMA.exec(txt || "");
   if(m && esTema(m[1])) return {tema: normTema(m[1]), fuente: "prefijo"};
   var t = porPalabras(txt);
-  if(t) return {tema: t, fuente: "palabras"};
+  if(t) return {tema: normTema(t), fuente: "palabras"};
   return {tema: null, fuente: "default"};
 }
 
@@ -1955,8 +1963,8 @@ function deEstaTab(tm, tab){
   var nTm = typeof normTema === "function" ? normTema(tm) : tm;
   var nTab = typeof normTema === "function" ? normTema(tab) : tab;
   if(nTm === "flos/sos" || nTab === "flos/sos") return nTm === nTab;
-  if(tab === AUTO) return tm === AUTO || (tabs.indexOf(tm) < 0 && tabs.indexOf(padreTema(tm)) < 0);
-  return tm === tab || padreTema(tm) === tab;
+  if(nTab === AUTO) return nTm === AUTO || (tabs.indexOf(nTm) < 0 && tabs.indexOf(padreTema(nTm)) < 0);
+  return nTm === nTab || padreTema(nTm) === nTab;
 }
 
 // ---------- barra ----------
@@ -2438,6 +2446,7 @@ var clonesMod = window.FlosClones.crear({
   AUTO: AUTO,
   RE_CLON: RE_CLON,
   CLON_VIS_LS: CLON_VIS_LS,
+  CLONES_RUTA: "/clones",
   getTabs: function(){ return tabs; },
   getActivo: function(){ return activo; },
   setActivo: function(v){ activo = v; },
@@ -2449,6 +2458,12 @@ var clonesMod = window.FlosClones.crear({
   setClonVis: function(v){ CLON_VIS = v; },
   getClonStub: function(){ return clonStub; },
   getPestanasTab: function(){ return typeof PESTANAS_TAB !== "undefined" ? PESTANAS_TAB : []; },
+  getMigradas: function(){ return typeof TEMAS_MIGRADAS !== "undefined" ? TEMAS_MIGRADAS : {}; },
+  setMigradas: function(m){
+    if(m && typeof m === "object"){
+      for(var k in m){ if(m[k]) TEMAS_MIGRADAS[String(k).trim().toLowerCase()] = String(m[k]).trim().toLowerCase(); }
+    }
+  },
   docsPedir: docsPedir,
   abrirTab: abrirTab,
   pintarTabs: pintarTabs,
@@ -19687,6 +19702,7 @@ window.__agente = {
   visibleTab: visibleTab, tabEditar: tabEditar, clonRenombrar: clonRenombrar,
   tabEditando: function(){ return clonesMod.tabEditando(); },
   esClon: esClon, baseTema: baseTema, clonable: clonable, esTema: esTema, padreTema: padreTema,
+  migradas: function(){ return JSON.parse(JSON.stringify(TEMAS_MIGRADAS || {})); },
   clonar: function(t){ return clonCrear(t); }, clonBorrar: clonBorrar, cerrarOClon: cerrarOClon,
   // 2220 {ticket}: las subs de awtomic por ticket (crear/abrir, archivar, el `+` que pide el ticket)
   clonTicket: clonTicket, clonArchivar: clonArchivar, clonMas: clonMas, tabTicketNuevo: tabTicketNuevo,

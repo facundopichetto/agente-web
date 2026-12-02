@@ -33,6 +33,7 @@
 
     var AUTO = ctx.AUTO || "auto";
     var RE_CLON = ctx.RE_CLON || /^(.+?)#(\d+)$/;
+    var CLONES_RUTA = ctx.CLONES_RUTA || "/clones";
     var CLON_VIS_LS = ctx.CLON_VIS_LS || "agente_clon_vis";
 
     function clonPedir(ruta, opts) {
@@ -217,7 +218,8 @@
     }
 
     function clonesPedir() {
-      return clonPedir("/clones").then(function (j) {
+      return clonPedir(CLONES_RUTA).then(function (j) {
+        if (j && j.migradas && typeof ctx.setMigradas === "function") ctx.setMigradas(j.migradas);
         if (j && Array.isArray(j.clones)) ctx.setClones(j.clones);
         if (j && j.info) ctx.setClonInfo(j.info);
         if (j && (j.visibles || j.info)) clonVisPoner(j.visibles, j.info);
@@ -227,7 +229,7 @@
     }
 
     function clonCrear(tema, dePend) {
-      return clonPedir("/clones", {
+      return clonPedir(CLONES_RUTA, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ tema: tema })
@@ -248,7 +250,7 @@
     }
 
     function clonBorrar(tema, forzar, dePend) {
-      return clonPedir("/clones", {
+      return clonPedir(CLONES_RUTA, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ borrar: tema, forzar: !!forzar })
@@ -301,7 +303,7 @@
     }
 
     function clonRenombrar(tema, nombre, sacar, dePend) {
-      return clonPedir("/clones", {
+      return clonPedir(CLONES_RUTA, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ renombrar: tema, nombre: nombre || "", sacar: !!sacar })
@@ -339,7 +341,7 @@
         });
         if (ya) { ctx.abrirTab(ya); return Promise.resolve(ya); }
       }
-      return clonPedir("/clones", {
+      return clonPedir(CLONES_RUTA, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ ticket: tk })
@@ -364,7 +366,7 @@
 
     function clonArchivar(tema, dePend) {
       if (!dePend && ctx.getTabs().indexOf(tema) >= 0) cerrarTab(tema);
-      return clonPedir("/clones", {
+      return clonPedir(CLONES_RUTA, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ archivar: tema })
@@ -507,18 +509,27 @@
     function nuevaTab() {
       var tabs = ctx.getTabs();
       var lista = ctx.getPestanasTab ? (ctx.getPestanasTab() || []) : [];
+      var migradas = ctx.getMigradas ? (ctx.getMigradas() || {}) : {};
       var ops = [["general (sin tema, la puerta de entrada)", AUTO]];
       var grupos = {};
 
-      (ctx.getClones() || []).forEach(function (t) {
+      var clones = (ctx.getClones() || []).slice();
+      Object.keys(migradas).forEach(function (orig) {
+        var dest = migradas[orig];
+        if (dest && clones.indexOf(dest) < 0) clones.push(dest);
+      });
+
+      clones.forEach(function (t) {
         if (tabs.indexOf(t) >= 0 || !ctx.esTema(t) || esSubTicket(t)) return;
         var base = ctx.baseTema(t);
+        if (migradas[base]) return;
         if (!grupos[base]) grupos[base] = [];
         grupos[base].push([ctx.visibleTab(t), t]);
       });
 
       lista.forEach(function (m) {
         var base = m[0];
+        if (migradas[base]) return;
         var subtabs = grupos[base] || [];
         delete grupos[base];
         var abierto = tabs.indexOf(base) >= 0;
@@ -531,6 +542,7 @@
       });
 
       Object.keys(grupos).forEach(function (base) {
+        if (migradas[base]) return;
         var subtabs = grupos[base];
         if (subtabs.length > 0) {
           var nom = ctx.visibleTab(base);
