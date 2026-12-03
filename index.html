@@ -13,8 +13,8 @@
 <meta http-equiv="expires" content="0">
 <meta name="referrer" content="no-referrer">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="agente-web-version" content="4.679">
-<link rel="manifest" href="manifest.json?v=4.679">
+<meta name="agente-web-version" content="4.680">
+<link rel="manifest" href="manifest.json?v=4.680">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -27,7 +27,7 @@
      el texto del chat va en la paleta fluo (resaltar()): **negrita** amarilla, `code` cian, ## magenta,
      tablas con cabecera y filas alternadas, --- verde tenue, [tag] verde, ORDEN:/PROPUESTA: amarillo.
      lo chequea `python3 -m recetas.prueba_web_color` (va adentro de prueba_web). -->
-<link id="cssppal" rel="stylesheet" href="estilos.css?v=4.679">
+<link id="cssppal" rel="stylesheet" href="estilos.css?v=4.680">
 <link id="csstema" rel="stylesheet" href="tema-facu.css?v=4.676">
 <link id="cssstreamv2" rel="stylesheet" href="stream-v2.css?v=5">
 <style id="css-dock-mac">
@@ -1777,10 +1777,13 @@ function sinSync(motivo){
   sistema("las pestañas quedan solo en este dispositivo: no puedo escribir " + TABS_ARCHIVO +
           " en el buzón (" + motivo + "). el token necesita permiso `Contents: read and write`.", "error");
 }
+var tabsReqSeq = 0;       // 6956: descartar respuestas atrasadas fuera de orden de tabs.json
 function cargarTabs(){
   if(!token) return Promise.resolve();
   tabsUlt = Date.now();
+  var reqSeq = ++tabsReqSeq;
   var p = api("GET", "/repos/" + REPO + "/contents/" + TABS_ARCHIVO, null, etagTabs).then(function(r){
+    if(reqSeq !== tabsReqSeq) return;
     tabsListo = true;
     if(r.status === 304){ asegurarPestanasEnCurso(true); return; }
     etagTabs = r.etag;
@@ -1790,6 +1793,7 @@ function cargarTabs(){
     try{ L = JSON.parse(b64aTexto(j.content || "")); }catch(x){}
     if(L) recibirTabs(L);
   }).catch(function(e){
+    if(reqSeq !== tabsReqSeq) return;
     var m = (e && e.message) || "";
     if(/http 404/.test(m)){                                        // todavia no existe: lo creo yo
       tabsListo = true; shaTabs = null; publicarTabs(true); return;
@@ -4713,25 +4717,94 @@ function sanearTextoAgenteWeb(texto, opsExternas, pregunta){
     }
   }
   if(esInf){
-    var RE_RUIDO_INF = /^\s*(?:integrado:\s+rama\s+\S+|Estoy esperando a que termine\b|Esperando (?:a )?que (?:termine|finalice)\b|No tools called\.\s*Waiting for background task\b|I have launched .* in the background and am waiting\b)/i;
+    var RE_RUIDO_INF = /^\s*(?:integrado:\s+rama\s+\S+|Estoy esperando a que termine\b|Esperando (?:a que (?:termine|finalice)|el (?:resultado|cierre)|la (?:verificaci[oó]n|finalizaci[oó]n|salida))\b|No tools called\.\s*Waiting for background task\b|I have launched .* in the background and am waiting\b|[^\n]*(?:;\s*|\.\s+)(?:espero|aguardo)\s+(?:su\s+(?:finalizaci[oó]n|resultado|salida|cierre)|el\s+(?:cierre|resultado)|los\s+resultados|la\s+(?:finalizaci[oó]n|salida|verificaci[oó]n)|(?:a\s+)?que\s+(?:termine|terminen|finalice|finalicen|cierre|cierren))\b[^\n]*)/i;
+    var RE_GER_INF = /^(?:\[[\w\/#-]+\]\s*)?(?:Probando|Depurando|Verificando|Leyendo|Inspeccionando|Cargando|Completando|Abriendo|Iniciando|Descartando|Corriendo|Ejecutando|Revisando|Buscando|Chequeando|Auditando|Actualizando|Editando|Aplicando|Lanzando|Relanzando|Terminando|Saneando|Preparando|Validando|Confirmando|Capturando|Esperando|Aguardando|Consultando|Relevando|Analizando|Guardando|Limpiando|Cerrando|Publicando|Arreglando|Corrigiendo|Ajustando|Integrando|Descargando|Instalando|Configurando|Re-?ejecutando|Posteando)\b/;
+    var RE_GER_CONCL = /\b(?:qued[oó]|arregl[eé]|correg[ií]|verifiqu[eé]|encontr[eé]|resuelt[oa]s?|termin[oó]|fall[oó]|pas[oó]\s+en\s+verde)\b/i;
+    var RE_ENC_INF = /^(?:#\s*(?:tema\s+[\w\/#-]+:|[\w-]+,.*\brc=\d+\b|\{[\w-]+\})|integrado:\s*rama\b|(?:\[[^\]\n]+\]\s+)?(?:termin[oó]|fall[oó]|listo\s*\(|Verific[oó]\s+`))/i;
+    function _esGerProgresoWeb(s){
+      return Boolean(s && s.length <= 260 && !RE_OPCION.test(s) && !RE_CERCO.test(s) && RE_GER_INF.test(s) && !RE_GER_CONCL.test(s));
+    }
+    // 6957 {arreglar-circuito-cajas-y-tablero}: quitar pasos intermedios (esperas y bloque inicial en gerundio) antes del resumen final real
+    var gerIdxs = [], idxFinGer = -1, enRunGer = true;
+    for(var gi = 0; gi < lineas.length; gi++){
+      var sg = lineas[gi].trim();
+      if(!sg) continue;
+      if(!libMap[gi]){ enRunGer = false; break; }
+      if(RE_ENC_INF.test(sg) || RE_RUIDO_INF.test(sg)) continue;
+      if(enRunGer && _esGerProgresoWeb(sg)){ gerIdxs.push(gi); idxFinGer = gi; continue; }
+      enRunGer = false; break;
+    }
+    var quitarGer = {};
+    if(gerIdxs.length){
+      var tieneFinalDesp = false;
+      for(var gj = idxFinGer + 1; gj < lineas.length; gj++){
+        var sgj = lineas[gj].trim();
+        if(!sgj) continue;
+        if(!libMap[gj] || (!RE_ENC_INF.test(sgj) && !RE_RUIDO_INF.test(sgj) && !_esGerProgresoWeb(sgj))){
+          tieneFinalDesp = true; break;
+        }
+      }
+      if(tieneFinalDesp) gerIdxs.forEach(function(k){ quitarGer[k] = 1; });
+    }
+    if(Object.keys(quitarGer).length || libres.some(function(idx){ return RE_RUIDO_INF.test(lineas[idx].trim()); })){
+      lineas = lineas.filter(function(l, idx){
+        if(!libMap[idx]) return true;
+        if(quitarGer[idx]) return false;
+        return !RE_RUIDO_INF.test(l.trim());
+      });
+      libres = _fueraDeBloquesWeb(lineas); libMap = {};
+      libres.forEach(function(idx){ libMap[idx] = 1; });
+    }
+    var idxCierreWeb = -1;
+    for(var ciw = 0; ciw < libres.length; ciw++){
+      var scw = lineas[libres[ciw]].trim();
+      if(/^(?:[-*•]\s*)?(?:\*\*|`)*(?:pediste|qued[oó]\s+hecho)(?:\*\*|`)*\s*:/i.test(scw)){ idxCierreWeb = libres[ciw]; break; }
+    }
     var prosaReal = 0;
     libres.forEach(function(idx){
+      if(idxCierreWeb >= 0 && idx >= idxCierreWeb) return;
       var s = lineas[idx].trim();
-      if(!s || RE_OPCION.test(s) || RE_RUIDO_INF.test(s)) return;
-      if(/^(?:\[[^\]\n]+\]\s+)?(?:termin[oó]|fall[oó]|listo\s*\(|Verific[oó]\s+`)/i.test(s)) return;
+      if(!s || RE_OPCION.test(s) || RE_RUIDO_INF.test(s) || RE_ENC_INF.test(s)) return;
       if(/^(?:[-*•]\s*)?(?:\*\*|`)*(?:pediste|qued[oó]\s+hecho|no\s+qued[oó]|dos\s+lados)(?:\*\*|`)*\s*:/i.test(s)) return;
       if(/^!\[.*\]\(.*\)$/.test(s)) return;
       prosaReal += s.length;
     });
     if(prosaReal >= 30){
+      var enColaRed = false;
       lineas = lineas.filter(function(l, idx){
-        if(!libMap[idx]) return true;
+        if(!libMap[idx]){ enColaRed = false; return true; }
         var s = l.trim();
+        if(!s) return true;
         if(RE_RUIDO_INF.test(s)) return false;
-        if(/^(?:[-*•]\s*)?(?:\*\*|`)*(?:pediste|qued[oó]\s+hecho|dos\s+lados)(?:\*\*|`)*\s*:/i.test(s)) return false;
-        if(/^(?:[-*•]\s*)?(?:\*\*|`)*no\s+qued[oó](?:\*\*|`)*\s*:\s*(?:nada|ningun[oa]?|nada\s+pendiente|nada\s+de\s+lo\s+pedido)[^.\n]*\.?\s*$/i.test(s)) return false;
+        if(/^(?:[-*•]\s*)?(?:\*\*|`)*(?:pediste|qued[oó]\s+hecho|dos\s+lados)(?:\*\*|`)*\s*:/i.test(s)){ enColaRed = true; return false; }
+        if(/^(?:[-*•]\s*)?(?:\*\*|`)*no\s+qued[oó](?:\*\*|`)*\s*:\s*(?:nada|ningun[oa]?|nada\s+pendiente|nada\s+de\s+lo\s+pedido)[^.\n]*\.?\s*$/i.test(s)){ enColaRed = false; return false; }
+        if(/^(?:[-*•]\s*)?(?:\*\*|`)*no\s+qued[oó](?:\*\*|`)*\s*:/i.test(s)){ enColaRed = false; return true; }
+        if(enColaRed){
+          if(RE_OPCION.test(l) || RE_CERCO.test(l) || /!\[[^\]]*\]\([^)]+\)|\[audio\]\(audio\/[^)]+\)/.test(s)){ enColaRed = false; return true; }
+          return false;
+        }
         return true;
       });
+      libres = _fueraDeBloquesWeb(lineas); libMap = {};
+      libres.forEach(function(idx){ libMap[idx] = 1; });
+    } else if(idxCierreWeb >= 0){
+      var estC = "", rescatadas = [];
+      for(var rw = 0; rw < lineas.length; rw++){
+        var lr = lineas[rw];
+        if(rw < idxCierreWeb || !libMap[rw]){ if(!libMap[rw]) estC = ""; rescatadas.push(lr); continue; }
+        var sr = lr.trim();
+        if(!sr){ if(estC !== "pediste" && estC !== "dos_lados") rescatadas.push(lr); continue; }
+        if(RE_OPCION.test(lr) || RE_CERCO.test(lr) || /!\[[^\]]*\]\([^)]+\)|\[audio\]\(audio\/[^)]+\)/.test(sr)){ estC = ""; rescatadas.push(lr); continue; }
+        if(/^(?:[-*•]\s*)?(?:\*\*|`)*pediste(?:\*\*|`)*\s*:/i.test(sr)){ estC = "pediste"; continue; }
+        var mQh = /^(?:[-*•]\s*)?(?:\*\*|`)*qued[oó]\s+hecho(?:\*\*|`)*\s*:(?:\*\*|`)*\s*(.*)$/i.exec(sr);
+        if(mQh){ estC = "quedo_hecho"; var cq = mQh[1].trim(); if(cq) rescatadas.push(cq.charAt(0).toUpperCase() + cq.slice(1)); continue; }
+        if(/^(?:[-*•]\s*)?(?:\*\*|`)*dos\s+lados(?:\*\*|`)*\s*:/i.test(sr)){ estC = "dos_lados"; continue; }
+        if(/^(?:[-*•]\s*)?(?:\*\*|`)*no\s+qued[oó](?:\*\*|`)*\s*:\s*(?:nada|ningun[oa]?|nada\s+pendiente|nada\s+de\s+lo\s+pedido)[^.\n]*\.?\s*$/i.test(sr)){ estC = ""; continue; }
+        if(/^(?:[-*•]\s*)?(?:\*\*|`)*no\s+qued[oó](?:\*\*|`)*\s*:/i.test(sr)){ estC = "no_quedo"; rescatadas.push(lr); continue; }
+        if(estC === "pediste" || estC === "dos_lados") continue;
+        rescatadas.push(lr);
+      }
+      lineas = rescatadas;
       libres = _fueraDeBloquesWeb(lineas); libMap = {};
       libres.forEach(function(idx){ libMap[idx] = 1; });
     }
@@ -5789,11 +5862,9 @@ function puntajeSubir(){
 // pregunta para seguir charlando queda como siempre. el rotulo va adentro del boton, arriba y centrado.
 var ROTULO_ORDEN = "orden";
 var ROTULO_ESCUPIR = "comandante";   // {comandante-completo}: lo que facundo ve; el marcador `[escupir]` del texto guardado no cambia (las cajas viejas siguen andando)
-// 2026-10-15 (orden 3752 {cajas-redisenio-integral}) + 2026-10-17 (orden 3866 {caja-unica-sin-letra})
-// (facundo: "si hay una opcion unica dice `escupir` u `orden` y si hay mas `escupir A`, `escupir B`, etc.",
-// "no deberia decir A a menos que haya B. es decir si hay una orden unica, debe solo decir 'orden' ahi en lugar de A"):
-// el rotulo de arriba al centro lleva la LETRA de la caja solo cuando hay dos o mas alternativas (`b.dataset.varias`,
-// lo pone `nodoCajas`). cuando hay una sola caja, se rotula directamente `orden` o `escupir` sin letra.
+// 2026-10-15 (orden 3752 {cajas-redisenio-integral}) + 2026-10-17 (orden 3866 {caja-unica-sin-letra}) + 2026-12-03 (orden 6957):
+// cuando hay una sola caja, se rotula directamente `orden` (ejecutable) o `comandante` (pase previo `[escupir]`) sin letra;
+// con dos o mas alternativas (`b.dataset.varias`), suma la letra (`orden A`, `orden B` / `comandante A`).
 function rotuloCaja(base, b){
   var l = String(b.dataset.letra || "");
   if(!b.dataset.varias) return base || ROTULO_ORDEN;
@@ -5839,7 +5910,7 @@ function cajaVista(texto){
   var mm = RE_TAG_MODELO.exec(raw);
   if(mm){
     meta.push("modelo " + (modeloLegible(mm[1]) || mm[1]));
-    if(mm[2]) meta.push("esfuerzo " + ({low: "bajo", medium: "medio", high: "alto"}[mm[2].toLowerCase()] || mm[2]));
+    if(mm[2]) meta.push("esfuerzo " + ({low: "bajo", medium: "medio", high: "alto", xhigh: "máximo"}[mm[2].toLowerCase()] || mm[2]));
   }
   // {comandante-completo}: `[confianza: 0.85]` sale en la linea chica como `confianza 85%` (0.85, .85, 85 y 85% valen igual)
   var mc = /\[\s*confianza\s*:\s*([0-9]*[.,]?[0-9]+)\s*(%?)\s*\]/i.exec(raw);
@@ -5851,7 +5922,7 @@ function cajaVista(texto){
   var dep = /\[\s*depende de\s*\{?([^\]}]*)\}?\s*\]/i.exec(raw);
   if(/\[\s*paralelo\s*\]/i.test(raw)) meta.push("corre en paralelo");
   else if(dep) meta.push("espera a " + dep[1].trim());
-  var limpio = raw.replace(RE_TAG_MODELO, " ").replace(RE_TAGS_COLA, " ").replace(/[ \t]{2,}/g, " ").trim()
+  var limpio = raw.replace(/\[\s*escupir(?:\s+[0-9a-f]{4,12})?\s*\]/ig, " ").replace(RE_TAG_MODELO, " ").replace(RE_TAGS_COLA, " ").replace(/[ \t]{2,}/g, " ").trim()
     .replace(/^\{[a-z0-9][a-z0-9-]{0,63}\}\s*/i, "")   // el `{slug}` del principio es de la cola, no de facundo
     .replace(/,?\s*verificando\s+el\s+resultado\s+en\s+vivo\s+y\s+bloqueando\s+en\s+salida\s+confirmaciones\s+vac[ií]as\s+o\s+cajas\s+abstractas\s+sin\s+acci[oó]n(?=\.?\s*(?:$|\b(?:Sale|Corre|Queda|Espera)\b))/i, "");
   return {texto: limpio || raw, meta: meta.join(" · ")};
@@ -5877,10 +5948,14 @@ function nodoCajas(m, lista_){
     b.querySelector(".l").textContent = lista_.length > 1 ? o.letra : "";
     var vista = cajaVista(o.texto);   // 2026-10-15 (orden 3752): sin tags a la vista, el modelo en palabras
     b.querySelector(".t").textContent = vista.texto;
-    b.querySelector(".mod").textContent = vista.meta;
+    // 6957 {arreglar-circuito-cajas-y-tablero}: distinguir de un vistazo la caja previa (`comandante`) de la ejecutable (`orden`)
+    var modTxt = vista.meta || (o.escupir ? "pase previo al comandante · arma la orden antes de encolar" : (o.orden ? "orden ejecutable · encola al tocar" : ""));
+    b.querySelector(".mod").textContent = modTxt;
     if(lista_.length > 1) b.dataset.varias = "1";
     if(o.slug) b.dataset.slug = o.slug;
-    b.title = (o.slug ? "{" + o.slug + "} " : "") + (o.cmd || (lista_.length > 1 ? o.letra + ": " + o.texto : o.texto));
+    b.title = o.escupir
+      ? (o.cmd || vista.texto)
+      : ((o.slug ? "{" + o.slug + "} " : "") + (o.cmd || (lista_.length > 1 ? o.letra + ": " + o.texto : o.texto)));
     if(o.orden) marcaOrden(b);   // 2026-10-06 (harness2 {cajas}): esta caja dispara una orden: borde y rotulo
     else if(o.escupir) marcaEscupir(b);   // 2026-10-14 (orden 3685): caja escupir pasa al comandante
     else marcaLetra(b);                   // 2026-10-15 (orden 3752): la comun, con su letra arriba al centro
@@ -6346,6 +6421,10 @@ function sincronizarLista(){
     lista.insertBefore(n, cur);
     movidos++;
   });
+  // 6956 {estabilizar-sync-cambio-pestana}: las últimas burbujas (mensajes del día / cola visible) nunca quedan con
+  // `content-visibility: auto`, evitando el frame negro vacío al volver a una pestaña o cambiar el alto de `#vuelo`.
+  var colaDesde = Math.max(0, quiero.length - CV_COLA_SIN_SALTEO);
+  for(var ci = colaDesde; ci < quiero.length; ci++){ cvSoltarNodo(quiero[ci]); }
   perf.nodos = nuevos; perf.reusados = reusados; perf.sacados = sacados; perf.movidos = movidos;
   // 1212: el estado viejo de las cajas se purga UNA vez por render (antes era una por mensaje) y las cajas
   // se refrescan porque un nodo reusado trae la marca con la que se pinto, no la de ahora
@@ -6437,6 +6516,7 @@ function cvSoltar(){
 }
 // se llama con el layout LIMPIO (al final de `asentarVista`, que acaba de forzarlo): leer `offsetHeight` aca
 // no cuesta un layout mas. lo que ya tiene su alto no se vuelve a tocar.
+var CV_COLA_SIN_SALTEO = 16;   // 6956: los mensajes recientes nunca se saltean con content-visibility:auto
 var cvAdentro = false;
 function cvRepasar(){
   if(cvAdentro || !lista || !hist || !hist.clientHeight) return;   // el RO de `#lista` entra por `asentarVista`
@@ -6445,15 +6525,22 @@ function cvRepasar(){
   // PRIMERO se leen todos los altos y DESPUES se escriben todos los estilos. intercalado, cada escritura
   // ensucia el layout y el `offsetHeight` de la burbuja siguiente lo fuerza de nuevo: son 50 layouts en vez
   // de cero, y medido asi un cambio de pestaña pasaba de 35 ms a 1.170 ms.
+  var todas = lista.querySelectorAll(".msg[data-clave]");
+  var limiteCv = Math.max(0, todas.length - CV_COLA_SIN_SALTEO);
   var pend = [];
-  [].forEach.call(lista.querySelectorAll(".msg[data-clave]"), function(n){
-    if(n.style.contentVisibility) return;
+  for(var idx = 0; idx < todas.length; idx++){
+    var n = todas[idx];
+    if(idx >= limiteCv){
+      if(n.style.contentVisibility) cvSoltarNodo(n);
+      continue;
+    }
+    if(n.style.contentVisibility) continue;
     // el alto va con decimales (`getBoundingClientRect`, no `offsetHeight`, que redondea a entero): con el
     // entero cada burbuja pierde hasta un pixel, `#lista` cambia de alto al prenderse el salteo y el
     // `ResizeObserver` entra en loop (`ResizeObserver loop completed with undelivered notifications`).
     var h = n.getBoundingClientRect().height;
     if(h) pend.push([n, Math.round(h * 1000) / 1000]);
-  });
+  }
   cvAdentro = true;
   try{ pend.forEach(function(x){
     // dos ejes: el ancho va `none` (una burbuja de bloque lo saca igual del contenedor) y el alto es el
@@ -6486,7 +6573,11 @@ function irDonde(forzar){
 }
 (function(){
   if(typeof ResizeObserver === "undefined" || !lista) return;
-  new ResizeObserver(function(){ if(asentarPendiente || Date.now() < asentarHasta) asentarVista(); }).observe(lista);
+  var roRaf = 0;
+  new ResizeObserver(function(){
+    if(!(asentarPendiente || Date.now() < asentarHasta) || roRaf) return;
+    roRaf = requestAnimationFrame(function(){ roRaf = 0; if(asentarPendiente || Date.now() < asentarHasta) asentarVista(); });
+  }).observe(lista);
 })();
 document.addEventListener("visibilitychange", function(){ if(!document.hidden && asentarPendiente) asentarVista(); });
 function ruidoso(e){  // 401 ya abrio el login y "freno" ya aviso: no repetir en rojo
@@ -6938,11 +7029,14 @@ function agregar(c, arriba){
 
 // poll: pide solo desde el ultimo comentario que ya tengo. la url se queda quieta mientras no
 // pasa nada, asi que el etag devuelve 304 y no gasta rate limit.
+var comReqSeq = 0;        // 6956: descartar respuestas HTTP atrasadas fuera de orden de /comments
 function cargarComentarios(reemplazar){
   if(reemplazar){ ultimoIso = null; }
+  var reqSeq = ++comReqSeq;
   var ventana = new Date(Date.now() - horas * 3600 * 1000).toISOString();
   var desdeIso = (!reemplazar && ultimoIso) ? ultimoIso : ventana;
   return api("GET", ruta(desdeIso), null, reemplazar ? null : etagCom).then(function(r){
+    if(reqSeq !== comReqSeq) return;
     if(r.status === 304) return;
     if(!reemplazar) etagCom = r.etag;
     var cs = r.json || [];
@@ -7313,12 +7407,26 @@ function mezclarFilasDia(prevFilas, nuevasFilas, desdeLan){
   out.sort(function(a, b){ return fecha(a.ts) - fecha(b.ts); });
   return {filas: out, conservoExtras: conservoExtras};
 }
-function _unirIndicesChat(prevIndex, nuevoIndex){
-  if(!prevIndex || !Array.isArray(prevIndex.pedazos) || !prevIndex.pedazos.length) return nuevoIndex;
+function _unirIndicesChat(prevIndex, nuevoIndex, viaLan){
+  if(!prevIndex || !Array.isArray(prevIndex.pedazos) || !prevIndex.pedazos.length){
+    if(!nuevoIndex || !Array.isArray(nuevoIndex.pedazos)) return nuevoIndex;
+    return Object.assign({}, nuevoIndex, {
+      pedazos: nuevoIndex.pedazos.map(function(p){ return p ? Object.assign({}, p, {viaLan: !!viaLan}) : p; })
+    });
+  }
   if(!nuevoIndex || !Array.isArray(nuevoIndex.pedazos)) return prevIndex;
   var porDia = {};
-  prevIndex.pedazos.forEach(function(p){ if(p && p.dia) porDia[p.dia] = p; });
-  nuevoIndex.pedazos.forEach(function(p){ if(p && p.dia) porDia[p.dia] = p; });
+  prevIndex.pedazos.forEach(function(p){ if(p && p.dia) porDia[p.dia] = Object.assign({}, p); });
+  nuevoIndex.pedazos.forEach(function(p){
+    if(!p || !p.dia) return;
+    var prev = porDia[p.dia];
+    var pCopy = Object.assign({}, p, {viaLan: !!viaLan});
+    // 6956: un respaldo atrasado (GitHub, !viaLan) nunca pisa un día más rico o venido de LAN
+    if(prev && !viaLan && (prev.viaLan || (prev.n || 0) > (p.n || 0))){
+      return;
+    }
+    porDia[p.dia] = pCopy;
+  });
   var dias = Object.keys(porDia).sort().map(function(d){ return porDia[d]; });
   return Object.assign({}, nuevoIndex, {pedazos: dias});
 }
@@ -7329,18 +7437,25 @@ function cargarChatTema(tema){
   var reqSeq = (chatReqSeq[t] = (chatReqSeq[t] || 0) + 1);
   return crudo(idx, etagChat[idx]).then(function(r){
     if(reqSeq !== chatReqSeq[t]) return (msgsHist[t] || []).length;
-    if(r.status === 304 && chatPed[t]) return (msgsHist[t] || []).length;
-    if(r.json) etagChat[idx] = r.etag;
     var index = r.json || (chatIndexTema[t] || null);
+    if(r.status === 304){
+      if(!index || !index.pedazos || !index.pedazos.length) return (msgsHist[t] || []).length;
+      // 6956: incluso ante un 304, si una corrida anterior fue desplazada antes de bajar sus días faltantes, completarlos
+      var q304 = pedazosFaltan(t, index);
+      if(!q304.falta.length && chatPed[t] && msgsHist[t]) return msgsHist[t].length;
+    }
     if(!index || !index.pedazos || !index.pedazos.length) return cargarChatViejo(t, reqSeq);
-    var indexUnido = _unirIndicesChat(chatIndexTema[t], index);
+    var etagPend = r.json ? r.etag : null;
+    var indexUnido = r.json ? _unirIndicesChat(chatIndexTema[t], index, !!r.viaLan) : index;
     chatIndexTema[t] = indexUnido;
     var q = pedazosFaltan(t, indexUnido);
     chatPed[t] = chatPed[t] || {};
     if(!q.falta.length && msgsHist[t]){
+      if(etagPend) etagChat[idx] = etagPend;
       delete chat404[t];
       return msgsHist[t].length;
     }
+    var todosOk = true;
     return Promise.all(q.falta.map(function(p){
       return crudo(dirChat(t) + "/" + p.dia + ".json", null).then(function(rp){
         if(reqSeq !== chatReqSeq[t]) return;
@@ -7350,9 +7465,14 @@ function cargarChatTema(tema){
           var firmaFinal = (!rp.viaLan && mez.conservoExtras && prevDia && prevDia.firma) ? prevDia.firma : p.firma;
           chatPed[t][p.dia] = {firma: firmaFinal, filas: mez.filas, viaLan: !!(rp.viaLan || (prevDia && prevDia.viaLan))};
         }
-      }).catch(function(e){ if(!/http 404/.test((e && e.message) || "")) throw e; });
+      }).catch(function(e){
+        if(/http 404/.test((e && e.message) || "")){ todosOk = false; return; }
+        throw e;
+      });
     })).then(function(){
       if(reqSeq !== chatReqSeq[t]) return (msgsHist[t] || []).length;
+      // 6956: recién confirmar `etagChat[idx]` cuando TODOS los días faltantes terminaron de bajarse con este reqSeq
+      if(etagPend && todosOk) etagChat[idx] = etagPend;
       // los dias que ya no estan en el index (github se queda con los ultimos 20) no se tiran del cache:
       // el board sigue mostrando lo que bajo antes, que es mas historial que el que quedo en el repo
       delete chat404[t];
@@ -7483,7 +7603,15 @@ function chatDeTab(tema){
   var t = normTema(tema);
   if(!token || t === AUTO) return Promise.resolve(0);
   return cargarChatTemaSuave(t).then(function(n){
-    if(mezclarSiFalta()){ render(); irDonde(); }
+    if(mezclarSiFalta()){
+      var actNow = normTema(temaActivo());
+      // 6956: si facundo ya cambió a otra pestaña mientras bajaba el historial de `t`, mezclar en memoria sin tocar la vista actual
+      if(actNow === AUTO || deEstaTab(t, actNow)){
+        var pego = seguirAlFinal();
+        render();
+        if(pego) alFinal(); else irDonde();
+      }
+    }
     return n;
   });
 }
@@ -12828,7 +12956,7 @@ function preservarVueloVivo(v, motivo, techoIsoMs){
 function vueloRef(tema){
   var v = vueloDe(tema || temaActivo());
   if(!v) return 0;
-  return Math.floor((v.ref || v.t || Date.now()) / 1000);
+  return Math.floor((v.inicio || v.ref || v.t || Date.now()) / 1000);
 }
 function vueloInfo(tema){
   var v = vueloDe(tema || temaActivo());
@@ -13030,7 +13158,13 @@ function preservarStreamInmutableWeb(prevTxt, nuevoTxt, esDelta){
   if(prev.indexOf(nuevo) === 0) return prev;
   var prevBase = prev.replace(/[.…\s]+$/, "");
   if(prevBase && prevBase.length >= 6 && nuevo.indexOf(prevBase) === 0) return nuevo;
-  if(esDelta && nuevo.length < prev.length && prev.indexOf(nuevo) < 0) return prev + nuevo;
+  // 6956: nunca concatenar un bloque que repite un prefijo/bloque ya presente (ej. `OPCION A:` duplicado entre fuentes)
+  if(esDelta && nuevo.length < prev.length && prev.indexOf(nuevo) < 0){
+    var prefN = nuevo.trim().slice(0, 24);
+    if(prefN.length >= 16 && prev.indexOf(prefN) >= 0) return prev;
+    if(/^\s*OPCI[OÓ]N\s+[A-P]\s*:/i.test(nuevo) && /OPCI[OÓ]N\s+[A-P]\s*:/i.test(prev)) return prev;
+    return prev + nuevo;
+  }
   return prev;
 }
 // {encolar-deduplicar} + 6832 {unificar-stream-intocable}: detecta si un tramo de texto ya está contenido íntegro
@@ -13390,6 +13524,10 @@ function recibirEstado(e, ahora, vTarget){
     if(eClave && vClave && eClave !== vClave && cTema !== eClave) return false;
   }
   if(e.ts_inicio && e.ts_inicio * 1000 < v.ref - 15000) return false;
+  var esFinal = (e.fase === "listo" || e.fase === "sin claude");
+  // 6956 {estabilizar-sync-cambio-pestana}: descartar instantáneas atrasadas (menor `ts` o fase no final tras `listo`)
+  if(v.listo && !esFinal && (!e.ts_inicio || e.ts_inicio * 1000 <= (v.ref || v.t || 0) + 2000)) return false;
+  if(e.ts && v.ultTs && Number(e.ts) < Number(v.ultTs) && !esFinal) return false;
   ahora = ahora === undefined ? Date.now() : ahora;
   v.ultAct = ahora;
   if(e.tramos && typeof vueloTramos === "function") vueloTramos(e.tramos, v);   // 1776: el hilo crece, nunca se reescribe
@@ -13402,11 +13540,14 @@ function recibirEstado(e, ahora, vTarget){
   v.fase = e.fase;
   if(e.ts){ var d = ahora - e.ts * 1000; if(v.desfase === undefined || v.desfase === null || d < v.desfase) v.desfase = d; }
   var corr = Math.abs(v.desfase || 0) > ETA_DESFASE_MS ? v.desfase : 0;
-  if(e.ts_inicio) v.inicio = e.ts_inicio * 1000;
+  if(e.ts_inicio){
+    var iniMs = e.ts_inicio * 1000;
+    v.inicio = v.inicio ? Math.min(v.inicio, iniMs) : iniMs;
+  }
   v.base = (v.inicio || v.t) + corr;
   if(e.recientes_s && e.recientes_s.length) v.recientes = e.recientes_s;
-  var mismo = e.ts && e.ts === v.ultTs;   // el mismo estado releido (poll sin etag) no vuelve a mover el fin
-  v.ultTs = e.ts;
+  var mismo = e.ts && v.ultTs && Number(e.ts) === Number(v.ultTs);   // el mismo estado releido (poll sin etag) no vuelve a mover el fin
+  if(e.ts) v.ultTs = Math.max(Number(v.ultTs || 0), Number(e.ts));
   if(!mismo && (e.eta_respuesta_s || e.eta_s)){ v.eta = e.eta_respuesta_s || e.eta_s; etaFin(v.base, v.eta, ahora, v); }
   if((e.fase === "listo" || e.fase === "sin claude") && !v.listo){
     v.listo = Date.now();
@@ -13441,9 +13582,13 @@ function mirarUnVuelo(v){
     return;
   }
   if(!token && !apiStub) return;
-  // 6928: leer `/subproceso/buffer` para TODAS las pestañas (no solo flos), parseando `r.json()` correctamente
-  // y conservando el aislamiento estricto por pestaña (`normTema(j.pestana) === normTema(v.tema)`).
-  if(lan.base && v.tema && v.tema !== AUTO) {
+  var sv2IntM = window.FlosStreamV2 && window.FlosStreamV2.integracion;
+  var usaSv2M = !!(sv2IntM && typeof sv2IntM.esActivoPara === "function" && sv2IntM.esActivoPara(kTab));
+  // 6956 {estabilizar-sync-cambio-pestana}: cuando stream-v2 gobierna la pestaña, NO consultar `/subproceso/buffer`
+  // en paralelo (fuente única de estado: evita mezclar chunks crudos / duplicar `OPCION A:` contra `estado-*.json`).
+  // En modo fallback sin stream-v2, serializar el poll con `v.subprocesoEnVuelo` y descartar `seq` viejos.
+  if(!usaSv2M && lan.base && v.tema && v.tema !== AUTO && !v.subprocesoEnVuelo) {
+    v.subprocesoEnVuelo = true;
     var sSeq = v.subprocesoSeq || 0;
     var refBase = v.ref || v.t;
     var desdeT = Math.max(0, Math.floor((refBase - 2000) / 1000));
@@ -13454,13 +13599,18 @@ function mirarUnVuelo(v){
         return r.json || null;
       })
       .then(function(j) {
+        v.subprocesoEnVuelo = false;
         if(vuelos[kTab] !== v) return;
         if(j && j.ok && j.chunks && j.chunks.length > 0) {
            if(j.pestana && normTema(j.pestana) !== normTema(v.tema)) return;
+           var seqPrev = v.subprocesoSeq || 0;
+           var seqNuevo = Number(j.ultimo_seq || 0);
+           if(seqNuevo && seqNuevo <= seqPrev) return;
            v.ultAct = Date.now();
-           v.subprocesoSeq = j.ultimo_seq;
+           if(seqNuevo > seqPrev) v.subprocesoSeq = seqNuevo;
            var trs = v.tramos ? v.tramos.slice() : [];
            j.chunks.forEach(function(c) {
+             if(c.seq && Number(c.seq) <= seqPrev) return;
              if(c.t * 1000 < refBase - 2000) return; // Ignore chunks from before this turn
              if(c.meta && c.meta.pestana && normTema(c.meta.pestana) !== normTema(v.tema)) return;
              if(c.tipo === "evento" && c.meta && (c.meta.event === "chunk" || c.meta.event === "thinking" || c.meta.event === "paso" || c.meta.event === "hecho") && c.meta.texto !== undefined && c.meta.texto !== null && String(c.meta.texto).length > 0) {
@@ -13478,7 +13628,7 @@ function mirarUnVuelo(v){
                  }
                } else if(trs.length > 0 && trs[trs.length-1].tipo === tTipo && trs[trs.length-1].delta !== false) {
                  var last = Object.assign({}, trs[trs.length-1]);
-                 last.texto += txtChunk;
+                 last.texto = preservarStreamInmutableWeb(last.texto, txtChunk, true);
                  trs[trs.length-1] = last;
                } else if(txtChunk.trim()) {
                  if(trs.length > 0) {
@@ -13493,10 +13643,11 @@ function mirarUnVuelo(v){
            });
            if(typeof vueloTramos === "function") vueloTramos(trs, v);
         }
-      }).catch(function(){});
+      }).catch(function(){ v.subprocesoEnVuelo = false; });
   }
+  var reqEst = (v.estadoReqSeq = (v.estadoReqSeq || 0) + 1);
   crudo("chat/estado-" + v.clave + ".json", v.etag).then(function(r){
-    if(vuelos[kTab] !== v) return;
+    if(vuelos[kTab] !== v || reqEst !== v.estadoReqSeq) return;
     if(!r || r.status === 304) return;
     v.etag = r.etag;
     if(vuelo === v) etagEstado = r.etag;
@@ -13587,9 +13738,10 @@ function vueloHidratarSiFalta(tema){
     else clave = claveDeTema(tema);
   }
 
-  vuelosHidratando[kTab] = true;
+  var hidSeq = (vuelosHidratando[kTab] = (typeof vuelosHidratando[kTab] === "number" ? vuelosHidratando[kTab] : 0) + 1);
   sincronizarVueloActivo();
   return crudo("chat/estado-" + clave + ".json").then(function(r){
+    if(vuelosHidratando[kTab] !== hidSeq) return false;
     delete vuelosHidratando[kTab];
     sincronizarVueloActivo();
     if(!r || !r.json || vuelos[kTab]) return false;
@@ -13610,13 +13762,15 @@ function vueloHidratarSiFalta(tema){
       tema: normTema(ultYo.tema || tema) || AUTO,
       iso: ultYo.iso,
       t: t0,
+      inicio: e.ts_inicio ? e.ts_inicio * 1000 : t0,
       ultAct: ahora,
       ref: fecha(ultYo.creado) || t0,
       clave: clave,
       etag: r.etag || null,
       subprocesoSeq: 0,
-      palabra: "",
-      paso: null,
+      palabra: e.palabra || e.fase || "",
+      paso: e.paso ? String(e.paso) : null,
+      modelo: e.modelo || (e.sv2 && e.sv2.modelo) || "",
       eta: null,
       fin: 0,
       giro: 0,
@@ -13633,7 +13787,7 @@ function vueloHidratarSiFalta(tema){
     if(deEstaTab(vNuevo.tema, temaActivo()) && seguirAlFinal()) alFinal();
     return true;
   }).catch(function(){
-    delete vuelosHidratando[kTab];
+    if(vuelosHidratando[kTab] === hidSeq) delete vuelosHidratando[kTab];
     sincronizarVueloActivo();
     return false;
   });
@@ -21242,10 +21396,10 @@ window.__agente = {
   // estado en vivo y una sola respuesta por mensaje (2026-09-13, prueba_web_tabs lo chequea)
   leerMeta: leerMeta, modeloCorto: modeloCorto, sinDobles: sinDobles, claveEstado: claveEstado,
   vueloIniciar: vueloIniciar, vueloTerminar: vueloTerminar, recibirEstado: recibirEstado,
-  vueloHidratar: vueloHidratarSiFalta, vueloDe: vueloDe, vueloTramos: vueloTramos,
+  vueloHidratar: vueloHidratarSiFalta, vueloDe: vueloDe, vueloTramos: vueloTramos, vueloMirar: vueloMirar,
   vueloActividad: vueloActividad, vueloRef: vueloRef, vueloInfo: vueloInfo, vuelosActivos: vuelosActivos, msgDeVuelo: msgDeVuelo,
   preservarVueloVivo: preservarVueloVivo, msgsVivos: function(){ return msgsVivos.slice(); },
-  conservarFuera: conservarFuera, mezclarFilasDia: mezclarFilasDia,
+  conservarFuera: conservarFuera, mezclarFilasDia: mezclarFilasDia, cvRepasar: cvRepasar,
   vueloOcultarActivo: vueloOcultarActivo, coincideAccionVuelo: coincideAccionVuelo,
   vuelo: function(t){
     var v = (t !== undefined && t !== null) ? vueloDe(t) : (vueloDe(temaActivo()) || vuelo);
@@ -21288,6 +21442,6 @@ window.__agente = {
 
 })();
 </script>
-<script src="stream-v2.js?v=9" defer></script>
+<script src="stream-v2.js?v=10" defer></script>
 </body>
 </html>

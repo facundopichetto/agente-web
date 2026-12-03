@@ -996,13 +996,13 @@
     display:inline-block;border:1px solid;border-radius:3px;padding:1px 8px;margin-right:8px;font-weight:600;
   }
   @media (max-width:380px){ .opciones{flex-direction:column} }
-  /* 2026-10-06 (harness2 {cajas}), 2026-10-14 (orden 3685) y 2026-10-15 (orden 3715 {cajas-dos-tonos}):
-     la caja que DISPARA una orden (`orden: true`) o pasa al comandante (`escupir: true`) va en dos tonos limpios:
-     borde de 3 px y rótulo en el tono propio de la caja (la verde en verde y negro, sin borde fucsia ni color contraste;
-     la de escupir en su tono directo sobrio), fondo negro y el rótulo `orden` o `escupir` sin guiones pisando el borde superior. */
+  /* 2026-10-06 (harness2 {cajas}), 2026-10-14 (orden 3685), 2026-10-15 (orden 3715 {cajas-dos-tonos}) y 2026-12-03 (orden 6957):
+     la caja que DISPARA una orden (`orden: true`, borde sólido, rótulo `orden`) o pasa al comandante (`escupir: true`,
+     borde punteado, rótulo `comandante`) va en dos tonos limpios con fondo negro y el rótulo sin guiones pisando el borde superior. */
   .opciones .opc.orden,.opciones .opc.escupir,#notimodal .nmop.orden,#notimodal .nmop.escupir{
     position:relative;border:3px solid currentColor;background:#000;padding:12px 8px 6px 8px;
   }
+  html body .opciones .opc.escupir,html body #notimodal .nmop.escupir{border-style:dashed}
   .opciones .opc.orden.selec,.opciones .opc.escupir.selec{border-width:4px;padding:11px 7px 5px 7px;box-shadow:none}
   .ord{display:none}
   .orden > .ord,.escupir > .ord{

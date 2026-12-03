@@ -198,6 +198,7 @@
     this.turnOrder = [];
     this.proseBlocks = [];
     this.hasVisibleContent = false;
+    this._batching = false;
     this._timer = setInterval(this._tick.bind(this), 250);
   }
 
@@ -432,17 +433,17 @@
     if (!u || typeof u !== "object") return;
     if (isFinal && !this.inline) {
       t.usageAcc = {
-        input_tokens: Number(u.input_tokens || 0) || t.usageAcc.input_tokens,
-        output_tokens: Number(u.output_tokens || 0) || t.usageAcc.output_tokens,
-        thinking_tokens: Number(u.thinking_tokens || 0) || t.usageAcc.thinking_tokens
+        input_tokens: Math.max(t.usageAcc.input_tokens, Number(u.input_tokens || 0) || 0),
+        output_tokens: Math.max(t.usageAcc.output_tokens, Number(u.output_tokens || 0) || 0),
+        thinking_tokens: Math.max(t.usageAcc.thinking_tokens, Number(u.thinking_tokens || 0) || 0)
       };
     } else {
       var sk = stepIndex != null ? String(stepIndex) : ("s:" + Object.keys(t.usageSteps).length);
       var prev = t.usageSteps[sk] || { input_tokens: 0, output_tokens: 0, thinking_tokens: 0 };
       var cur = {
-        input_tokens: Number(u.input_tokens || 0),
-        output_tokens: Number(u.output_tokens || 0),
-        thinking_tokens: Number(u.thinking_tokens || 0)
+        input_tokens: Math.max(prev.input_tokens, Number(u.input_tokens || 0) || 0),
+        output_tokens: Math.max(prev.output_tokens, Number(u.output_tokens || 0) || 0),
+        thinking_tokens: Math.max(prev.thinking_tokens, Number(u.thinking_tokens || 0) || 0)
       };
       t.usageAcc.input_tokens += Math.max(0, cur.input_tokens - prev.input_tokens);
       t.usageAcc.output_tokens += Math.max(0, cur.output_tokens - prev.output_tokens);
@@ -513,6 +514,22 @@
     return t;
   };
 
+  StreamRenderer.prototype.applyBatch = function (events) {
+    if (!Array.isArray(events) || !events.length) return this.hasVisibleContent;
+    this._batching = true;
+    try {
+      for (var i = 0; i < events.length; i++) {
+        this.handleEvent(events[i]);
+      }
+    } finally {
+      this._batching = false;
+    }
+    if (this.onScrollNeeded) {
+      this.onScrollNeeded();
+    }
+    return this.hasVisibleContent;
+  };
+
   StreamRenderer.prototype.handleEvent = function (ev) {
     if (!ev || typeof ev !== "object") return false;
     var type = ev.type;
@@ -524,12 +541,14 @@
     }
 
     var t = this._getOrCreateTurn(ev);
-    if (t.seeded && ev.ts) {
+    if (ev.ts) {
       var nowSecS = Date.now() / 1000;
       var evSecS = Number(ev.ts);
       if (evSecS > 0 && evSecS <= nowSecS && (nowSecS - evSecS) <= 3600) {
-        t.tStart = Math.min(t.tStart || evSecS, evSecS);
-        if (t.elapsedEl) t.elapsedEl.textContent = fmtDur(Math.max(0, nowSecS - t.tStart));
+        if (t.seeded || !t.tStart || evSecS < t.tStart) {
+          t.tStart = t.tStart ? Math.min(t.tStart, evSecS) : evSecS;
+          if (t.elapsedEl) t.elapsedEl.textContent = fmtDur(Math.max(0, nowSecS - t.tStart));
+        }
       }
     }
 
@@ -648,18 +667,22 @@
         card.summaryEl.textContent = this.inline ? hum.text : ("(" + ev.summary + ")");
       }
       if (type === "tool_start") {
-        this._setPhase(t, hum.text || hum.tag);
+        // 6956: un tool_start repetido o atrasado nunca revierte un paso ya terminado ni rebobina la fase
+        if (!card.done) {
+          this._setPhase(t, hum.text || hum.tag);
+        }
       }
 
       if (type === "tool_done") {
         var isErr = ev.status === "error";
+        var wasDone = !!card.done;
         card.done = true;
         card.details.className = "sv2-tool " + (isErr ? "sv2-tool-error" : "sv2-tool-done");
         card.icon.innerHTML = isErr ? '<span class="sv2-icon-err">✕</span>' : '<span class="sv2-icon-ok">●</span>';
         var durVal = ev.duration_s != null ? Number(ev.duration_s) : Math.max(0, (Date.now() / 1000) - card.tStart);
         card.durVal = durVal;
         card.durEl.textContent = fmtDur(durVal);
-        this._foldOldTools(t);
+        if (!wasDone) this._foldOldTools(t);
       }
 
       if (ev.parameters && typeof ev.parameters === "object" && Object.keys(ev.parameters).length) {
@@ -731,7 +754,7 @@
       }
     }
 
-    if (this.onScrollNeeded) {
+    if (this.onScrollNeeded && !this._batching) {
       this.onScrollNeeded();
     }
     return this.hasVisibleContent;
@@ -744,6 +767,7 @@
     var desde = Number(opts.desde || 0);
     var modo = String(opts.modo || "");
     var desdeTs = Number(opts.desdeTs || 0);
+    var snapshot = opts.snapshot !== false;
     var onEvent = typeof opts.onEvent === "function" ? opts.onEvent : function () {};
     var onStatus = typeof opts.onStatus === "function" ? opts.onStatus : function () {};
 
@@ -777,6 +801,19 @@
         if (evName === "hello") {
           onStatus("connected", parsed);
           onEvent({ type: "hello", meta: parsed });
+        } else if (evName === "snapshot") {
+          var evList = Array.isArray(parsed && parsed.events) ? parsed.events : [];
+          for (var si = 0; si < evList.length; si++) {
+            if (evList[si] && evList[si].seq) {
+              desde = Math.max(desde, Number(evList[si].seq));
+            }
+          }
+          onEvent({
+            type: "snapshot",
+            seq: Number((parsed && parsed.seq) || desde || 0),
+            meta: (parsed && parsed.meta) || null,
+            events: evList
+          });
         } else {
           onEvent(parsed);
         }
@@ -790,6 +827,7 @@
       var url = base + "/chat/stream?pestana=" + encodeURIComponent(pestana) + "&desde=" + encodeURIComponent(String(desde));
       if (modo && desde === 0) url += "&modo=" + encodeURIComponent(modo);
       if (desdeTs > 0) url += "&desde_ts=" + encodeURIComponent(String(Math.floor(desdeTs)));
+      if (snapshot) url += "&snapshot=1";
       var headers = { "Accept": "text/event-stream" };
       if (token) headers["Authorization"] = "Bearer " + token;
 
@@ -978,10 +1016,9 @@
         var info = getVueloInfo(t);
         if (info && info.tieneCajas) return false;
         if (getBase() && getToken()) return true;
-        // 6949: si esta pestaña ya tiene una sesión v2 activa con eventos reales,
-        // conservar su vista ante un micro-corte de LAN en vez de saltar a la lista vieja.
-        var prevS = sessionsByTab[t];
-        return !!(prevS && prevS.hasRealEvents);
+        // 6949 / 6956: si esta pestaña ya tiene sesión v2 (aunque aún esté hidratando o haya micro-corte LAN),
+        // conservar siempre la vista nueva en vez de retroceder a la lista vieja `.hilo`/`.cuerpo`.
+        return !!sessionsByTab[t];
       }
 
       function cancelPendingStop() {
@@ -1094,6 +1131,34 @@
         }
       }
 
+      function aplicarMetaSSE(sess, meta) {
+        if (!sess || !meta || typeof meta !== "object") return;
+        if (Array.isArray(meta.turnos_excluidos)) {
+          for (var ei = 0; ei < meta.turnos_excluidos.length; ei++) {
+            if (meta.turnos_excluidos[ei] != null) sess.excludedTurns[String(meta.turnos_excluidos[ei])] = true;
+          }
+        }
+        if (sess.minSeq === null) {
+          if (meta.activo && meta.t_inicio_turno) {
+            sess.minServerTs = Number(meta.t_inicio_turno) - 2;
+            sess.minSeq = 0;
+          } else if (sess.lastSeq === 0) {
+            sess.minSeq = Number(meta.ultimo_seq || 0);
+          }
+        }
+      }
+
+      function aceptarEventoSSE(sess, tab, ev) {
+        if (!ev || typeof ev !== "object") return false;
+        if (ev.pestana && normTab(ev.pestana) !== tab) return false;
+        if (ev.turno_id != null && sess.excludedTurns[String(ev.turno_id)]) return false;
+        var evSeq = ev.seq != null ? Number(ev.seq) : 0;
+        if (evSeq > 0 && sess.lastSeq > 0 && evSeq <= sess.lastSeq) return false;
+        if (sess.minSeq !== null && sess.minSeq > 0 && evSeq > 0 && evSeq <= sess.minSeq) return false;
+        if (sess.minServerTs !== null && ev.ts != null && Number(ev.ts) < sess.minServerTs) return false;
+        return true;
+      }
+
       function openSessionSSE(sess) {
         if (!sess || sess.conn || sseUnsupported) return;
         var base = getBase();
@@ -1109,7 +1174,9 @@
           desde: resumeSeq,
           modo: resumeSeq === 0 ? "activo" : "",
           desdeTs: sess.vueloRefSec > 0 ? (sess.vueloRefSec - 5) : 0,
+          snapshot: true,
           onStatus: function (st) {
+            if (sessionsByTab[tab] !== sess || (sess.conn && sess.conn !== connRef)) return;
             if (st === "unsupported") {
               sseUnsupported = true;
               stopInlineNow();
@@ -1121,29 +1188,50 @@
           },
           onEvent: function (ev) {
             if (!ev || sessionsByTab[tab] !== sess) return;
+            if (sess.conn && sess.conn !== connRef) return;
             if (ev.type === "hello") {
-              if (ev.meta && Array.isArray(ev.meta.turnos_excluidos)) {
-                for (var ei = 0; ei < ev.meta.turnos_excluidos.length; ei++) {
-                  if (ev.meta.turnos_excluidos[ei] != null) sess.excludedTurns[String(ev.meta.turnos_excluidos[ei])] = true;
-                }
+              aplicarMetaSSE(sess, ev.meta);
+              return;
+            }
+            if (ev.type === "snapshot") {
+              aplicarMetaSSE(sess, ev.meta);
+              var snapSeq = Number(ev.seq || 0);
+              if (snapSeq > 0 && sess.lastSeq > 0 && snapSeq <= sess.lastSeq) return;
+              var rawList = Array.isArray(ev.events) ? ev.events : [];
+              var aceptados = [];
+              var conProsaSnap = false;
+              var maxSeq = sess.lastSeq;
+              for (var i = 0; i < rawList.length; i++) {
+                var item = rawList[i];
+                if (!aceptarEventoSSE(sess, tab, item)) continue;
+                var iSeq = item.seq != null ? Number(item.seq) : 0;
+                if (iSeq > 0 && iSeq <= maxSeq) continue;
+                if (iSeq > maxSeq) maxSeq = iSeq;
+                if (item.type === "text_delta" && cleanInlineProse(item.text || "")) conProsaSnap = true;
+                aceptados.push(item);
               }
-              if (sess.minSeq === null && ev.meta) {
-                if (ev.meta.activo && ev.meta.t_inicio_turno) {
-                  var refFloor = sess.vueloRefSec > 0 ? Math.max(Number(ev.meta.t_inicio_turno) - 2, sess.vueloRefSec - 10) : (Number(ev.meta.t_inicio_turno) - 2);
-                  sess.minServerTs = refFloor;
-                  sess.minSeq = 0;
-                } else if (sess.lastSeq === 0) {
-                  sess.minSeq = Number(ev.meta.ultimo_seq || 0);
+              if (snapSeq > maxSeq) maxSeq = snapSeq;
+              sess.lastSeq = maxSeq;
+              if (!aceptados.length) return;
+              try {
+                var agActS = window.__agente;
+                if (agActS && typeof agActS.vueloActividad === "function") {
+                  agActS.vueloActividad(tab, conProsaSnap);
+                }
+              } catch (e) {}
+              sess.hasRealEvents = true;
+              var hasSnapContent = sess.renderer.applyBatch(aceptados);
+              if (hasSnapContent || sess.activated) {
+                sess.activated = true;
+                var curVueloS = document.getElementById("vuelo");
+                if (curVueloS && normTab(curVueloS.dataset && curVueloS.dataset.tema || activeTab()) === tab) {
+                  attachSessionMount(curVueloS, sess);
                 }
               }
               return;
             }
-            if (ev.pestana && normTab(ev.pestana) !== tab) return;
-            if (ev.turno_id != null && sess.excludedTurns[String(ev.turno_id)]) return;
+            if (!aceptarEventoSSE(sess, tab, ev)) return;
             var evSeq = ev.seq != null ? Number(ev.seq) : 0;
-            if (evSeq > 0 && sess.lastSeq > 0 && evSeq <= sess.lastSeq) return;
-            if (sess.minSeq !== null && sess.minSeq > 0 && evSeq > 0 && evSeq <= sess.minSeq) return;
-            if (sess.minServerTs !== null && ev.ts != null && Number(ev.ts) < sess.minServerTs) return;
             if (evSeq > sess.lastSeq) sess.lastSeq = evSeq;
 
             var conProsa = ev.type === "text_delta" && !!cleanInlineProse(ev.text || "");
@@ -1219,7 +1307,11 @@
 
           if (!vEl || !tab || !canUseLiveV2(tab)) {
             if (vEl && (!tab || !canUseLiveV2(tab))) detachFromVueloEl(vEl);
-            if (currentSessionTab && sessionsByTab[currentSessionTab] && sessionsByTab[currentSessionTab].conn) {
+            // 6956: al ir a una pestaña sin vuelo activo, pausar SSE de otras pestañas conservando su caché en memoria
+            if (!vEl && currentSessionTab && currentSessionTab !== tab) {
+              pauseOtherSessions("");
+              currentSessionTab = null;
+            } else if (currentSessionTab && sessionsByTab[currentSessionTab] && sessionsByTab[currentSessionTab].conn) {
               scheduleStop();
             }
             return;
@@ -1233,9 +1325,12 @@
           // Pause SSE on any non-visible tab while KEEPING its rendered DOM + StreamRenderer + lastSeq cached!
           pauseOtherSessions(tab);
 
+          var infoRefSec = (info && (info.ref || info.t)) ? Number(info.ref || info.t) : 0;
+          var mismaPorTiempo = !!(sess && sess.vueloRefSec > 0 && infoRefSec > 0 && Math.abs(infoRefSec - sess.vueloRefSec) <= 25);
           var mismaVuelo = !!(sess && (
             !vid || !sess.vueloId || sess.vueloId === vid ||
-            sess.vueloId.indexOf("env:") === 0 || vid.indexOf("env:") === 0
+            sess.vueloId.indexOf("env:") === 0 || vid.indexOf("env:") === 0 ||
+            mismaPorTiempo
           ));
 
           if (sess && !mismaVuelo) {
@@ -1244,8 +1339,11 @@
           }
 
           if (sess) {
-            if (vid && sess.vueloId && sess.vueloId.indexOf("env:") === 0 && vid.indexOf("env:") !== 0) {
+            if (vid && vid !== sess.vueloId && (sess.vueloId.indexOf("env:") === 0 || mismaPorTiempo)) {
               sess.vueloId = vid;
+            }
+            if (infoRefSec > 0 && (!sess.vueloRefSec || infoRefSec < sess.vueloRefSec)) {
+              sess.vueloRefSec = infoRefSec;
             }
             sess.lastSeen = Date.now();
             currentSessionTab = tab;
@@ -1373,12 +1471,14 @@
       }
 
       window.FlosStreamV2.integracion = {
+        version: 10,
         usaSuscripcion: usaSuscripcion,
         usaObserver: false,
         debounceMs: SYNC_DEBOUNCE_MS,
         syncCalls: function () { return syncCalls; },
         forzarSync: runBoardSync,
         esActivoPara: function (tab) { return canUseLiveV2(tab); },
+        tieneSesion: function (tab) { return !!sessionsByTab[normTab(tab || activeTab())]; },
         sesionesActivas: function () { return Object.keys(sessionsByTab); },
         estadoTab: function (tab) {
           var s = sessionsByTab[normTab(tab || activeTab())];
@@ -1417,6 +1517,9 @@
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", initBoardIntegration);
   } else {
-    setTimeout(initBoardIntegration, 150);
+    initBoardIntegration();
+    if (!window.FlosStreamV2.integracion) {
+      setTimeout(initBoardIntegration, 50);
+    }
   }
 })();
