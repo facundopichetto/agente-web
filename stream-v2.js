@@ -191,10 +191,12 @@
     this.container = container;
     this.opts = opts || {};
     this.inline = !!this.opts.inline;
+    this.tab = this.opts.tab ? normTab(this.opts.tab) : "";
     this.onScrollNeeded = typeof this.opts.onScrollNeeded === "function" ? this.opts.onScrollNeeded : null;
     this.turns = {};
     this.currentTurnKey = null;
     this.turnOrder = [];
+    this.proseBlocks = [];
     this.hasVisibleContent = false;
     this._timer = setInterval(this._tick.bind(this), 250);
   }
@@ -210,8 +212,28 @@
     this.turns = {};
     this.currentTurnKey = null;
     this.turnOrder = [];
+    this.proseBlocks = [];
     this.hasVisibleContent = false;
     if (this.container) this.container.innerHTML = "";
+  };
+
+  StreamRenderer.prototype.getVisibleText = function () {
+    var parts = [];
+    var seen = {};
+    function add(s) {
+      var t = String(s || "").trim();
+      if (!t || seen[t]) return;
+      seen[t] = true;
+      parts.push(t);
+    }
+    for (var i = 0; i < this.proseBlocks.length; i++) add(this.proseBlocks[i]);
+    for (var j = 0; j < this.turnOrder.length; j++) {
+      var tr = this.turns[this.turnOrder[j]];
+      if (tr && tr.activeText && tr.activeText.raw) {
+        add(this.inline ? cleanInlineProse(tr.activeText.raw) : tr.activeText.raw);
+      }
+    }
+    return parts.join("\n\n").trim();
   };
 
   StreamRenderer.prototype._tick = function () {
@@ -396,6 +418,9 @@
       var txt = this.inline ? cleanInlineProse(t.activeText.raw) : t.activeText.raw;
       if (txt) {
         t.activeText.el.innerHTML = renderMd(txt, false);
+        if (!this.proseBlocks.length || this.proseBlocks[this.proseBlocks.length - 1] !== txt) {
+          this.proseBlocks.push(txt);
+        }
       } else {
         t.activeText.el.remove();
       }
@@ -469,6 +494,7 @@
     if (!ev || typeof ev !== "object") return false;
     var type = ev.type;
     if (!type || type === "hello") return false;
+    if (this.tab && ev.pestana && normTab(ev.pestana) !== this.tab) return this.hasVisibleContent;
 
     if ((type === "tool_start" || type === "tool_done") && isInternalTool(ev)) {
       return false;
@@ -1010,6 +1036,7 @@
         var hist = document.getElementById("hist");
         inlineRenderer = new StreamRenderer(mount, {
           inline: true,
+          tab: tab,
           onScrollNeeded: function () {
             if (!hist) return;
             var nearBottom = (hist.scrollHeight - hist.scrollTop - hist.clientHeight) < 120;
@@ -1019,6 +1046,7 @@
 
         var minSeq = null;
         var minServerTs = null;
+        var excludedTurns = {};
         var vueloRefSec = 0;
         try {
           var agRef = window.__agente;
@@ -1042,6 +1070,11 @@
           onEvent: function (ev) {
             if (!ev) return;
             if (ev.type === "hello") {
+              if (ev.meta && Array.isArray(ev.meta.turnos_excluidos)) {
+                for (var ei = 0; ei < ev.meta.turnos_excluidos.length; ei++) {
+                  if (ev.meta.turnos_excluidos[ei] != null) excludedTurns[String(ev.meta.turnos_excluidos[ei])] = true;
+                }
+              }
               if (minSeq === null && ev.meta) {
                 if (ev.meta.activo && ev.meta.t_inicio_turno) {
                   var refFloor = vueloRefSec > 0 ? Math.max(Number(ev.meta.t_inicio_turno) - 2, vueloRefSec - 10) : (Number(ev.meta.t_inicio_turno) - 2);
@@ -1054,13 +1087,15 @@
               return;
             }
             if (ev.pestana && normTab(ev.pestana) !== tab) return;
+            if (ev.turno_id != null && excludedTurns[String(ev.turno_id)]) return;
             if (minSeq !== null && minSeq > 0 && ev.seq != null && Number(ev.seq) <= minSeq) return;
             if (minServerTs !== null && ev.ts != null && Number(ev.ts) < minServerTs) return;
 
+            var conProsa = ev.type === "text_delta" && !!cleanInlineProse(ev.text || "");
             try {
               var agAct = window.__agente;
               if (agAct && typeof agAct.vueloActividad === "function") {
-                agAct.vueloActividad(tab);
+                agAct.vueloActividad(tab, conProsa);
               }
             } catch (e) {}
 
@@ -1119,6 +1154,16 @@
         debounceMs: SYNC_DEBOUNCE_MS,
         syncCalls: function () { return syncCalls; },
         forzarSync: scheduleBoardSync,
+        textoVisible: function (tab, vueloId) {
+          if (!inlineRenderer) return "";
+          var nt = normTab(tab || "");
+          if (nt && inlineTab && nt !== inlineTab) return "";
+          var vid = String(vueloId || "");
+          if (vid && inlineVueloId && vid !== inlineVueloId && inlineVueloId.indexOf("env:") !== 0 && vid.indexOf("env:") !== 0) {
+            return "";
+          }
+          try { return inlineRenderer.getVisibleText(); } catch (e) { return ""; }
+        },
         destruir: function () {
           if (syncTimer) { clearTimeout(syncTimer); syncTimer = null; }
           if (fallbackTimer) { clearInterval(fallbackTimer); fallbackTimer = null; }
