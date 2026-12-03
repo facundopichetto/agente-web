@@ -13,8 +13,8 @@
 <meta http-equiv="expires" content="0">
 <meta name="referrer" content="no-referrer">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="agente-web-version" content="4.678">
-<link rel="manifest" href="manifest.json?v=4.678">
+<meta name="agente-web-version" content="4.679">
+<link rel="manifest" href="manifest.json?v=4.679">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -27,9 +27,9 @@
      el texto del chat va en la paleta fluo (resaltar()): **negrita** amarilla, `code` cian, ## magenta,
      tablas con cabecera y filas alternadas, --- verde tenue, [tag] verde, ORDEN:/PROPUESTA: amarillo.
      lo chequea `python3 -m recetas.prueba_web_color` (va adentro de prueba_web). -->
-<link id="cssppal" rel="stylesheet" href="estilos.css?v=4.678">
+<link id="cssppal" rel="stylesheet" href="estilos.css?v=4.679">
 <link id="csstema" rel="stylesheet" href="tema-facu.css?v=4.676">
-<link id="cssstreamv2" rel="stylesheet" href="stream-v2.css?v=4">
+<link id="cssstreamv2" rel="stylesheet" href="stream-v2.css?v=5">
 <style id="css-dock-mac">
 /* {board-dock-fullscreen} (facundo, 2026-11-16): en la mac a pantalla completa el dock asoma al empujar el puntero
    contra el borde de abajo; el pie del board llegaba hasta el ultimo pixel y el gesto se perdia. con puntero fino
@@ -164,8 +164,8 @@ body.arrastrando-liscaja #sellistas {
     <textarea id="txt" rows="1" placeholder="" enterkeyhint="enter" inputmode="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
     <span id="grabinfo" aria-live="polite"></span>
     <button id="grabar" class="ico" type="button" title="mantené apretado para grabar un audio" aria-label="grabar audio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg></button>
-    <button id="camara" class="ico" type="button" title="foto (camara o galeria)" aria-label="foto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
-    <input id="foto" type="file" accept="image/*" multiple>
+    <button id="camara" class="ico" type="button" title="foto o video (cámara o galería)" aria-label="foto o video"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+    <input id="foto" type="file" accept="image/*,video/*,.mov,.mp4,.m4v,.webm" multiple>
     <button id="mandar" class="ico" type="button" title="mandar" aria-label="mandar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 3 10 14"/><path d="M21 3 14 21l-4-7-7-4z"/></svg></button>
   </div>
   <!-- 1970 {grabar}: tres botones grandes en lugar de la barra, SOLO en la pestaña `audio` -->
@@ -1043,10 +1043,10 @@ function asegurarPestanasEnCurso(sinPublicar){
   return true;
 }
 var streamListeners = [];
-function notificarStream(evento){
+function notificarStream(evento, detalle){
   if(!streamListeners.length) return;
   for(var i = 0; i < streamListeners.length; i++){
-    try{ streamListeners[i](evento); }catch(x){}
+    try{ streamListeners[i](evento, detalle); }catch(x){}
   }
 }
 function suscribirStream(fn){
@@ -2437,7 +2437,7 @@ function abrirTab(tema){
     var t2 = ahoraMs(); irDonde(true); perf.tabIr = Math.round((ahoraMs() - t2) * 100) / 100;
   });
   scrollTabActiva(true);
-  notificarStream("tab");
+  notificarStream("tab", tema);
   fueraDelGesto(function(){ chatDeTab(tema); });   // si nunca se bajo su charla, llega sola
 }
 // ---------- clones y gestion de pestanas (extraido a web/modulos/clones.js, orden 6875) ----------
@@ -3159,6 +3159,103 @@ function verImagen(url, alt){
   im.addEventListener("load", reacomodar);
   document.body.appendChild(v);
 }
+// 6949 {tablero-stream-cronologia-y-videos}: videos inline (.mov/.mp4/.webm) en el chat con reproductor y visor
+var RE_VID = /!?\[([^\]\n]*)\]\(\s*(video\/[\w][\w.@%+-]*)\s*\)/g;
+var videoUrls = {};
+function conVideos(l){
+  RE_VID.lastIndex = 0;
+  if(l.indexOf("](video/") < 0 || !RE_VID.test(l)) return null;
+  RE_VID.lastIndex = 0;
+  return l.replace(RE_VID, function(m0, alt, src){
+    return '<span class="vid" data-src="' + att(src) + '" data-alt="' + att(alt) + '">' +
+           '<span class="cargando">bajando video...</span></span>';
+  });
+}
+function normalizarBlobVideo(blob, src){
+  if(!blob) return blob;
+  try{
+    var t = String(blob.type || "").toLowerCase();
+    var esMov = /\.mov(?:\?|$)/i.test(String(src || "")) || t === "video/quicktime";
+    if(esMov){
+      var vProbe = document.createElement("video");
+      var sopMov = vProbe && typeof vProbe.canPlayType === "function" ? vProbe.canPlayType("video/quicktime") : "";
+      var sopMp4 = vProbe && typeof vProbe.canPlayType === "function" ? vProbe.canPlayType("video/mp4") : "";
+      if(!sopMov && sopMp4) return new Blob([blob], {type: "video/mp4"});
+    }
+    if(!t || t === "application/octet-stream"){
+      var extM = /\.(mp4|m4v|webm|ogv|mov)(?:\?|$)/i.exec(String(src || ""));
+      var mimeM = extM ? ({mp4: "video/mp4", m4v: "video/mp4", webm: "video/webm", ogv: "video/ogg", mov: "video/mp4"}[extM[1].toLowerCase()] || "video/mp4") : "video/mp4";
+      return new Blob([blob], {type: mimeM});
+    }
+  }catch(x){}
+  return blob;
+}
+function bajarVideo(src){
+  if(/^(https?:|blob:|data:)/i.test(src)) return Promise.resolve(src);
+  var repo = String(src || "").split("?")[0];
+  if(videoUrls[src]) return Promise.resolve(videoUrls[src]);
+  if(videoUrls[repo]) return Promise.resolve(videoUrls[src] = videoUrls[repo]);
+  return bajarBlob(src).then(function(b){
+    var bn = normalizarBlobVideo(b, src);
+    var u = URL.createObjectURL(bn);
+    videoUrls[repo] = videoUrls[src] = u;
+    return u;
+  });
+}
+function verVideo(url, alt){
+  var v = document.createElement("div");
+  v.id = "visor";
+  var vid = document.createElement("video");
+  vid.src = url; vid.controls = true; vid.autoplay = true; vid.playsInline = true;
+  if(alt) vid.title = alt;
+  var x = document.createElement("span");
+  x.className = "cerrar"; x.textContent = "✕";
+  x.setAttribute("role", "button"); x.setAttribute("aria-label", "cerrar");
+  v.appendChild(vid); v.appendChild(x);
+  function cerrar(){
+    try{ vid.pause(); }catch(e){}
+    if(v.parentNode) v.parentNode.removeChild(v);
+  }
+  v.__cerrar = cerrar;
+  x.addEventListener("click", function(e){ e.stopPropagation(); cerrar(); });
+  v.addEventListener("click", function(e){ if(e.target === v) cerrar(); });
+  document.body.appendChild(v);
+}
+function cargarVideos(nodo){
+  var spans = nodo && nodo.querySelectorAll ? nodo.querySelectorAll(".vid[data-src]") : [];
+  Array.prototype.forEach.call(spans, function(sp){
+    if(sp.dataset.cargando || sp.querySelector("video")) return;
+    sp.dataset.cargando = "1";
+    var src = sp.dataset.src, alt = sp.dataset.alt || src.split("/").pop() || "video";
+    bajarVideo(src).then(function(url){
+      var pego = pegadoAbajo(), ancla = pego ? null : anclaMedir();
+      sp.innerHTML = "";
+      delete sp.dataset.cargando;
+      var vid = document.createElement("video");
+      vid.src = url; vid.controls = true; vid.playsInline = true; vid.preload = "metadata";
+      vid.title = alt;
+      vid.addEventListener("loadedmetadata", function(){
+        if(pego) alFinal(); else if(ancla) anclaPoner(ancla);
+      });
+      var pie = document.createElement("span");
+      pie.className = "pie";
+      var nom = document.createElement("span");
+      nom.textContent = alt;
+      var btnAmp = document.createElement("button");
+      btnAmp.type = "button"; btnAmp.className = "vid-btn"; btnAmp.textContent = "ampliar";
+      btnAmp.addEventListener("click", function(){ verVideo(url, alt); });
+      var linkBaj = document.createElement("a");
+      linkBaj.className = "vid-btn"; linkBaj.href = url; linkBaj.download = alt; linkBaj.textContent = "bajar";
+      pie.appendChild(nom); pie.appendChild(btnAmp); pie.appendChild(linkBaj);
+      sp.appendChild(vid); sp.appendChild(pie);
+    }).catch(function(e){
+      delete sp.dataset.cargando;
+      if(sp.querySelector("video")) return;
+      sp.innerHTML = '<span class="rota"></span>';
+      sp.firstChild.textContent = "no pude bajar el video (" + (e && e.message) + "): " + alt;
+    });
+  });
+}
 // 1400 (facundo, 2026-09-15: "las tablas mejor con css normal y no barritas de texto"): un bloque de filas
 // `| a | b |` sale como <table>; sirve con la primera fila vacia (sin encabezado), sin separador, sin el pipe
 // del cierre y con separadores de cuadro (`├──┼──┤`). el `---` es una linea css sutil, sin guiones.
@@ -3196,6 +3293,8 @@ function tablaHtml(ls){
 function lineaHtml(l, i){
   var aud = conAudios(l);
   if(aud !== null) return aud;
+  var vid = conVideos(l);
+  if(vid !== null) return vid;
   var img = conImagenes(l);
   if(img !== null) return img;
   var tarea = /^(\s*[-*]\s*)\[( |x|X|!|&gt;)\]/.exec(l);
@@ -3562,6 +3661,17 @@ function mezclarOrdenadas(listas){
     out.push(listas[mejor][i[mejor]++]);
   }
 }
+// 6949 {tablero-stream-cronologia-y-videos}: orden estable estrictamente cronológico por `fecha(m.iso)`.
+// Garantiza que ningún mensaje ni caja verde reciente (ej. 9:58) quede arriba de mensajes anteriores (ej. 6:58 / 8:55).
+function ordenarCronologico(l){
+  if(!Array.isArray(l) || l.length < 2) return Array.isArray(l) ? l.slice() : [];
+  var ix = l.map(function(m, i){ return [fecha(m && m.iso), i, m]; });
+  ix.sort(function(a, b){
+    if(a[0] && b[0] && a[0] !== b[0]) return a[0] - b[0];
+    return a[1] - b[1];
+  });
+  return ix.map(function(x){ return x[2]; });
+}
 // 1553: cada respuesta toma su hora de llegada (una respuesta nunca antes de su pregunta) y la lista se reordena
 // por esas horas, estable: el orden del chat sigue lo que se ve en las cabeceras
 // los comentarios del buzon (`ordenar` false) solo toman la hora: siguen en el orden en que llegaron, que es del
@@ -3569,14 +3679,19 @@ function mezclarOrdenadas(listas){
 function conLlegadas(l, ordenar){
   var nuevo = false, ultQ = 0;
   l.forEach(function(m){
+    if(!m) return;
     if(m.clase === "yo"){ ultQ = fecha(m.iso); return; }
     if(horaLlegada(m)) nuevo = true;
-    if(ordenar && m.srv && ultQ && fecha(m.iso) < ultQ) m.iso = new Date(ultQ).toISOString();
+    // 6949: solo acotar una respuesta contra SU propia pregunta (`m.ts_envio` si existe; nunca contra un `yo` posterior
+    // ajeno ni sobre cierres de tareas sin pregunta).
+    if(ordenar && m.srv && !(m.tarea || esCierreTarea(m.texto))){
+      var refQ = m.ts_envio ? fecha(m.ts_envio) : ultQ;
+      if(refQ && fecha(m.iso) < refQ) m.iso = new Date(refQ).toISOString();
+    }
   });
   if(!ordenar) return nuevo;
-  var ix = l.map(function(m, i){ return [fecha(m.iso), i, m]; });
-  ix.sort(function(a, b){ return a[0] - b[0] || a[1] - b[1]; });
-  ix.forEach(function(x, i){ l[i] = x[2]; });
+  var ord = ordenarCronologico(l);
+  ord.forEach(function(m, i){ l[i] = m; });
   return nuevo;
 }
 // 1658 (facundo, 2026-09-15): un estado transitorio ("subiendo la foto...", "grabando...") no es un mensaje del
@@ -3668,11 +3783,11 @@ function mezclar(){
     if(kc && consumirDup(porClave[kc], ts, m, true)) return false;
     return true;
   });
-  if(sueltos.length) listas.push(sueltos);
+  if(sueltos.length) listas.push(ordenarCronologico(sueltos));
   // 6945: respuestas intermedias preservadas en vivo (`msgsVivos`) siguen visibles hasta que llega su fila real
   var vivosActivos = typeof reconciliarVivos === "function" ? reconciliarVivos(histReales.concat(sueltos)) : [];
-  if(vivosActivos.length) listas.push(vivosActivos);
-  msgs = sinDobles(mezclarOrdenadas(listas)).filter(function(m){ return !esEstadoTransitorio(m); });
+  if(vivosActivos.length) listas.push(ordenarCronologico(vivosActivos));
+  msgs = ordenarCronologico(sinDobles(mezclarOrdenadas(listas)).filter(function(m){ return !esEstadoTransitorio(m); }));
   recalcularTemas();
   chatMezclado = chatSello;        // 1997 {pestana}: hasta aca esta mezclado
   return msgs.length;
@@ -3984,6 +4099,7 @@ function nodoMsg(m){
   div.__msg = m;          // el menu contextual (delegado) lee el mensaje del nodo
   if(m.clase === "agente") ponerCopiar(b);   // 1214: `copiar` de un toque en links, claves y code
   cargarImagenes(b);
+  cargarVideos(b);
   cargarAudios(b);
   return div;
 }
@@ -5192,16 +5308,30 @@ function hhmmBA(ms){
     return hora12(fmtBA.format(d).replace(/\D+/, ":").replace(/^(\d):/, "0$1:"));
   }catch(x){ return hora12(d.getHours(), d.getMinutes()); }
 }
-// las horas de un estado `{l, h}`: `{A: "21:44", C: "21:51"}`, solo de las letras marcadas
+// las horas de un estado `{l, h}`: `{A: "9:58 am"}`, solo de las letras marcadas (1203).
 function horasDe(e){
   var h = e && e.h || {}, out = {};
   String(e && e.l || "").split("").forEach(function(l){ var t = hhmmBA(h[l]); if(t) out[l] = t; });
   return out;
 }
-// lo que se ve de un estado (letras + hora de cada una): sirve para no repintar si no cambio nada
-function firmaEstado(e){
-  var h = horasDe(e);
-  return String(e && e.l || "").split("").sort().map(function(l){ return l + "@" + (h[l] || ""); }).join("|");
+// 6949: si una caja de un día anterior (ej. 02/12) se acepta en otro día (ej. hoy 9:58 am),
+// devuelve la etiqueta del día (`enviada hoy` / `enviada 03/12`) para pintarla aparte de `.hh`
+// sin romper el formato exacto `hh:mm am/pm` de `.hh` (1203).
+function diasAccionDe(e, diaMsg){
+  var h = e && e.h || {}, out = {};
+  if(!diaMsg) return out;
+  String(e && e.l || "").split("").forEach(function(l){
+    var ms = +h[l] || 0;
+    if(!ms) return;
+    var dH = diaBA(ms);
+    if(dH && dH !== diaMsg) out[l] = "enviada " + etiquetaDia(dH);
+  });
+  return out;
+}
+// lo que se ve de un estado (letras + hora + día si cruza de fecha): sirve para no repintar si no cambio nada
+function firmaEstado(e, diaMsg){
+  var h = horasDe(e), d = diasAccionDe(e, diaMsg);
+  return String(e && e.l || "").split("").sort().map(function(l){ return l + "@" + (d[l] ? d[l] + " " : "") + (h[l] || ""); }).join("|");
 }
 function normCita(t){ return String(t || "").replace(/\*\*|`/g, "").replace(/\s+/g, " ").trim().toLowerCase(); }
 function lineasCita(m){
@@ -5422,7 +5552,7 @@ function estadoDeducido(m){
             if(!f || f.estado === "borrada" || f.estado === "frenada" || f.estado === "cancelada") continue;
             var nomF = String(f.nombre || f.slug || "").trim().toLowerCase();
             var compF = String(f.completo || f.texto || "");
-            var coincide = (nomF && nomF === sl) || (compF && compF.toLowerCase().indexOf("{" + sl + "}") >= 0);
+            var coincide = nomF ? (nomF === sl) : (compF && compF.toLowerCase().indexOf("{" + sl + "}") >= 0);
             if(!coincide) continue;
             if(!mismaPestana(pestanaDeFilaCola(f), tema)) continue;   // 6256: la fila de la cola es de otra pestaña
             var mLet = /facundo toc[oó] la caja ([A-P])\b/i.exec(compF);
@@ -5487,18 +5617,23 @@ function guardarOpc(k, letras, horas){
   try{ localStorage.setItem("agente_opciones", JSON.stringify(opcHecho)); }catch(x){}
   registrarOpcRemota(k, reg);
 }
-function marcarHecho(caja, letras, horas){
+function marcarHecho(caja, letras, horas, diaMsg){
   letras = letras || "";
-  var hh = horasDe({l: letras, h: horas || {}});              // 1203: `{A: "21:44"}`
+  var dMsg = diaMsg || (caja && caja.dataset && caja.dataset.diaMsg) || "";
+  var hh = horasDe({l: letras, h: horas || {}});              // 1203: `{A: "9:58 am"}`
+  var dd = diasAccionDe({l: letras, h: horas || {}}, dMsg);   // 6949: `{A: "enviada hoy"}` solo si cruza de día
   caja.classList.toggle("hecho", !!letras);
   [].forEach.call(caja.querySelectorAll(".opc"), function(b){
     var sel = letras.indexOf(b.dataset.letra) >= 0;
     b.classList.toggle("sel", sel);
     b.setAttribute("aria-pressed", sel ? "true" : "false");   // 1202: nunca `disabled`, siempre se puede tocar
+    var td = b.querySelector(".hh-dia");
+    var dTxt = sel && dd[b.dataset.letra] ? dd[b.dataset.letra] : "";
+    if(td) td.textContent = dTxt;
     var t = b.querySelector(".hh");                           // 1203: la hora vive con la marca, se va con ella
     if(t){
       t.textContent = sel && hh[b.dataset.letra] ? hh[b.dataset.letra] : "";
-      t.title = t.textContent ? "mandado " + t.textContent : "";
+      t.title = t.textContent ? ("mandado " + (dTxt ? dTxt.replace(/^enviada\s+/, "") + " " : "") + t.textContent + (dTxt && dMsg ? " (caja del " + ddmm(dMsg) + ")" : "")) : "";
     }
   });
 }
@@ -5510,7 +5645,8 @@ function letrasPintadas(caja){
 // 1203: lo que se ve hoy en la caja (letras + hora), para compararlo con el estado nuevo
 function firmaPintada(caja){
   return [].map.call(caja.querySelectorAll(".opc.sel"), function(b){
-    return b.dataset.letra + "@" + ((b.querySelector(".hh") || {}).textContent || "");
+    var dTxt = ((b.querySelector(".hh-dia") || {}).textContent || "");
+    return b.dataset.letra + "@" + (dTxt ? dTxt + " " : "") + ((b.querySelector(".hh") || {}).textContent || "");
   }).sort().join("|");
 }
 function opcBoton(caja, letra){ return caja.querySelector('.opc[data-letra="' + letra + '"]'); }
@@ -5551,11 +5687,13 @@ function refrescarCajas(){
   [].forEach.call(lista.querySelectorAll(".opciones"), function(c){
     var m = cajaMsg[c.dataset.clave];
     if(!m) return;
+    var dMsg = diaBA(fecha(m.iso));
+    if(dMsg) c.dataset.diaMsg = dMsg;
     var e = estadoCaja(m);
-    if(firmaEstado(e) === firmaPintada(c) && !!e.l === c.classList.contains("hecho")) return;
+    if(firmaEstado(e, dMsg) === firmaPintada(c) && !!e.l === c.classList.contains("hecho")) return;
     limpiarConfirm(c);            // cambio desde otro dispositivo: la confirmacion pendiente ya no vale
     limpiarSelec(c);              // 2080: y la seleccion sin mandar tampoco
-    marcarHecho(c, e.l, e.h);
+    marcarHecho(c, e.l, e.h, dMsg);
   });
 }
 // ---------- 2565 {bajar}: el puntaje 0 a 5 de cada caja `entendí` (facundo, 2026-09-30) ----------
@@ -5727,11 +5865,13 @@ function nodoCajas(m, lista_){
   // 2557: con la votacion multi-modelo el menu puede traer de la A a la P: de 4 en adelante van en dos columnas
   caja.className = "opciones" + (lista_.length > 3 ? " muchas" : "");
   caja.dataset.clave = k;
+  var diaCajaMsg = diaBA(fecha(m && m.iso));
+  if(diaCajaMsg) caja.dataset.diaMsg = diaCajaMsg;
   cajaMsg[k] = m;
   lista_.forEach(function(o){
     var b = document.createElement("button");
     b.type = "button"; b.className = "opc " + o.letra; b.dataset.letra = o.letra;
-    b.innerHTML = '<span class="l"></span><span class="t"></span><span class="mod"></span><span class="hh"></span>' +
+    b.innerHTML = '<span class="l"></span><span class="t"></span><span class="mod"></span><span class="hh-dia"></span><span class="hh"></span>' +
                   '<span class="cf"><span class="q"></span><span class="si">sí</span><span class="no">no</span></span>' +
                   '<span class="chkenv" aria-hidden="true">\u2713</span>';   // 2080: `enviada`, lo pinta `.sel`
     b.querySelector(".l").textContent = lista_.length > 1 ? o.letra : "";
@@ -5761,7 +5901,7 @@ function nodoCajas(m, lista_){
     caja.appendChild(b);
   });
   var e0 = estadoCaja(m);
-  marcarHecho(caja, e0.l || "", e0.h);
+  marcarHecho(caja, e0.l || "", e0.h, diaCajaMsg);
   if(e0.optimista) cajaPonerConfirmando(caja, e0.confirmando || e0.l || "", true);
   return caja;
 }
@@ -5905,7 +6045,7 @@ function arrepentirse(m, caja, lista_, letra){
   cajaPonerConfirmando(caja, letra, true);
   caja.dataset.vuelo = "1";
   var finalizar = function(ok, r){
-    var cViva = (caja && caja.isConnected) ? caja : (lista && [].filter.call(lista.querySelectorAll(".cajas"), function(el){ return el.dataset.clave === k; })[0]) || caja;
+    var cViva = (caja && caja.isConnected) ? caja : (lista && [].filter.call(lista.querySelectorAll(".opciones"), function(el){ return el.dataset.clave === k; })[0]) || caja;
     delete caja.dataset.vuelo;
     if(cViva && cViva !== caja) delete cViva.dataset.vuelo;
     delete opcOptimista[k];
@@ -5937,7 +6077,20 @@ function pintarMsg(m, arriba){
   if(deEstaTab(m.tema, temaActivo()) && lista && !oculto){
     var n = nodoMsg(m);
     n.dataset.clave = claveNodo(m); n.dataset.firma = firmaMsg(m);
-    if(arriba) lista.insertBefore(n, lista.firstChild); else lista.appendChild(n);
+    if(arriba){
+      lista.insertBefore(n, lista.firstChild);
+    } else {
+      // 6949: mantener secuencia cronológica incluso en inserciones optimistas sin `mezclar()`
+      var tNuevo = fecha(m.iso), refSig = null;
+      if(tNuevo){
+        var existentes = lista.querySelectorAll(".msg[data-clave]");
+        for(var ei = 0; ei < existentes.length; ei++){
+          var tEx = fecha(existentes[ei].__msg && existentes[ei].__msg.iso);
+          if(tEx && tEx > tNuevo){ refSig = existentes[ei]; break; }
+        }
+      }
+      if(refSig) lista.insertBefore(n, refSig); else lista.appendChild(n);
+    }
   }
   // f contesto (1168): ya no se cierran todas las cajas; cada una se deduce de lo que dijo (letra sola = la mas
   // reciente, con cita = la de esa respuesta, `me arrepentí` = la reabre)
@@ -6226,7 +6379,11 @@ function adoptarVuelo(m, v){
 // un nodo reusado sigue apuntando al objeto viejo: las cajas leen el mensaje por `cajaMsg`, se reapunta
 function adoptarCajas(n, m){
   var c = n.querySelector(".opciones");
-  if(c && c.dataset.clave) cajaMsg[c.dataset.clave] = m;
+  if(c && c.dataset.clave){
+    cajaMsg[c.dataset.clave] = m;
+    var dMsg = diaBA(fecha(m && m.iso));
+    if(dMsg) c.dataset.diaMsg = dMsg;
+  }
 }
 function alFinal(){ abajo(); }
 // abrir la web, volver al foco o cambiar de pestaña te deja **donde estabas**, no al final (facundo,
@@ -6627,11 +6784,11 @@ function bajarBlob(repo){
     return fetch(ruta, {headers: {"authorization": "Bearer " + token, "accept": "application/vnd.github.raw"}})
       .then(function(r){ if(!r.ok) throw new Error("http " + r.status); return r.blob(); });
   }
-  if(!lan.base || !/^(img|audio)\//.test(rutaRepo)) return github();
+  if(!lan.base || !/^(img|audio|video)\//.test(rutaRepo)) return github();
   return lanFetch(lan.base + "/" + rutaRepo.split("/").map(encodeURIComponent).join("/") + qs,
                   {headers: {"authorization": "Bearer " + token}, cache: "no-store"})
     .then(function(r){ if(!r.ok) throw new Error("http " + r.status); return r.blob(); })
-    .catch(function(){ return github(); });
+    .catch(function(e){ if(/^video\//.test(rutaRepo)) throw e; return github(); });
 }
 
 // `recetas/prueba_web_tabs` enchufa aca un POST falso para probar el envio sin tocar github.
@@ -12673,6 +12830,30 @@ function vueloRef(tema){
   if(!v) return 0;
   return Math.floor((v.ref || v.t || Date.now()) / 1000);
 }
+function vueloInfo(tema){
+  var v = vueloDe(tema || temaActivo());
+  if(!v) return null;
+  var trs = Array.isArray(v.tramos) ? v.tramos : [];
+  var tieneCajas = false;
+  for(var i = 0; i < trs.length; i++){
+    if(trs[i] && trs[i].tipo === "caja"){ tieneCajas = true; break; }
+  }
+  return {
+    id: v.id !== undefined ? String(v.id) : "",
+    tema: claveVueloTab(v.tema),
+    t: Math.floor((v.t || Date.now()) / 1000),
+    ref: Math.floor((v.ref || v.t || Date.now()) / 1000),
+    fase: faseTexto(undefined, v),
+    palabra: v.palabra || "",
+    paso: v.paso || "",
+    modelo: v.modelo || "",
+    tramosCount: trs.length,
+    tieneCajas: tieneCajas
+  };
+}
+function vuelosActivos(){
+  return Object.keys(vuelos).filter(function(k){ return !!vuelos[k]; });
+}
 function claveEstado(cuerpo){
   var m = /^\s*tema\s+([\w\/#-]+)\s*:/i.exec(cuerpo || "");
   return m ? m[1].toLowerCase().replace(/\//g, "-").replace(/#/g, "~") : "auto";
@@ -12745,6 +12926,7 @@ function vueloIniciar(m, cuerpo){
 }
 function vueloTerminar(tema){
   if(tema && typeof tema === "object" && tema.tema) tema = tema.tema;
+  var temaFin = (tema === undefined || tema === null) ? claveVueloTab(temaActivo()) : claveVueloTab(tema);
   if(tema === undefined || tema === null){
     var act = claveVueloTab(temaActivo());
     if(vuelos[act]) delete vuelos[act];
@@ -12763,7 +12945,7 @@ function vueloTerminar(tema){
   var n = document.getElementById("vuelo");
   if(!vuelo && n) n.remove();
   else if(vuelo) pintarVuelo();
-  notificarStream("vuelo");
+  notificarStream("vuelo-fin", temaFin);
   reprogramar();
 }
 function pintarVuelo(){
@@ -12772,6 +12954,8 @@ function pintarVuelo(){
   var n = document.getElementById("vuelo");
   if(!v || !lista || !deEstaTab(v.tema, temaActivo())){ if(n) n.remove(); notificarStream("vuelo"); return; }
   var kTab = claveVueloTab(v.tema), idV = String(v.id !== undefined ? v.id : "");
+  var sv2Int = window.FlosStreamV2 && window.FlosStreamV2.integracion;
+  var usaSv2 = !!(sv2Int && typeof sv2Int.esActivoPara === "function" && sv2Int.esActivoPara(kTab));
   if(n && n.dataset.tema === kTab && n.dataset.vueloId && n.dataset.vueloId.indexOf("env:") === 0 && idV && idV.indexOf("env:") !== 0){
     n.dataset.vueloId = idV;   // 6928: el vuelo provisional se confirmó con su id real sin parpadear ni cortar SSE
   } else if(n && (n.dataset.tema !== kTab || n.dataset.vueloId !== idV)){
@@ -12780,13 +12964,15 @@ function pintarVuelo(){
   }
   if(!n){
     n = document.createElement("div");
-    n.id = "vuelo"; n.className = "msg agente vuelo";
+    n.id = "vuelo"; n.className = "msg agente vuelo" + (usaSv2 ? " sv2-active" : "");
     n.dataset.tema = kTab; n.dataset.vueloId = idV;
     n.innerHTML = '<div><span class="quien">flaudio</span><span class="ts"></span></div><div class="hilo"></div>' +
                   '<div class="cuerpo"><span class="giro"></span> <span class="fase"></span><span class="eta"></span></div>';
     v.tramos.forEach(function(t){
       if(t && t.tipo && t.tipo !== "vacio" && String(t.texto || "").trim()) n.querySelector(".hilo").appendChild(nodoTramo(t));
     });   // el nodo se rehizo (cambio de pestaña): solo el hilo de ESTA pestaña
+  } else if(usaSv2 && !n.classList.contains("sv2-active")){
+    n.classList.add("sv2-active");
   }
   if(n.parentNode !== lista || lista.lastChild !== n) lista.appendChild(n);
   n.querySelector(".ts").textContent = " · " + desde(v.iso);
@@ -12797,7 +12983,7 @@ function pintarVuelo(){
   if(fs.textContent !== ft) faseCambiar(fs, ft);
   n.querySelector(".eta").textContent = etaTexto(undefined, v);
   vueloOcultarActivo();
-  notificarStream("vuelo");
+  notificarStream("vuelo", kTab);
 }
 // 1776 (facundo, 2026-09-16: "comunicacion mas progresiva, que no se borren cosas y de repente aparezca un choclo"):
 // el estado trae `tramos` = lo que el modelo ya termino (`recetas/chat_stream.py` -> `chat_estado.Intercambio.tramo`):
@@ -13836,6 +14022,8 @@ function oportunidadesDe(texto){
 // mismo camino que las imagenes del daemon (`bajarImagen`), y el daemon la baja a tmp/ y le pasa la
 // ruta local al modelo (`recetas/mostrar_imagen.recibir_web`).
 var FOTO_TOPE = 2 * 1024 * 1024;    // tope de subida: menos de 2 mb
+var VIDEO_TOPE = 100 * 1024 * 1024; // 6949: grabaciones de pantalla (.mov/.mp4/.webm) hasta 100 mb
+var LAN_VIDEO_MS = 120000;          // 6949: timeout generoso para subida LAN de videos pesados
 var FOTO_LADO = 1600;               // lado mayor; alcanza para leer una captura de celu
 var FOTO_Q = [0.82, 0.7, 0.6, 0.5, 0.4];
 var FOTO_DEC_MS = 15000;            // 6928: tope de decodificación/compresión para nunca trabar `#camara`
@@ -13975,21 +14163,45 @@ function nombreFoto(hash, file){
   if(!/\.(png|jpe?g|gif|webp)$/i.test(base)) base += ".jpg";
   return "img/" + hash + "-" + base.slice(-60);
 }
+function fmtBytes(n){
+  var b = Number(n || 0);
+  if(b >= 1024 * 1024) return (b / (1024 * 1024)).toFixed(1) + " MB";
+  if(b >= 1024) return Math.round(b / 1024) + " KB";
+  return b + " B";
+}
+function nombreVideo(hash, file){
+  var orig = String((file && file.name) || "video.mov");
+  var mExt = /\.(mov|mp4|m4v|webm|ogv|mkv|avi|3gp)$/i.exec(orig);
+  var tipo = String((file && file.type) || "").toLowerCase();
+  var ext = mExt ? mExt[0].toLowerCase() : (tipo === "video/webm" ? ".webm" : tipo === "video/mp4" ? ".mp4" : ".mov");
+  var sinExt = mExt ? orig.slice(0, -mExt[0].length) : orig;
+  var limpio = sinExt.replace(/[^\w.-]+/g, "-").replace(/^-+|-+$/g, "");
+  if(!limpio) limpio = "video";
+  return "video/" + hash + "-" + limpio.slice(-52) + ext;
+}
 // sube al repo del buzon con el mismo token. fetch propio (no `api()`): un 403 de escritura no tiene
 // que desloguear a facundo del chat, igual que en `ponerTabs`.
 var fotoStub = null;     // `prueba_web_tabs` lo enchufa para probar la subida sin tocar github
 function subirBuzon(ruta, b64, mensaje, bytes){
-  if(fotoStub) return Promise.resolve(fotoStub(ruta, b64)).then(function(){ return ruta; });
-  // lan primero: los bytes crudos al endpoint (el daemon la sube al buzon despues, sin que esto espere)
-  if(lan.base && bytes && /^(img|audio)\//.test(ruta)){
+  if(fotoStub) return Promise.resolve(fotoStub(ruta, b64, bytes)).then(function(){ return ruta; });
+  var esVid = /^video\//.test(ruta);
+  // lan primero: los bytes crudos al endpoint (el daemon la sube al buzon despues, sin que esto espere; video queda en LAN)
+  if(lan.base && bytes && /^(img|audio|video)\//.test(ruta)){
     var ctlLan = (!lanStub && typeof AbortController !== "undefined") ? new AbortController() : null;
-    var tmoLan = ctlLan ? setTimeout(function(){ try{ ctlLan.abort(); }catch(x){} }, LAN_FETCH_MS) : null;
+    var tmoMs = esVid ? LAN_VIDEO_MS : LAN_FETCH_MS;
+    var tmoLan = ctlLan ? setTimeout(function(){ try{ ctlLan.abort(); }catch(x){} }, tmoMs) : null;
     return lanFetch(lan.base + "/subir?ruta=" + encodeURIComponent(ruta), {method: "POST", cache: "no-store",
         headers: {"authorization": "Bearer " + token, "content-type": "application/octet-stream"}, body: bytes,
         signal: ctlLan ? ctlLan.signal : undefined})
       .then(function(r){ if(tmoLan) clearTimeout(tmoLan); if(!r.ok) throw new Error("http " + r.status); return ruta; })
-      .catch(function(){ if(tmoLan) clearTimeout(tmoLan); lanPoner(null); return subirBuzon(ruta, b64, mensaje); });
+      .catch(function(err){
+        if(tmoLan) clearTimeout(tmoLan);
+        if(esVid) throw new Error("no pude subir el video al server (" + ((err && err.message) || "sin LAN") + ")");
+        lanPoner(null);
+        return subirBuzon(ruta, b64, mensaje);
+      });
   }
+  if(esVid) return Promise.reject(new Error("hace falta conexión LAN con el server para subir videos"));
   return ghEscribir(function(){ return ghPutArchivo(ruta, b64, mensaje, 0, null); });
 }
 // 3816 {foto-409-sync-cola} (facundo, 2026-10-16: "no pude subir la foto: http 409 is at 8288580... but expected 3c91"):
@@ -14052,6 +14264,7 @@ function ghPutArchivo(ruta, b64, mensaje, intento, sha){
   });
 }
 function subirFoto(ruta, b64, bytes){ return subirBuzon(ruta, b64, "foto", bytes); }
+function subirVideo(ruta, bytes, b64){ return subirBuzon(ruta, b64 || null, "video", bytes); }
 
 // ---------- notificaciones push al iphone (facundo, 2026-09-12) ----------
 // ios 16.4+ solo manda push a la pwa agregada a inicio y solo pide permiso dentro de un toque. la
@@ -14474,21 +14687,28 @@ if(window.visualViewport) visualViewport.addEventListener("resize", posNotiModal
     if(document.visibilityState === "hidden" && apretado){ soltar(false)(null); estadoNotiPush("se cortó la grabación"); }
   });
 })();
-// 6928: burbuja optimista inmediata mientras la foto comprime y sube (sin texto transitorio "subiendo", 1658)
+// 6928 + 6949: burbuja optimista inmediata mientras la foto o video sube (sin texto transitorio "subiendo", 1658)
 function burbujaEnviandoFoto(files, pieTexto, tsEnvio, tema){
   try{
-    var srcs = [], lineasPrev = [];
+    var srcsImg = [], srcsVid = [], lineasPrev = [];
     files.forEach(function(f, idx){
-      var sr = "img/enviando-" + tsEnvio + "-" + idx + ".jpg";
-      imgUrls[sr] = URL.createObjectURL(f);
-      srcs.push(sr);
-      lineasPrev.push("![" + (f.name || "foto") + "](" + sr + ")");
+      if(esVideoArchivo(f)){
+        var sv = "video/enviando-" + tsEnvio + "-" + idx + ".mp4";
+        videoUrls[sv] = URL.createObjectURL(normalizarBlobVideo(f, f.name));
+        srcsVid.push(sv);
+        lineasPrev.push("![" + (f.name || "video") + "](" + sv + ")");
+      } else {
+        var sr = "img/enviando-" + tsEnvio + "-" + idx + ".jpg";
+        imgUrls[sr] = URL.createObjectURL(f);
+        srcsImg.push(sr);
+        lineasPrev.push("![" + (f.name || "foto") + "](" + sr + ")");
+      }
     });
     var pie = (pieTexto || "").trim();
     var m = {id: "envf:" + tsEnvio, clase: "yo", quien: QUIEN_F,
              texto: (pie ? pie + "\n" : "") + lineasPrev.join("\n"),
              iso: new Date(tsEnvio).toISOString(), explicito: true, tema: tema,
-             enviando: true, prevSrcs: srcs};
+             enviando: true, prevSrcs: srcsImg, prevVidSrcs: srcsVid};
     msgsCom.push(m); msgs.push(m); pintarMsg(m, false);
     if(deEstaTab(tema, temaActivo())) alFinal();
     return m;
@@ -14502,6 +14722,10 @@ function sacarEnviandoFoto(m){
   (m.prevSrcs || []).forEach(function(sr){
     try{ if(imgUrls[sr]) URL.revokeObjectURL(imgUrls[sr]); }catch(e){}
     delete imgUrls[sr];
+  });
+  (m.prevVidSrcs || []).forEach(function(sv){
+    try{ if(videoUrls[sv]) URL.revokeObjectURL(videoUrls[sv]); }catch(e){}
+    delete videoUrls[sv];
   });
 }
 function esperarEnvioLibre(maxMs){
@@ -14534,15 +14758,36 @@ function mandarFoto(file, pieTexto, tsEnvio, temaDestino){
   }
   return mandarFotoYa(files, pieTexto, tsEnvio, tema);
 }
+function mandarVideo(file, pieTexto, tsEnvio, temaDestino){
+  return mandarFoto(file, pieTexto, tsEnvio, temaDestino);
+}
 function mandarFotoYa(files, pieTexto, tsEnvio, tema){
   subiendoFoto = true;
   subiendoFotoDesde = Date.now();
   $("camara").disabled = true;   // 1658: mientras sube alcanza con el boton apagado,
                                  // sin ningun mensaje en el chat (el de la foto sale con `tsEnvio`)
+  var tieneVideo = files.some(esVideoArchivo);
+  if(tieneVideo) marcarOcupado("subiendo", true);
   var pieInicial = (pieTexto !== undefined ? pieTexto : txt.value || "").trim();
   var mPrev = burbujaEnviandoFoto(files, pieInicial, tsEnvio, tema);
   var ruta, lineas = [];
   function subirUna(f){
+    if(esVideoArchivo(f)){
+      var rVid;
+      if(f.size > VIDEO_TOPE) return Promise.reject(new Error("el video pesa " + fmtBytes(f.size) + " (tope " + fmtBytes(VIDEO_TOPE) + ")"));
+      return f.arrayBuffer().then(function(buf){
+        return sha12(buf).then(function(h){
+          rVid = nombreVideo(h, f);
+          var u8 = new Uint8Array(buf);
+          var b64Stub = fotoStub ? bytesAb64(u8.subarray(0, Math.min(u8.length, 64 * 1024))) : null;
+          return subirVideo(rVid, u8, b64Stub);
+        });
+      }).then(function(){
+        videoUrls[rVid] = URL.createObjectURL(normalizarBlobVideo(f, rVid));
+        if(!ruta) ruta = rVid;
+        lineas.push("![" + (f.name || "video.mov") + "](" + rVid + ")");
+      });
+    }
     var blob, r_;
     return comprimirFoto(f).then(function(b){
       blob = b;
@@ -14574,9 +14819,10 @@ function mandarFotoYa(files, pieTexto, tsEnvio, tema){
     });
   }).catch(function(e){
     sacarEnviandoFoto(mPrev); mPrev = null;
-    sistema("no pude subir la foto: " + ((e && e.message) || e), "error");
+    sistema((tieneVideo ? "no pude subir el video: " : "no pude subir la foto: ") + ((e && e.message) || e), "error");
     ruta = null;                                  // fallo: el que la mando la puede volver a adjuntar
   }).then(function(){
+    if(tieneVideo) marcarOcupado("subiendo", false);
     subiendoFoto = false; subiendoFotoDesde = 0; $("camara").disabled = false;
     try{ $("foto").value = ""; }catch(x){}
     if(colaFotos.length){
@@ -14620,9 +14866,9 @@ $("camara").addEventListener("click", function(e){
 });
 $("foto").addEventListener("change", function(e){
   var elegidas = [].slice.call((e && e.target && e.target.files) || []);
-  try{ $("foto").value = ""; }catch(x){}          // asi elegir dos veces la misma foto vuelve a disparar
+  try{ $("foto").value = ""; }catch(x){}          // asi elegir dos veces el mismo archivo vuelve a disparar
   elegidas.forEach(function(f){
-    try{ adjuntarFoto(f, temaActivo()); }catch(err){}
+    try{ adjuntarMedia(f, temaActivo()); }catch(err){}
   });
 });
 
@@ -14646,18 +14892,50 @@ function pintarAdjunto(){
   info.className = "adj-info";
   var n = document.createElement("span");
   n.className = "n";
-  if(adjunto.tipo === "img"){
-    // 3341: varias fotos en un mismo mensaje, una miniatura por foto
-    var fotos = adjunto.fotos || [{url: adjunto.url, nombre: adjunto.nombre}];
-    fotos.forEach(function(fo){
-      var im = document.createElement("img");
-      im.src = fo.url; im.alt = fo.nombre;
-      caja.appendChild(im);
+  if(adjunto.tipo === "img" || adjunto.tipo === "vid" || adjunto.tipo === "media"){
+    // 3341 + 6949: varias fotos y/o videos en un mismo mensaje, cada uno con su miniatura / previsualización
+    var items = adjunto.items || adjunto.fotos || adjunto.videos || [{url: adjunto.url, nombre: adjunto.nombre, esVideo: adjunto.tipo === "vid", file: adjunto.file}];
+    var nImg = 0, nVid = 0;
+    var subInfo = document.createElement("span");
+    items.forEach(function(fo){
+      if(fo.esVideo){
+        nVid++;
+        var vd = document.createElement("video");
+        vd.className = "adj-vid";
+        vd.src = fo.url; vd.muted = true; vd.playsInline = true; vd.preload = "metadata";
+        vd.title = "ver video (" + fo.nombre + ")";
+        vd.addEventListener("click", function(){ verVideo(fo.url, fo.nombre); });
+        vd.addEventListener("loadedmetadata", function(){
+          if(items.length === 1 && isFinite(vd.duration) && vd.duration > 0){
+            var sz = fo.file ? (" · " + fmtBytes(fo.file.size)) : "";
+            subInfo.textContent = "video " + mmss(Math.round(vd.duration)) + sz + " listo, escribí algo y mandá";
+          }
+        });
+        caja.appendChild(vd);
+      } else {
+        nImg++;
+        var im = document.createElement("img");
+        im.src = fo.url; im.alt = fo.nombre;
+        caja.appendChild(im);
+      }
     });
-    n.textContent = fotos.length > 1 ? fotos.length + " fotos" : adjunto.nombre;
+    if(items.length > 1){
+      var pTit = [];
+      if(nImg) pTit.push(nImg + (nImg === 1 ? " foto" : " fotos"));
+      if(nVid) pTit.push(nVid + (nVid === 1 ? " video" : " videos"));
+      n.textContent = pTit.join(" + ");
+      subInfo.textContent = (nVid ? "adjuntos listos" : "fotos listas") + ", escribí algo y mandá";
+    } else if(nVid === 1){
+      var f0 = items[0];
+      var sz0 = f0.file ? (" (" + fmtBytes(f0.file.size) + ")") : "";
+      n.textContent = f0.nombre + sz0;
+      subInfo.textContent = "video listo, escribí algo y mandá";
+    } else {
+      n.textContent = adjunto.nombre;
+      subInfo.textContent = "foto lista, escribí algo y mandá";
+    }
     info.appendChild(n);
-    info.appendChild(document.createTextNode(fotos.length > 1 ? "fotos listas, escribí algo y mandá"
-                                                              : "foto lista, escribí algo y mandá"));
+    info.appendChild(subInfo);
   }else{
     caja.appendChild(reproductor(adjunto.url, "escuchar antes de mandar"));
     n.textContent = "audio " + mmss(Math.round((adjunto.ms || 0) / 1000));
@@ -14674,29 +14952,66 @@ function pintarAdjunto(){
   ajustarCaja();
 }
 function descartarAdjunto(){
-  ((adjunto && adjunto.fotos) || [adjunto || {}]).forEach(function(fo){
-    if(fo && fo.url && /^blob:/.test(fo.url)){ try{ URL.revokeObjectURL(fo.url); }catch(e){} }
+  var listaUrl = [];
+  if(adjunto){
+    if(adjunto.items) listaUrl = listaUrl.concat(adjunto.items);
+    if(adjunto.fotos) listaUrl = listaUrl.concat(adjunto.fotos);
+    if(adjunto.videos) listaUrl = listaUrl.concat(adjunto.videos);
+    listaUrl.push(adjunto);
+  }
+  var vistasU = {};
+  listaUrl.forEach(function(fo){
+    if(fo && fo.url && /^blob:/.test(fo.url) && !vistasU[fo.url]){
+      vistasU[fo.url] = true;
+      try{ URL.revokeObjectURL(fo.url); }catch(e){}
+    }
   });
   adjunto = null;
   pintarAdjunto();
 }
-function adjuntarFoto(file, temaFijo){
+function _sincronizarAdjuntoMedia(a){
+  var items = a.items || [];
+  var fotos = items.filter(function(x){ return !x.esVideo; });
+  var videos = items.filter(function(x){ return x.esVideo; });
+  a.fotos = fotos;
+  a.videos = videos;
+  a.tipo = (fotos.length && videos.length) ? "media" : (videos.length ? "vid" : "img");
+  if(items.length){
+    a.file = items[0].file;
+    a.nombre = items[0].nombre;
+    a.url = items[0].url;
+    a.mime = (items[0].file && items[0].file.type) || (items[0].esVideo ? "video/quicktime" : "image/jpeg");
+  }
+  return a;
+}
+function adjuntarMedia(file, temaFijo){
   if(!file) return null;
-  // 6928: subir un audio en segundo plano o una foto previa nunca descarta la foto que facundo acaba de elegir
+  var esVid = esVideoArchivo(file);
+  if(esVid && file.size > VIDEO_TOPE){
+    sistema("el video pesa " + fmtBytes(file.size) + " (tope " + fmtBytes(VIDEO_TOPE) + ")", "error");
+    return null;
+  }
   var temaF = temaFijo || temaActivo();
-  var fo = {file: file, nombre: file.name || "foto.jpg", url: URL.createObjectURL(file)};
-  // 3341 (facundo, 12:33 pm): una foto mas se SUMA a las que ya estan en el pie (hasta `FOTOS_TOPE`) y viajan
-  // juntas en un mensaje. un audio pendiente o fotos de otra pestaña se descartan como antes
-  if(adjunto && adjunto.tipo === "img" && adjunto.tema === temaF && (adjunto.fotos || []).length < FOTOS_TOPE){
-    adjunto.fotos.push(fo);
+  var urlObj = esVid ? URL.createObjectURL(normalizarBlobVideo(file, file.name)) : URL.createObjectURL(file);
+  var item = {file: file, nombre: file.name || (esVid ? "video.mov" : "foto.jpg"), url: urlObj, esVideo: esVid};
+  var esMediaExist = adjunto && (adjunto.tipo === "img" || adjunto.tipo === "vid" || adjunto.tipo === "media");
+  var itemsPrev = esMediaExist ? (adjunto.items || adjunto.fotos || adjunto.videos || []) : [];
+  if(esMediaExist && adjunto.tema === temaF && itemsPrev.length < FOTOS_TOPE){
+    adjunto.items = itemsPrev.concat([item]);
+    _sincronizarAdjuntoMedia(adjunto);
   }else{
     descartarAdjunto();
-    adjunto = {tipo: "img", file: file, mime: file.type || "image/jpeg", nombre: fo.nombre, url: fo.url,
-               tema: temaF, fotos: [fo]};
+    adjunto = _sincronizarAdjuntoMedia({tema: temaF, items: [item]});
   }
   pintarAdjunto();
   txt.focus();
   return adjunto;
+}
+function adjuntarFoto(file, temaFijo){
+  return adjuntarMedia(file, temaFijo);
+}
+function adjuntarVideo(file, temaFijo){
+  return adjuntarMedia(file, temaFijo);
 }
 function adjuntarAudio(blob, mime, ms, dicho, temaFijo){
   if(!blob || !blob.size) return null;
@@ -14721,11 +15036,17 @@ function mandarAdjunto(texto, temaDestino){
   pintarAdjunto();
   txt.value = ""; txt.style.height = "";
   borrarBorrador(tema);
-  var p = a.tipo === "img" ? mandarFoto((a.fotos || []).length > 1 ? a.fotos.map(function(fo){ return fo.file; }) : a.file, pie, ts, tema)
-                          : mandarAudio(a.blob, a.mime, pie, ts, a.dicho ? {texto: a.dicho, local: a.dictLocal} : null, null, tema);
+  var p;
+  if(a.tipo === "img" || a.tipo === "vid" || a.tipo === "media"){
+    var itemsEnv = a.items || a.fotos || a.videos || [];
+    p = mandarFoto(itemsEnv.length > 1 ? itemsEnv.map(function(fo){ return fo.file; }) : (itemsEnv[0] ? itemsEnv[0].file : a.file), pie, ts, tema);
+  } else {
+    p = mandarAudio(a.blob, a.mime, pie, ts, a.dicho ? {texto: a.dicho, local: a.dictLocal} : null, null, tema);
+  }
   return Promise.resolve(p).then(function(r){
     if(r){                                       // salio: recien ahi se suelta el object url
-      (a.fotos || [a]).forEach(function(fo){ if(fo.url && /^blob:/.test(fo.url)){ try{ URL.revokeObjectURL(fo.url); }catch(e){} } });
+      var urlsSoltar = a.items || a.fotos || a.videos || [a];
+      urlsSoltar.forEach(function(fo){ if(fo && fo.url && /^blob:/.test(fo.url)){ try{ URL.revokeObjectURL(fo.url); }catch(e){} } });
       return r;
     }
     if(!adjunto){ adjunto = a; pintarAdjunto(); } // fallo la subida: vuelve al pie, no se pierde
@@ -15856,28 +16177,45 @@ function cargarAudios(nodo){
 }
 
 
-// pegar o arrastrar una imagen (desktop, facundo 2026-09-11): el mismo camino que la camara.
+// pegar o arrastrar una imagen o video (desktop, facundo 2026-09-11; 6949 videos .mov/.mp4/.webm): el mismo camino que la camara.
 // `capture` salio del input (en el celu forzaba la camara y no dejaba elegir de la galeria).
-// 3341: TODAS las imagenes del portapapeles o del arrastre, no solo la primera
-function imagenesDe(dt){
+// 3341: TODAS las imagenes/videos del portapapeles o del arrastre, no solo el primero
+var RE_EXT_VIDEO = /\.(mov|mp4|m4v|webm|ogv|mkv|avi|3gp)$/i;
+function esVideoArchivo(f){
+  if(!f) return false;
+  var t = String(f.type || "").toLowerCase();
+  if(t.indexOf("video/") === 0) return true;
+  return RE_EXT_VIDEO.test(String(f.name || ""));
+}
+function esImagenArchivo(f){
+  if(!f) return false;
+  var t = String(f.type || "").toLowerCase();
+  if(t.indexOf("image/") === 0) return true;
+  return /\.(png|jpe?g|gif|webp|heic|heif)$/i.test(String(f.name || ""));
+}
+function _archivosDe(dt, pred){
   if(!dt) return [];
   var out = [], fs = dt.files || [];
-  for(var i = 0; i < fs.length; i++) if((fs[i].type || "").indexOf("image/") === 0) out.push(fs[i]);
+  for(var i = 0; i < fs.length; i++) if(pred(fs[i])) out.push(fs[i]);
   if(out.length) return out;
   var it = dt.items || [];
-  for(var j = 0; j < it.length; j++)
-    if(it[j].kind === "file" && (it[j].type || "").indexOf("image/") === 0){
+  for(var j = 0; j < it.length; j++){
+    if(it[j].kind === "file"){
       var f = it[j].getAsFile();
-      if(f) out.push(f);
+      if(f && pred(f)) out.push(f);
     }
+  }
   return out;
 }
+function imagenesDe(dt){ return _archivosDe(dt, esImagenArchivo); }
+function videosDe(dt){ return _archivosDe(dt, esVideoArchivo); }
+function mediaDe(dt){ return _archivosDe(dt, function(f){ return esImagenArchivo(f) || esVideoArchivo(f); }); }
 function imagenDe(dt){ return imagenesDe(dt)[0] || null; }
 document.addEventListener("paste", function(e){
-  var fs = imagenesDe(e.clipboardData);
+  var fs = mediaDe(e.clipboardData);
   if(!fs.length) return;                          // texto pegado: comportamiento normal
   e.preventDefault();
-  fs.forEach(function(f){ adjuntarFoto(f); });    // quedan pendientes arriba del input, no se mandan solas
+  fs.forEach(function(f){ adjuntarMedia(f); });   // quedan pendientes arriba del input, no se mandan solas
 });
 (function(){
   var chat = $("panel-chat"), dentro = 0;
@@ -15894,11 +16232,12 @@ document.addEventListener("paste", function(e){
     if(--dentro <= 0){ dentro = 0; resaltar(false); }
   });
   chat.addEventListener("drop", function(e){
-    var fs = imagenesDe(e.dataTransfer);
+    var fs = mediaDe(e.dataTransfer);
     dentro = 0; resaltar(false);
-    if(!fs.length) return;                         // una pestaña arrastrada no es una imagen
+    if(!fs.length) return;                         // una pestaña arrastrada no es un archivo multimedia
     e.preventDefault();
-    fs.forEach(function(f){ adjuntarFoto(f); });   // pendientes arriba del input, se mandan con enviar
+    e.stopPropagation();
+    fs.forEach(function(f){ adjuntarMedia(f); });  // pendientes arriba del input, nunca suelta el nombre en `#txt`
   });
   // solo los arrastres que traen un archivo: el de pestañas usa su propio dataTransfer
   function imagenArrastrada(e){
@@ -20492,17 +20831,20 @@ window.__agente = {
   // aquel bloque: la ultima respuesta de la pestaña y las oportunidades, que se pintan como cajas.
   ultimaRespuesta: ultimaRespuesta, oportunidadesDe: oportunidadesDe,
   cuerpoMsg: cuerpoMsg, deEstaTab: deEstaTab, enviarMensaje: enviarMensaje, mandar: mandar,
-  // camara: `prueba_web_tabs` enchufa un `fetch` falso y manda un File de juguete
-  mandarFoto: mandarFoto, comprimirFoto: comprimirFoto, nombreFoto: nombreFoto, sha12: sha12,
-  // adjunto pendiente: la foto y el audio no se mandan solos, esperan a enviar (prueba_web_tabs)
-  adjuntarFoto: adjuntarFoto, adjuntarAudio: adjuntarAudio, mandarAdjunto: mandarAdjunto,
+  // camara y videos: `prueba_web_tabs` enchufa un `fetch` falso y manda un File de juguete
+  mandarFoto: mandarFoto, mandarVideo: mandarVideo, comprimirFoto: comprimirFoto,
+  nombreFoto: nombreFoto, nombreVideo: nombreVideo, sha12: sha12,
+  // adjunto pendiente: foto, video o audio esperan a enviar (prueba_web_tabs)
+  adjuntarFoto: adjuntarFoto, adjuntarVideo: adjuntarVideo, adjuntarMedia: adjuntarMedia,
+  adjuntarAudio: adjuntarAudio, mandarAdjunto: mandarAdjunto,
   descartarAdjunto: descartarAdjunto,
   adjunto: function(){
     if(!adjunto) return null;
     var c = $("adjunto");
     return {tipo: adjunto.tipo, nombre: adjunto.nombre, ms: adjunto.ms || 0,
             visible: !c.classList.contains("oculta"),
-            mini: !!c.querySelector("img"), play: !!c.querySelector(".play"),
+            mini: !!c.querySelector("img"), video: !!c.querySelector("video"),
+            play: !!c.querySelector(".play"),
             texto: (c.querySelector(".adj-info") || {}).textContent || ""};
   },
   tocarAdjuntoX: function(){
@@ -20519,8 +20861,10 @@ window.__agente = {
   esEstadoTransitorio: esEstadoTransitorio,   // 1658: lo mira la prueba contra la pagina publicada
   sistema: function(t, c){ sistema(t, c); },
   tocarCamara: function(){ $("camara").click(); },
-  imagenDe: imagenDe,
-  fotoTope: FOTO_TOPE,
+  imagenDe: imagenDe, imagenesDe: imagenesDe, videosDe: videosDe, mediaDe: mediaDe,
+  esVideoArchivo: esVideoArchivo, conVideos: conVideos, cargarVideos: cargarVideos,
+  ordenarCronologico: ordenarCronologico,
+  fotoTope: FOTO_TOPE, videoTope: VIDEO_TOPE,
   // audios: `prueba_web_audio` graba sin microfono (manda el blob a mano) y chequea los [▶]
   mandarAudio: mandarAudio, nombreAudio: nombreAudio, extAudio: extAudio, mimeAudio: mimeAudio,
   conAudios: conAudios, reproductor: reproductor, audioTope: AUDIO_TOPE, audioMinMs: AUDIO_MIN_MS,
@@ -20899,7 +21243,7 @@ window.__agente = {
   leerMeta: leerMeta, modeloCorto: modeloCorto, sinDobles: sinDobles, claveEstado: claveEstado,
   vueloIniciar: vueloIniciar, vueloTerminar: vueloTerminar, recibirEstado: recibirEstado,
   vueloHidratar: vueloHidratarSiFalta, vueloDe: vueloDe, vueloTramos: vueloTramos,
-  vueloActividad: vueloActividad, vueloRef: vueloRef, msgDeVuelo: msgDeVuelo,
+  vueloActividad: vueloActividad, vueloRef: vueloRef, vueloInfo: vueloInfo, vuelosActivos: vuelosActivos, msgDeVuelo: msgDeVuelo,
   preservarVueloVivo: preservarVueloVivo, msgsVivos: function(){ return msgsVivos.slice(); },
   conservarFuera: conservarFuera, mezclarFilasDia: mezclarFilasDia,
   vueloOcultarActivo: vueloOcultarActivo, coincideAccionVuelo: coincideAccionVuelo,
@@ -20944,6 +21288,6 @@ window.__agente = {
 
 })();
 </script>
-<script src="stream-v2.js?v=8" defer></script>
+<script src="stream-v2.js?v=9" defer></script>
 </body>
 </html>

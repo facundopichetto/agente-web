@@ -2271,8 +2271,9 @@
   },
   "ultimos": {
     "awtomic": {
-      "motor": "claude",
-      "modelo": "sonnet"
+      "motor": "agy",
+      "modelo": "gemini-4-carbon",
+      "effort": "medium"
     },
     "awtomic#100": {
       "motor": "claude",
@@ -2309,8 +2310,8 @@
       "modelo": "cadena"
     },
     "flos#2": {
-      "motor": "agy",
-      "modelo": "agy"
+      "motor": "claude",
+      "modelo": "cadena"
     },
     "flos/sos": {
       "motor": "gemini-4-neon",

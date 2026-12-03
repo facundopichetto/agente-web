@@ -490,6 +490,29 @@
     t.checklistEl.innerHTML = headHtml + itemsHtml.join("");
   };
 
+  StreamRenderer.prototype.ensureSeedTurn = function (info) {
+    info = info || {};
+    var nowSec = Date.now() / 1000;
+    var refSec = Number(info.tStart || info.ref || 0);
+    var startSec = (refSec > 0 && refSec <= nowSec && (nowSec - refSec) <= 3600) ? refSec : nowSec;
+    var t = this.currentTurnKey ? this.turns[this.currentTurnKey] : null;
+    if (!t) {
+      t = this._getOrCreateTurn({
+        turno_id: info.vueloId || "seed",
+        model: info.model || "",
+        ts: startSec
+      });
+      t.seeded = true;
+    } else if (t.seeded && info.model && !t.modelEl.textContent) {
+      t.modelEl.textContent = String(info.model);
+    }
+    var phaseTxt = String(info.phase || "").replace(/^»\s*/, "").trim();
+    if (!this.hasVisibleContent && t.seeded) {
+      this._setPhase(t, phaseTxt || "conectando…");
+    }
+    return t;
+  };
+
   StreamRenderer.prototype.handleEvent = function (ev) {
     if (!ev || typeof ev !== "object") return false;
     var type = ev.type;
@@ -501,24 +524,38 @@
     }
 
     var t = this._getOrCreateTurn(ev);
+    if (t.seeded && ev.ts) {
+      var nowSecS = Date.now() / 1000;
+      var evSecS = Number(ev.ts);
+      if (evSecS > 0 && evSecS <= nowSecS && (nowSecS - evSecS) <= 3600) {
+        t.tStart = Math.min(t.tStart || evSecS, evSecS);
+        if (t.elapsedEl) t.elapsedEl.textContent = fmtDur(Math.max(0, nowSecS - t.tStart));
+      }
+    }
 
     if (type === "turn_start") {
+      t.seeded = false;
       if (ev.model) {
         t.modelEl.textContent = ev.effort ? (ev.model + " (" + ev.effort + ")") : ev.model;
       }
       t.running = true;
       t.root.className = "sv2-turn sv2-running";
-      this._setPhase(t, "iniciando…");
+      if (!this.hasVisibleContent) {
+        this._setPhase(t, "iniciando…");
+      }
       this._finishText(t);
     } else if (type === "model_init") {
+      t.seeded = false;
       if (ev.model) t.modelEl.textContent = ev.model;
     } else if (type === "status") {
+      t.seeded = false;
       var stTxt = String(ev.text || ev.texto || "").trim();
       if (stTxt) {
         this.hasVisibleContent = true;
         this._setPhase(t, stTxt);
       }
     } else if (type === "thinking_delta") {
+      t.seeded = false;
       this.hasVisibleContent = true;
       this._setPhase(t, "pensando…");
       this._finishText(t);
@@ -548,6 +585,7 @@
       t.activeThink.bodyEl.scrollTop = t.activeThink.bodyEl.scrollHeight;
       if (ev.done) this._closeThinking(t);
     } else if (type === "tool_start" || type === "tool_done") {
+      t.seeded = false;
       this.hasVisibleContent = true;
       this._closeThinking(t);
       this._finishText(t);
@@ -645,6 +683,7 @@
         card.bodyEl.innerHTML = bHtml.join("");
       }
     } else if (type === "text_delta") {
+      t.seeded = false;
       this._closeThinking(t);
       if (!t.activeText) {
         var txtEl = document.createElement("div");
@@ -660,6 +699,7 @@
         t.activeText.el.innerHTML = renderMd(shown, true);
       }
     } else if (type === "steps_update") {
+      t.seeded = false;
       this._renderChecklist(t, ev.steps);
     } else if (type === "step_done") {
       if (ev.step_type === "thinking" || ev.step_type === "thought" || ev.step_type === "reasoning") {
@@ -749,7 +789,7 @@
       controller = typeof AbortController !== "undefined" ? new AbortController() : null;
       var url = base + "/chat/stream?pestana=" + encodeURIComponent(pestana) + "&desde=" + encodeURIComponent(String(desde));
       if (modo && desde === 0) url += "&modo=" + encodeURIComponent(modo);
-      if (desdeTs > 0 && desde === 0) url += "&desde_ts=" + encodeURIComponent(String(Math.floor(desdeTs)));
+      if (desdeTs > 0) url += "&desde_ts=" + encodeURIComponent(String(Math.floor(desdeTs)));
       var headers = { "Accept": "text/event-stream" };
       if (token) headers["Authorization"] = "Bearer " + token;
 
@@ -758,6 +798,11 @@
         cache: "no-store",
         signal: controller ? controller.signal : undefined
       }).then(function (resp) {
+        if (resp.status === 404 || resp.status === 405 || resp.status === 501) {
+          stopped = true;
+          onStatus("unsupported", resp.status);
+          return null;
+        }
         if (!resp.ok || !resp.body) {
           throw new Error("HTTP " + resp.status);
         }
@@ -898,13 +943,46 @@
         try { localStorage.setItem(LS_KEY, on ? "1" : "0"); } catch (e) {}
       }
 
-      var inlineConn = null;
-      var inlineRenderer = null;
-      var inlineTab = null;
-      var inlineVueloId = null;
-      var inlineMount = null;
-      var inlineActivated = false;
+      var sessionsByTab = {};
+      var currentSessionTab = null;
       var stopTimer = null;
+      var sseUnsupported = false;
+      var syncing = false;
+
+      function getVueloInfo(tab) {
+        try {
+          var agI = window.__agente;
+          if (agI && typeof agI.vueloInfo === "function") {
+            return agI.vueloInfo(tab) || null;
+          }
+        } catch (e) {}
+        return null;
+      }
+
+      function getVuelosActivosMap() {
+        try {
+          var agA = window.__agente;
+          if (agA && typeof agA.vuelosActivos === "function") {
+            var arr = agA.vuelosActivos() || [];
+            var m = {};
+            for (var i = 0; i < arr.length; i++) m[normTab(arr[i])] = true;
+            return m;
+          }
+        } catch (e) {}
+        return null;
+      }
+
+      function canUseLiveV2(tab) {
+        var t = normTab(tab);
+        if (!t || t === "auto" || sseUnsupported || !isEnabledForTab(t)) return false;
+        var info = getVueloInfo(t);
+        if (info && info.tieneCajas) return false;
+        if (getBase() && getToken()) return true;
+        // 6949: si esta pestaña ya tiene una sesión v2 activa con eventos reales,
+        // conservar su vista ante un micro-corte de LAN en vez de saltar a la lista vieja.
+        var prevS = sessionsByTab[t];
+        return !!(prevS && prevS.hasRealEvents);
+      }
 
       function cancelPendingStop() {
         if (stopTimer) {
@@ -913,52 +991,181 @@
         }
       }
 
+      function pauseSessionConn(sess) {
+        if (!sess) return;
+        if (sess.conn) {
+          try {
+            var ls = sess.conn.lastSeq ? sess.conn.lastSeq() : 0;
+            if (ls > sess.lastSeq) sess.lastSeq = ls;
+            sess.conn.stop();
+          } catch (e) {}
+          sess.conn = null;
+        }
+      }
+
+      function destroySession(tab) {
+        var k = normTab(tab);
+        var sess = sessionsByTab[k];
+        if (!sess) return;
+        pauseSessionConn(sess);
+        if (sess.renderer) {
+          try { sess.renderer.destroy(); } catch (e) {}
+          sess.renderer = null;
+        }
+        if (sess.mount && sess.mount.parentNode) {
+          try { sess.mount.parentNode.removeChild(sess.mount); } catch (e) {}
+        }
+        delete sessionsByTab[k];
+        if (currentSessionTab === k) currentSessionTab = null;
+      }
+
       function stopInlineNow() {
         cancelPendingStop();
-        if (inlineConn) {
-          inlineConn.stop();
-          inlineConn = null;
-        }
-        if (inlineRenderer) {
-          inlineRenderer.destroy();
-          inlineRenderer = null;
-        }
+        var ks = Object.keys(sessionsByTab);
+        for (var i = 0; i < ks.length; i++) destroySession(ks[i]);
+        currentSessionTab = null;
         var vEl = document.getElementById("vuelo");
         if (vEl) {
           vEl.classList.remove("sv2-active");
           var old = vEl.querySelector(".sv2-inline");
           if (old) old.remove();
         }
-        inlineTab = null;
-        inlineVueloId = null;
-        inlineMount = null;
-        inlineActivated = false;
+      }
+
+      function detachFromVueloEl(vEl) {
+        if (!vEl) return;
+        vEl.classList.remove("sv2-active");
+        var old = vEl.querySelector(".sv2-inline");
+        if (old && old.parentNode === vEl) old.parentNode.removeChild(old);
+      }
+
+      function pruneInactiveSessions(activeTabNorm) {
+        var activos = getVuelosActivosMap();
+        if (!activos) return;
+        var ks = Object.keys(sessionsByTab);
+        for (var i = 0; i < ks.length; i++) {
+          var k = ks[i];
+          if (k === activeTabNorm) continue;
+          if (!activos[k]) destroySession(k);
+        }
+      }
+
+      function pauseOtherSessions(keepTab) {
+        var ks = Object.keys(sessionsByTab);
+        for (var i = 0; i < ks.length; i++) {
+          var k = ks[i];
+          if (k !== keepTab && sessionsByTab[k]) {
+            pauseSessionConn(sessionsByTab[k]);
+          }
+        }
       }
 
       function scheduleStop() {
-        if (stopTimer || !inlineConn) return;
+        var curSess = currentSessionTab ? sessionsByTab[currentSessionTab] : null;
+        if (stopTimer || !curSess || !curSess.conn) return;
         // Grace window: if Flos's pintarVuelo() removes and immediately recreates #vuelo, we DON'T flicker or drop SSE!
         stopTimer = setTimeout(function () {
           stopTimer = null;
           var vEl = document.getElementById("vuelo");
           var tab = normTab(activeTab());
-          var vid = vEl && vEl.dataset ? String(vEl.dataset.vueloId || "") : "";
-          if (!vEl || !tab || !isEnabledForTab(tab) || tab !== inlineTab || (inlineVueloId && vid && vid !== inlineVueloId)) {
-            stopInlineNow();
+          if (!vEl || !tab || !canUseLiveV2(tab)) {
+            pauseOtherSessions("");
+            pruneInactiveSessions("");
+            detachFromVueloEl(vEl);
+            currentSessionTab = null;
           } else {
-            attachMountIfReady(vEl);
+            syncVuelo();
           }
         }, 450);
       }
 
-      function attachMountIfReady(vEl) {
-        if (!vEl || !inlineMount || !inlineActivated) return;
-        if (!vEl.contains(inlineMount)) {
-          vEl.appendChild(inlineMount);
+      function attachSessionMount(vEl, sess) {
+        if (!vEl || !sess || !sess.mount || !sess.activated) return;
+        // Remove any stale .sv2-inline belonging to another tab
+        var existing = vEl.querySelectorAll(".sv2-inline");
+        for (var i = 0; i < existing.length; i++) {
+          if (existing[i] !== sess.mount) existing[i].remove();
+        }
+        if (!vEl.contains(sess.mount)) {
+          vEl.appendChild(sess.mount);
         }
         if (!vEl.classList.contains("sv2-active")) {
           vEl.classList.add("sv2-active");
         }
+      }
+
+      function openSessionSSE(sess) {
+        if (!sess || sess.conn || sseUnsupported) return;
+        var base = getBase();
+        var tok = getToken();
+        if (!base || !tok) return;
+        var resumeSeq = sess.lastSeq > 0 ? sess.lastSeq : 0;
+        var tab = sess.tab;
+        var connRef = null;
+        connRef = connectSSE({
+          base: base,
+          token: tok,
+          pestana: tab,
+          desde: resumeSeq,
+          modo: resumeSeq === 0 ? "activo" : "",
+          desdeTs: sess.vueloRefSec > 0 ? (sess.vueloRefSec - 5) : 0,
+          onStatus: function (st) {
+            if (st === "unsupported") {
+              sseUnsupported = true;
+              stopInlineNow();
+              return;
+            }
+            if (sess.renderer && sess.activated) {
+              sess.renderer.setConnectionState(st);
+            }
+          },
+          onEvent: function (ev) {
+            if (!ev || sessionsByTab[tab] !== sess) return;
+            if (ev.type === "hello") {
+              if (ev.meta && Array.isArray(ev.meta.turnos_excluidos)) {
+                for (var ei = 0; ei < ev.meta.turnos_excluidos.length; ei++) {
+                  if (ev.meta.turnos_excluidos[ei] != null) sess.excludedTurns[String(ev.meta.turnos_excluidos[ei])] = true;
+                }
+              }
+              if (sess.minSeq === null && ev.meta) {
+                if (ev.meta.activo && ev.meta.t_inicio_turno) {
+                  var refFloor = sess.vueloRefSec > 0 ? Math.max(Number(ev.meta.t_inicio_turno) - 2, sess.vueloRefSec - 10) : (Number(ev.meta.t_inicio_turno) - 2);
+                  sess.minServerTs = refFloor;
+                  sess.minSeq = 0;
+                } else if (sess.lastSeq === 0) {
+                  sess.minSeq = Number(ev.meta.ultimo_seq || 0);
+                }
+              }
+              return;
+            }
+            if (ev.pestana && normTab(ev.pestana) !== tab) return;
+            if (ev.turno_id != null && sess.excludedTurns[String(ev.turno_id)]) return;
+            var evSeq = ev.seq != null ? Number(ev.seq) : 0;
+            if (evSeq > 0 && sess.lastSeq > 0 && evSeq <= sess.lastSeq) return;
+            if (sess.minSeq !== null && sess.minSeq > 0 && evSeq > 0 && evSeq <= sess.minSeq) return;
+            if (sess.minServerTs !== null && ev.ts != null && Number(ev.ts) < sess.minServerTs) return;
+            if (evSeq > sess.lastSeq) sess.lastSeq = evSeq;
+
+            var conProsa = ev.type === "text_delta" && !!cleanInlineProse(ev.text || "");
+            try {
+              var agAct = window.__agente;
+              if (agAct && typeof agAct.vueloActividad === "function") {
+                agAct.vueloActividad(tab, conProsa);
+              }
+            } catch (e) {}
+
+            sess.hasRealEvents = true;
+            var hasContent = sess.renderer.handleEvent(ev);
+            if (hasContent || sess.activated) {
+              sess.activated = true;
+              var curVuelo = document.getElementById("vuelo");
+              if (curVuelo && normTab(curVuelo.dataset && curVuelo.dataset.tema || activeTab()) === tab) {
+                attachSessionMount(curVuelo, sess);
+              }
+            }
+          }
+        });
+        sess.conn = connRef;
       }
 
       function ensureSosButtons() {
@@ -983,6 +1190,7 @@
           if (!next) {
             stopInlineNow();
           } else {
+            sseUnsupported = false;
             syncVuelo();
           }
         });
@@ -1002,113 +1210,111 @@
       }
 
       function syncVuelo() {
-        var vEl = document.getElementById("vuelo");
-        var tab = normTab(activeTab());
-        if (!vEl || !tab || tab === "auto" || !isEnabledForTab(tab)) {
-          if (inlineConn) scheduleStop();
-          return;
-        }
-        cancelPendingStop();
-
-        var vid = vEl.dataset ? String(vEl.dataset.vueloId || "") : "";
-        // Already connected to THIS tab and THIS turn: just keep mount attached if pintarVuelo recreated #vuelo!
-        if (inlineConn && inlineTab === tab && (!vid || !inlineVueloId || inlineVueloId === vid || inlineVueloId.indexOf("env:") === 0)) {
-          if (vid && inlineVueloId && inlineVueloId.indexOf("env:") === 0 && vid.indexOf("env:") !== 0) {
-            inlineVueloId = vid;
-          }
-          attachMountIfReady(vEl);
-          return;
-        }
-
-        var base = getBase();
-        var tok = getToken();
-        if (!base || !tok) return;
-
-        stopInlineNow();
-        inlineTab = tab;
-        inlineVueloId = vid;
-        inlineActivated = false;
-
-        var mount = document.createElement("div");
-        mount.className = "sv2-inline";
-        inlineMount = mount;
-
-        var hist = document.getElementById("hist");
-        inlineRenderer = new StreamRenderer(mount, {
-          inline: true,
-          tab: tab,
-          onScrollNeeded: function () {
-            if (!hist) return;
-            var nearBottom = (hist.scrollHeight - hist.scrollTop - hist.clientHeight) < 120;
-            if (nearBottom) hist.scrollTop = hist.scrollHeight;
-          }
-        });
-
-        var minSeq = null;
-        var minServerTs = null;
-        var excludedTurns = {};
-        var vueloRefSec = 0;
+        if (syncing) return;
+        syncing = true;
         try {
-          var agRef = window.__agente;
-          if (agRef && typeof agRef.vueloRef === "function") {
-            vueloRefSec = Number(agRef.vueloRef(tab) || 0);
+          var vEl = document.getElementById("vuelo");
+          var tab = normTab(activeTab());
+          pruneInactiveSessions(tab);
+
+          if (!vEl || !tab || !canUseLiveV2(tab)) {
+            if (vEl && (!tab || !canUseLiveV2(tab))) detachFromVueloEl(vEl);
+            if (currentSessionTab && sessionsByTab[currentSessionTab] && sessionsByTab[currentSessionTab].conn) {
+              scheduleStop();
+            }
+            return;
           }
-        } catch (e) {}
+          cancelPendingStop();
 
-        inlineConn = connectSSE({
-          base: base,
-          token: tok,
-          pestana: tab,
-          desde: 0,
-          modo: "activo",
-          desdeTs: vueloRefSec > 0 ? (vueloRefSec - 5) : 0,
-          onStatus: function (st) {
-            if (inlineRenderer && inlineActivated) {
-              inlineRenderer.setConnectionState(st);
-            }
-          },
-          onEvent: function (ev) {
-            if (!ev) return;
-            if (ev.type === "hello") {
-              if (ev.meta && Array.isArray(ev.meta.turnos_excluidos)) {
-                for (var ei = 0; ei < ev.meta.turnos_excluidos.length; ei++) {
-                  if (ev.meta.turnos_excluidos[ei] != null) excludedTurns[String(ev.meta.turnos_excluidos[ei])] = true;
-                }
-              }
-              if (minSeq === null && ev.meta) {
-                if (ev.meta.activo && ev.meta.t_inicio_turno) {
-                  var refFloor = vueloRefSec > 0 ? Math.max(Number(ev.meta.t_inicio_turno) - 2, vueloRefSec - 10) : (Number(ev.meta.t_inicio_turno) - 2);
-                  minServerTs = refFloor;
-                  minSeq = 0;
-                } else {
-                  minSeq = Number(ev.meta.ultimo_seq || 0);
-                }
-              }
-              return;
-            }
-            if (ev.pestana && normTab(ev.pestana) !== tab) return;
-            if (ev.turno_id != null && excludedTurns[String(ev.turno_id)]) return;
-            if (minSeq !== null && minSeq > 0 && ev.seq != null && Number(ev.seq) <= minSeq) return;
-            if (minServerTs !== null && ev.ts != null && Number(ev.ts) < minServerTs) return;
+          var vid = vEl.dataset ? String(vEl.dataset.vueloId || "") : "";
+          var info = getVueloInfo(tab);
+          var sess = sessionsByTab[tab];
 
-            var conProsa = ev.type === "text_delta" && !!cleanInlineProse(ev.text || "");
-            try {
-              var agAct = window.__agente;
-              if (agAct && typeof agAct.vueloActividad === "function") {
-                agAct.vueloActividad(tab, conProsa);
-              }
-            } catch (e) {}
+          // Pause SSE on any non-visible tab while KEEPING its rendered DOM + StreamRenderer + lastSeq cached!
+          pauseOtherSessions(tab);
 
-            var hasContent = inlineRenderer.handleEvent(ev);
-            if (hasContent) {
-              inlineActivated = true;
-              var curVuelo = document.getElementById("vuelo");
-              if (curVuelo && normTab(curVuelo.dataset && curVuelo.dataset.tema || tab) === tab) {
-                attachMountIfReady(curVuelo);
-              }
-            }
+          var mismaVuelo = !!(sess && (
+            !vid || !sess.vueloId || sess.vueloId === vid ||
+            sess.vueloId.indexOf("env:") === 0 || vid.indexOf("env:") === 0
+          ));
+
+          if (sess && !mismaVuelo) {
+            destroySession(tab);
+            sess = null;
           }
-        });
+
+          if (sess) {
+            if (vid && sess.vueloId && sess.vueloId.indexOf("env:") === 0 && vid.indexOf("env:") !== 0) {
+              sess.vueloId = vid;
+            }
+            sess.lastSeen = Date.now();
+            currentSessionTab = tab;
+            if (!sess.hasRealEvents && info) {
+              sess.renderer.ensureSeedTurn({
+                vueloId: vid || sess.vueloId,
+                tStart: info.ref || info.t,
+                phase: info.fase || info.paso || info.palabra || "",
+                model: info.modelo || ""
+              });
+            }
+            // Frame-0 synchronous reattach of cached StreamRenderer DOM (0 ms, zero flicker, zero legacy list!)
+            attachSessionMount(vEl, sess);
+            if (!sess.conn) openSessionSSE(sess);
+            return;
+          }
+
+          var mount = document.createElement("div");
+          mount.className = "sv2-inline";
+
+          var hist = document.getElementById("hist");
+          var renderer = new StreamRenderer(mount, {
+            inline: true,
+            tab: tab,
+            onScrollNeeded: function () {
+              if (!hist) return;
+              var nearBottom = (hist.scrollHeight - hist.scrollTop - hist.clientHeight) < 120;
+              if (nearBottom) hist.scrollTop = hist.scrollHeight;
+            }
+          });
+
+          var vueloRefSec = 0;
+          try {
+            var agRef = window.__agente;
+            if (agRef && typeof agRef.vueloRef === "function") {
+              vueloRefSec = Number(agRef.vueloRef(tab) || 0);
+            }
+          } catch (e) {}
+
+          sess = {
+            tab: tab,
+            vueloId: vid,
+            mount: mount,
+            renderer: renderer,
+            conn: null,
+            lastSeq: 0,
+            minSeq: null,
+            minServerTs: null,
+            excludedTurns: {},
+            vueloRefSec: vueloRefSec,
+            activated: true,
+            hasRealEvents: false,
+            lastSeen: Date.now()
+          };
+          sessionsByTab[tab] = sess;
+          currentSessionTab = tab;
+
+          // Seed immediately on frame 0 so the legacy .hilo / .cuerpo list NEVER paints for 2 seconds!
+          renderer.ensureSeedTurn({
+            vueloId: vid || "live",
+            tStart: (info && (info.ref || info.t)) ? (info.ref || info.t) : vueloRefSec,
+            phase: (info && (info.fase || info.paso || info.palabra)) || "conectando…",
+            model: (info && info.modelo) || ""
+          });
+          attachSessionMount(vEl, sess);
+          openSessionSSE(sess);
+        } finally {
+          syncing = false;
+        }
       }
 
       var SYNC_DEBOUNCE_MS = 60;
@@ -1121,8 +1327,6 @@
         try { ensureSosButtons(); } catch (e) {}
         try {
           syncVuelo();
-          var vEl = document.getElementById("vuelo");
-          if (vEl && inlineConn) attachMountIfReady(vEl);
         } catch (e) {}
       }
 
@@ -1131,16 +1335,36 @@
         syncTimer = setTimeout(runBoardSync, SYNC_DEBOUNCE_MS);
       }
 
+      function onStreamNotice(evento, detalle) {
+        if (evento === "vuelo-fin") {
+          if (detalle) {
+            destroySession(detalle);
+          } else {
+            pruneInactiveSessions("");
+          }
+          runBoardSync();
+          return;
+        }
+        // 6949: synchronous frame-0 sync on tab switch or #vuelo render (zero 60ms legacy list flash!)
+        if (evento === "vuelo" || evento === "tab" || evento === "lan") {
+          if (evento === "lan" && getBase()) sseUnsupported = false;
+          if (syncTimer) { clearTimeout(syncTimer); syncTimer = null; }
+          runBoardSync();
+          return;
+        }
+        scheduleBoardSync();
+      }
+
       var ag = window.__agente;
       var usaSuscripcion = false;
       var unsubStream = null;
       if (ag && typeof ag.suscribirStream === "function") {
-        unsubStream = ag.suscribirStream(scheduleBoardSync);
+        unsubStream = ag.suscribirStream(onStreamNotice);
         usaSuscripcion = true;
       }
 
       document.addEventListener("visibilitychange", function () {
-        if (!document.hidden) scheduleBoardSync();
+        if (!document.hidden) runBoardSync();
       });
 
       var fallbackTimer = null;
@@ -1153,16 +1377,30 @@
         usaObserver: false,
         debounceMs: SYNC_DEBOUNCE_MS,
         syncCalls: function () { return syncCalls; },
-        forzarSync: scheduleBoardSync,
+        forzarSync: runBoardSync,
+        esActivoPara: function (tab) { return canUseLiveV2(tab); },
+        sesionesActivas: function () { return Object.keys(sessionsByTab); },
+        estadoTab: function (tab) {
+          var s = sessionsByTab[normTab(tab || activeTab())];
+          if (!s) return null;
+          return {
+            tab: s.tab, vueloId: s.vueloId, lastSeq: s.lastSeq,
+            activated: s.activated, hasRealEvents: s.hasRealEvents,
+            conectado: !!s.conn,
+            tools: s.renderer && s.renderer.currentTurnKey && s.renderer.turns[s.renderer.currentTurnKey]
+              ? s.renderer.turns[s.renderer.currentTurnKey].toolOrder.length : 0
+          };
+        },
         textoVisible: function (tab, vueloId) {
-          if (!inlineRenderer) return "";
-          var nt = normTab(tab || "");
-          if (nt && inlineTab && nt !== inlineTab) return "";
+          var nt = normTab(tab || activeTab());
+          var s = (nt && sessionsByTab[nt]) ? sessionsByTab[nt] : (currentSessionTab ? sessionsByTab[currentSessionTab] : null);
+          if (!s || !s.renderer) return "";
+          if (nt && s.tab && nt !== s.tab) return "";
           var vid = String(vueloId || "");
-          if (vid && inlineVueloId && vid !== inlineVueloId && inlineVueloId.indexOf("env:") !== 0 && vid.indexOf("env:") !== 0) {
+          if (vid && s.vueloId && vid !== s.vueloId && s.vueloId.indexOf("env:") !== 0 && vid.indexOf("env:") !== 0) {
             return "";
           }
-          try { return inlineRenderer.getVisibleText(); } catch (e) { return ""; }
+          try { return s.renderer.getVisibleText(); } catch (e) { return ""; }
         },
         destruir: function () {
           if (syncTimer) { clearTimeout(syncTimer); syncTimer = null; }
