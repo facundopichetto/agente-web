@@ -13,8 +13,8 @@
 <meta http-equiv="expires" content="0">
 <meta name="referrer" content="no-referrer">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="agente-web-version" content="4.681">
-<link rel="manifest" href="manifest.json?v=4.681">
+<meta name="agente-web-version" content="4.682">
+<link rel="manifest" href="manifest.json?v=4.682">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -27,8 +27,8 @@
      el texto del chat va en la paleta fluo (resaltar()): **negrita** amarilla, `code` cian, ## magenta,
      tablas con cabecera y filas alternadas, --- verde tenue, [tag] verde, ORDEN:/PROPUESTA: amarillo.
      lo chequea `python3 -m recetas.prueba_web_color` (va adentro de prueba_web). -->
-<link id="cssppal" rel="stylesheet" href="estilos.css?v=4.681">
-<link id="csstema" rel="stylesheet" href="tema-facu.css?v=4.676">
+<link id="cssppal" rel="stylesheet" href="estilos.css?v=4.682">
+<link id="csstema" rel="stylesheet" href="tema-facu.css?v=4.682">
 <link id="cssstreamv2" rel="stylesheet" href="stream-v2.css?v=5">
 <style id="css-dock-mac">
 /* {board-dock-fullscreen} (facundo, 2026-11-16): en la mac a pantalla completa el dock asoma al empujar el puntero
@@ -3229,6 +3229,10 @@ function cargarVideos(nodo){
   var spans = nodo && nodo.querySelectorAll ? nodo.querySelectorAll(".vid[data-src]") : [];
   Array.prototype.forEach.call(spans, function(sp){
     if(sp.dataset.cargando || sp.querySelector("video")) return;
+    if(sp.querySelector(".rota")){
+      if(!lan.base) return;
+      sp.innerHTML = '<span class="cargando">bajando video...</span>';
+    }
     sp.dataset.cargando = "1";
     var src = sp.dataset.src, alt = sp.dataset.alt || src.split("/").pop() || "video";
     bajarVideo(src).then(function(url){
@@ -6701,6 +6705,7 @@ function lanPoner(x){
   // 3816 {foto-409-sync-cola}: apenas hay endpoint la cola se pide ya (el modulo olvida su backoff de hasta 60 s):
   // sin esto, con la lan de vuelta la caja seguia en `sin sync` hasta agotar la espera de un corte viejo
   if(lan.base && antes !== lan.base){ try{ colaReanudar(); }catch(x){} }
+  if(lan.base && antes !== lan.base && lista){ try{ cargarVideos(lista); }catch(x){} }
   if(antes !== lan.base) notificarStream("lan");
 }
 function probarLan(){
@@ -6875,11 +6880,21 @@ function bajarBlob(repo){
     return fetch(ruta, {headers: {"authorization": "Bearer " + token, "accept": "application/vnd.github.raw"}})
       .then(function(r){ if(!r.ok) throw new Error("http " + r.status); return r.blob(); });
   }
-  if(!lan.base || !/^(img|audio|video)\//.test(rutaRepo)) return github();
+  var esVid = /^video\//.test(rutaRepo);
+  if(esVid){
+    var esperarLan = lan.base ? Promise.resolve(lan.base) : probarLan().catch(function(){ return null; });
+    return Promise.resolve(esperarLan).then(function(){
+      if(!lan.base) throw new Error("hace falta conexión LAN para ver el video");
+      return lanFetch(lan.base + "/" + rutaRepo.split("/").map(encodeURIComponent).join("/") + qs,
+                      {headers: {"authorization": "Bearer " + token}, cache: "no-store"})
+        .then(function(r){ if(!r.ok) throw new Error("http " + r.status); return r.blob(); });
+    });
+  }
+  if(!lan.base || !/^(img|audio)\//.test(rutaRepo)) return github();
   return lanFetch(lan.base + "/" + rutaRepo.split("/").map(encodeURIComponent).join("/") + qs,
                   {headers: {"authorization": "Bearer " + token}, cache: "no-store"})
     .then(function(r){ if(!r.ok) throw new Error("http " + r.status); return r.blob(); })
-    .catch(function(e){ if(/^video\//.test(rutaRepo)) throw e; return github(); });
+    .catch(function(){ return github(); });
 }
 
 // `recetas/prueba_web_tabs` enchufa aca un POST falso para probar el envio sin tocar github.
@@ -14842,6 +14857,10 @@ if(window.visualViewport) visualViewport.addEventListener("resize", posNotiModal
   });
 })();
 // 6928 + 6949: burbuja optimista inmediata mientras la foto o video sube (sin texto transitorio "subiendo", 1658)
+function safeAltMedia(nombre, def){
+  var s = String(nombre || def || "archivo").replace(/[\[\]\r\n]+/g, " ").replace(/\s+/g, " ").trim();
+  return s || def || "archivo";
+}
 function burbujaEnviandoFoto(files, pieTexto, tsEnvio, tema){
   try{
     var srcsImg = [], srcsVid = [], lineasPrev = [];
@@ -14850,12 +14869,12 @@ function burbujaEnviandoFoto(files, pieTexto, tsEnvio, tema){
         var sv = "video/enviando-" + tsEnvio + "-" + idx + ".mp4";
         videoUrls[sv] = URL.createObjectURL(normalizarBlobVideo(f, f.name));
         srcsVid.push(sv);
-        lineasPrev.push("![" + (f.name || "video") + "](" + sv + ")");
+        lineasPrev.push("![" + safeAltMedia(f.name, "video.mov") + "](" + sv + ")");
       } else {
         var sr = "img/enviando-" + tsEnvio + "-" + idx + ".jpg";
         imgUrls[sr] = URL.createObjectURL(f);
         srcsImg.push(sr);
-        lineasPrev.push("![" + (f.name || "foto") + "](" + sr + ")");
+        lineasPrev.push("![" + safeAltMedia(f.name, "foto") + "](" + sr + ")");
       }
     });
     var pie = (pieTexto || "").trim();
@@ -14939,7 +14958,7 @@ function mandarFotoYa(files, pieTexto, tsEnvio, tema){
       }).then(function(){
         videoUrls[rVid] = URL.createObjectURL(normalizarBlobVideo(f, rVid));
         if(!ruta) ruta = rVid;
-        lineas.push("![" + (f.name || "video.mov") + "](" + rVid + ")");
+        lineas.push("![" + safeAltMedia(f.name, "video.mov") + "](" + rVid + ")");
       });
     }
     var blob, r_;
@@ -16392,6 +16411,19 @@ document.addEventListener("paste", function(e){
     e.preventDefault();
     e.stopPropagation();
     fs.forEach(function(f){ adjuntarMedia(f); });  // pendientes arriba del input, nunca suelta el nombre en `#txt`
+  });
+  // 6958: si facundo suelta una foto o `.mov` afuera de `#panel-chat` (ej. barra o lateral), no navegar la pestaña
+  document.addEventListener("dragover", function(e){
+    if(e.defaultPrevented || !imagenArrastrada(e)) return;
+    e.preventDefault();
+  });
+  document.addEventListener("drop", function(e){
+    if(e.defaultPrevented || !imagenArrastrada(e)) return;
+    var fs = mediaDe(e.dataTransfer);
+    dentro = 0; resaltar(false);
+    if(!fs.length) return;
+    e.preventDefault();
+    fs.forEach(function(f){ adjuntarMedia(f); });
   });
   // solo los arrastres que traen un archivo: el de pestañas usa su propio dataTransfer
   function imagenArrastrada(e){
