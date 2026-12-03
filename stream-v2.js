@@ -1132,20 +1132,31 @@
       }
 
       function aplicarMetaSSE(sess, meta) {
-        if (!sess || !meta || typeof meta !== "object") return;
+        if (!sess || !meta || typeof meta !== "object") return false;
         if (Array.isArray(meta.turnos_excluidos)) {
           for (var ei = 0; ei < meta.turnos_excluidos.length; ei++) {
             if (meta.turnos_excluidos[ei] != null) sess.excludedTurns[String(meta.turnos_excluidos[ei])] = true;
           }
+        }
+        // 6959: si el daemon se reinició mientras estabas en otra pestaña y reinició `seq` en memoria,
+        // `meta.ultimo_seq` queda por debajo de `sess.lastSeq`; pedir resync atómico una sola vez.
+        var srvSeq = Number(meta.ultimo_seq || 0);
+        if (meta.activo && sess.lastSeq > 0 && srvSeq > 0 && srvSeq < sess.lastSeq && !sess.seqResetRetried) {
+          sess.seqResetRetried = true;
+          sess.lastSeq = 0;
+          sess.minSeq = null;
+          sess.minServerTs = null;
+          return true;
         }
         if (sess.minSeq === null) {
           if (meta.activo && meta.t_inicio_turno) {
             sess.minServerTs = Number(meta.t_inicio_turno) - 2;
             sess.minSeq = 0;
           } else if (sess.lastSeq === 0) {
-            sess.minSeq = Number(meta.ultimo_seq || 0);
+            sess.minSeq = srvSeq;
           }
         }
+        return false;
       }
 
       function aceptarEventoSSE(sess, tab, ev) {
@@ -1190,7 +1201,13 @@
             if (!ev || sessionsByTab[tab] !== sess) return;
             if (sess.conn && sess.conn !== connRef) return;
             if (ev.type === "hello") {
-              aplicarMetaSSE(sess, ev.meta);
+              if (aplicarMetaSSE(sess, ev.meta)) {
+                pauseSessionConn(sess);
+                sess.lastSeq = 0;
+                sess.minSeq = null;
+                sess.minServerTs = null;
+                openSessionSSE(sess);
+              }
               return;
             }
             if (ev.type === "snapshot") {
@@ -1325,8 +1342,15 @@
           // Pause SSE on any non-visible tab while KEEPING its rendered DOM + StreamRenderer + lastSeq cached!
           pauseOtherSessions(tab);
 
+          var infoIniSec = (info && info.inicio) ? Number(info.inicio) : 0;
           var infoRefSec = (info && (info.ref || info.t)) ? Number(info.ref || info.t) : 0;
-          var mismaPorTiempo = !!(sess && sess.vueloRefSec > 0 && infoRefSec > 0 && Math.abs(infoRefSec - sess.vueloRefSec) <= 25);
+          var infoCanonSec = infoIniSec || infoRefSec;
+          var mismaPorTiempo = !!(sess && (
+            (sess.vueloRefSec > 0 && infoCanonSec > 0 && Math.abs(infoCanonSec - sess.vueloRefSec) <= 25) ||
+            (sess.vueloRefSec > 0 && infoRefSec > 0 && Math.abs(infoRefSec - sess.vueloRefSec) <= 25) ||
+            (sess.vueloOrigRefSec > 0 && infoRefSec > 0 && Math.abs(infoRefSec - sess.vueloOrigRefSec) <= 25) ||
+            (sess.vueloOrigRefSec > 0 && infoIniSec > 0 && Math.abs(infoIniSec - sess.vueloOrigRefSec) <= 25)
+          ));
           var mismaVuelo = !!(sess && (
             !vid || !sess.vueloId || sess.vueloId === vid ||
             sess.vueloId.indexOf("env:") === 0 || vid.indexOf("env:") === 0 ||
@@ -1342,8 +1366,11 @@
             if (vid && vid !== sess.vueloId && (sess.vueloId.indexOf("env:") === 0 || mismaPorTiempo)) {
               sess.vueloId = vid;
             }
-            if (infoRefSec > 0 && (!sess.vueloRefSec || infoRefSec < sess.vueloRefSec)) {
-              sess.vueloRefSec = infoRefSec;
+            if (infoCanonSec > 0 && (!sess.vueloRefSec || infoCanonSec < sess.vueloRefSec)) {
+              sess.vueloRefSec = infoCanonSec;
+            }
+            if (infoRefSec > 0 && !sess.vueloOrigRefSec) {
+              sess.vueloOrigRefSec = infoRefSec;
             }
             sess.lastSeen = Date.now();
             currentSessionTab = tab;
@@ -1392,8 +1419,10 @@
             lastSeq: 0,
             minSeq: null,
             minServerTs: null,
+            seqResetRetried: false,
             excludedTurns: {},
-            vueloRefSec: vueloRefSec,
+            vueloRefSec: infoCanonSec || vueloRefSec,
+            vueloOrigRefSec: infoRefSec || vueloRefSec,
             activated: true,
             hasRealEvents: false,
             lastSeen: Date.now()
@@ -1471,7 +1500,7 @@
       }
 
       window.FlosStreamV2.integracion = {
-        version: 10,
+        version: 11,
         usaSuscripcion: usaSuscripcion,
         usaObserver: false,
         debounceMs: SYNC_DEBOUNCE_MS,
