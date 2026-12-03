@@ -1012,6 +1012,8 @@
   }
   .opciones .opc.orden.sel > .ord,.opciones .opc.escupir.sel > .ord{background:inherit;color:#000}
   @media (pointer:coarse){ .orden > .ord,.escupir > .ord{font-size:11px;line-height:13px;top:-8px} .opciones .opc.orden,.opciones .opc.escupir{padding-top:13px} }
+  .opciones .opc .mod{display:block;margin-top:5px;font-size:12px;line-height:1.3;opacity:.75}
+  .opciones .opc .mod:empty,.opciones .opc.conf .mod{display:none}
   .sistema .cuerpo{color:var(--gris)}
   /* los mensajes se muestran siempre enteros: no hay plegado (facundo, 2026-09-10) */
   .cuerpo .ok{color:var(--verde)}
