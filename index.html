@@ -13,8 +13,8 @@
 <meta http-equiv="expires" content="0">
 <meta name="referrer" content="no-referrer">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="agente-web-version" content="4.688">
-<link rel="manifest" href="manifest.json?v=4.688">
+<meta name="agente-web-version" content="4.689">
+<link rel="manifest" href="manifest.json?v=4.689">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -27,7 +27,7 @@
      el texto del chat va en la paleta fluo (resaltar()): **negrita** amarilla, `code` cian, ## magenta,
      tablas con cabecera y filas alternadas, --- verde tenue, [tag] verde, ORDEN:/PROPUESTA: amarillo.
      lo chequea `python3 -m recetas.prueba_web_color` (va adentro de prueba_web). -->
-<link id="cssppal" rel="stylesheet" href="estilos.css?v=4.688">
+<link id="cssppal" rel="stylesheet" href="estilos.css?v=4.689">
 <link id="csstema" rel="stylesheet" href="tema-facu.css?v=4.682">
 <link id="cssstreamv2" rel="stylesheet" href="stream-v2.css?v=5">
 <style id="css-dock-mac">
@@ -83,6 +83,80 @@ body.arrastrando-liscaja, body.arrastrando-liscaja * {
 }
 body.arrastrando-liscaja #sellistas {
   overflow: hidden !important;
+}
+</style>
+<style id="css-cajas-dif">
+/* 7003 {cajas-multiples-diferencial}: contraste visual para variantes diferenciales ("como A, pero ...") */
+.opciones .opc.dif .dif-pill {
+  display: inline-block;
+  font-size: 11px;
+  line-height: 1.3;
+  font-weight: 600;
+  padding: 1px 6px;
+  margin: 0 0 6px 0;
+  border-radius: 3px;
+  border: 1px solid var(--bc, currentColor);
+  color: var(--bc, currentColor);
+  background: rgba(34, 211, 238, 0.12);
+  letter-spacing: 0.01em;
+}
+.opciones .opc.C.dif .dif-pill,
+.opciones .opc.F.dif .dif-pill,
+.opciones .opc.I.dif .dif-pill {
+  background: rgba(255, 79, 216, 0.12);
+}
+.opciones .opc.A.dif .dif-pill,
+.opciones .opc.D.dif .dif-pill,
+.opciones .opc.G.dif .dif-pill {
+  background: rgba(57, 255, 20, 0.12);
+}
+.opciones .opc.dif .dif-txt {
+  display: block;
+  border-left: 2px solid var(--bc, currentColor);
+  padding: 4px 6px 4px 8px;
+  background: rgba(34, 211, 238, 0.07);
+  border-radius: 0 3px 3px 0;
+  color: var(--blanco, #e8e8e8);
+}
+.opciones .opc.C.dif .dif-txt,
+.opciones .opc.F.dif .dif-txt,
+.opciones .opc.I.dif .dif-txt {
+  background: rgba(255, 79, 216, 0.07);
+}
+.opciones .opc.dif .dif-vs {
+  display: block;
+  margin-top: 6px;
+  font-size: 12px;
+  line-height: 1.35;
+  color: #b8c4cc;
+}
+.opciones .opc.dif .dif-vs b {
+  font-weight: 600;
+  color: var(--amarillo, #ffd60a);
+}
+.opciones .opc .dif-base-hi {
+  background: rgba(57, 255, 20, 0.14);
+  color: var(--blanco, #e8e8e8);
+  border-bottom: 1px solid var(--verde, #39ff14);
+  padding: 0 2px;
+  border-radius: 2px;
+}
+.opciones .opc.sel .dif-pill {
+  color: #000;
+  border-color: #000;
+  background: rgba(0, 0, 0, 0.12);
+}
+.opciones .opc.sel .dif-txt {
+  color: #000;
+  border-left-color: #000;
+  background: rgba(0, 0, 0, 0.08);
+}
+.opciones .opc.sel .dif-vs,
+.opciones .opc.sel .dif-vs b,
+.opciones .opc.sel .dif-base-hi {
+  color: #000;
+  background: rgba(0, 0, 0, 0.10);
+  border-bottom-color: #000;
 }
 </style>
 </head>
@@ -5432,8 +5506,155 @@ function _opcionesDeMsgParaSlug(m){
   });
   return res;
 }
+function _limpiarTagsPrefijoCajaWeb(txt){
+  return String(txt || "")
+    .replace(/^(?:(?:\{[a-z0-9][a-z0-9-]{0,63}\}|\[[^\]\n]+\])\s*)+/i, "")
+    .trim();
+}
+function separarDiferencialCajaWeb(txt, letra, listaOps){
+  var s = _limpiarTagsPrefijoCajaWeb(txt);
+  if(!s || /^\s*implementar\s+en\s+secuencia\s+primero\b/i.test(s)) return null;
+  // Exigir letra MAYUSCULA [A-P] real en el texto original para no confundir la preposicion "a"
+  var reDifStrict = /^\s*(?:(?:[Ll]o\s+mismo\s+que|[Mm]ismo\s+que|[Ii]gual\s+que|[Cc]omo|[Ll]o\s+de|[IÍií]dem|[Dd]iferencia\s+(?:con|vs\.?|respecto\s+a)|[Dd]istint[oa]\s+(?:a|de)|[Vv]ariante\s+de|[Bb]ase)\s+(?:(?:en\s+)?(?:la\s+)?(?:opci[oó]n\s+|caja\s+)?)?)([A-P])(?![A-Za-z0-9_-])(?:\s*[,;:\-–—]?\s*(pero|salvo(?:\s+que)?|excepto(?:\s+que)?|aunque|en\s+cambio|con\s+la\s+diferencia\s+de(?:\s+que)?|cambia(?:ndo)?)\b)?\s*[,;:\-–—]?\s*(.+?)\s*$/;
+  var m = reDifStrict.exec(s);
+  if(!m) return null;
+  var baseL = m[1].toUpperCase();
+  var propia = String(letra || "").toUpperCase();
+  if(propia && baseL === propia) return null;
+  var dif = String(m[3] || "").trim();
+  if(!dif || /^(?:y|\+|,)\s*(?:la\s+)?[A-P](?:\s*[.!])?\s*$/.test(dif)) return null;
+  var porLet = {};
+  if(Array.isArray(listaOps) && listaOps.length){
+    for(var i = 0; i < listaOps.length; i++){
+      var ol = String((listaOps[i] && listaOps[i].letra) || "").toUpperCase();
+      if(ol) porLet[ol] = listaOps[i];
+    }
+    if(!porLet[baseL]) return null;
+  }
+  var con = String(m[2] || "").trim().toLowerCase();
+  var neg = /^(?:sin|no|ni|nunca|salvo|excepto|evitar|evitando|mantener\s+intact[oa]|manteniendo\s+intact[oa]|omitir|omitiendo|sacar|sacando|quitar|quitando)\b/i.test(dif)
+    || con === "salvo" || con === "salvo que" || con === "excepto" || con === "excepto que";
+  return {base: baseL, baseOpc: porLet[baseL] || null, conector: con, diferencia: dif, negativa: neg, cuerpo: s};
+}
+function _normTokDifWeb(tok){
+  var t = String(tok || "").toLowerCase();
+  try{ t = t.normalize("NFD").replace(/[\u0300-\u036f]/g, ""); }catch(x){}
+  return t.replace(/^[`"'“(¡¿]+|[`"'”),.;:!?]+$/g, "");
+}
+function _capInicialDifWeb(s){
+  s = String(s || "").trim();
+  if(!s) return "";
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+function _minInicialDifWeb(s){
+  s = String(s || "").trim();
+  if(!s || s.length < 2) return s;
+  var prim = s.split(/\s+/)[0] || "";
+  if(prim === prim.toUpperCase() || /^(?:CX|MVP)-\d+|^(?:Shopify|DynamoDB?|BundleShopifyApp|Awtomic|Jira|Slack|GitHub|Intercom|WhatsApp|Gmail|Facundo|Susan|Hafner|Fatcork|FLOS|In\b|Needs\b|Verify\b)/.test(prim)) return s;
+  if(/[A-ZÁÉÍÓÚÑ]/.test(s.charAt(0)) && /[a-záéíóúñ]/.test(s.charAt(1))) return s.charAt(0).toLowerCase() + s.slice(1);
+  return s;
+}
+var _RE_ARRANQUE_CX_WEB = /^(?:Primero\s+(?:pasar|asignarle|confirmar)\s+(?:CX|MVP)-\d+[^;\n]{0,240}?\bantes\s+de\s+ejecutar\s+cambios;\s*luego\s+)+/i;
+var _RE_COLA_HORA_WEB = /(?:\s*[.;,]\s*|\s+)(?:corre|sale|queda\s+lista\s+para\s+correr)\s+ahora(?:\s+mismo)?(?:\s+en\s+paralelo)?\.?\s*$/i;
+var _PREPS_ARRASTRE_WEB = {a:1, al:1, con:1, de:1, del:1, el:1, en:1, hacia:1, la:1, las:1, los:1, para:1, por:1, sin:1, sobre:1, su:1, sus:1, un:1, una:1};
+function extraerDiferenciaCajasWeb(textoA, textoB, letraBase, letraB){
+  var rawA = String(textoA || "").trim(), rawB = String(textoB || "").trim();
+  if(!rawA || !rawB) return null;
+  if(/\[\s*escupir\b|\(\s*acci[oó]n\s+[^)]+\)/i.test(rawA) || /\[\s*escupir\b|\(\s*acci[oó]n\s+[^)]+\)/i.test(rawB)) return null;
+  var cuerpoA = (cajaVista(rawA).texto || _limpiarTagsPrefijoCajaWeb(rawA)).trim();
+  var cuerpoB = (cajaVista(rawB).texto || _limpiarTagsPrefijoCajaWeb(rawB)).trim();
+  if(!cuerpoA || !cuerpoB || /^\s*implementar\s+en\s+secuencia\s+primero\b/i.test(cuerpoB)) return null;
+  if(separarDiferencialCajaWeb(cuerpoB, letraB)) return null;
+  var coreA = cuerpoA.replace(_RE_ARRANQUE_CX_WEB, "").trim();
+  var coreB = cuerpoB.replace(_RE_ARRANQUE_CX_WEB, "").trim();
+  if(coreA.length < 45 || coreB.length < 40) return null;
+  var mCa = _RE_COLA_HORA_WEB.exec(coreA), mCb = _RE_COLA_HORA_WEB.exec(coreB);
+  var cmpA = coreA, cmpB = coreB;
+  if(mCa && mCb && _normTokDifWeb(mCa[0]) === _normTokDifWeb(mCb[0])){
+    cmpA = coreA.slice(0, mCa.index).trim();
+    cmpB = coreB.slice(0, mCb.index).trim();
+  }
+  var toksA = cmpA.match(/\S+/g) || [], toksB = cmpB.match(/\S+/g) || [];
+  if(toksA.length < 8 || toksB.length < 7) return null;
+  var nA = toksA.map(_normTokDifWeb), nB = toksB.map(_normTokDifWeb);
+  if(nA.length === nB.length && nA.every(function(w, idx){ return w === nB[idx]; })) return null;
+  var pref = 0, limP = Math.min(nA.length, nB.length);
+  while(pref < limP && nA[pref] === nB[pref]) pref++;
+  var suff = 0, limS = Math.min(nA.length - pref, nB.length - pref);
+  while(suff < limS && nA[nA.length - 1 - suff] === nB[nB.length - 1 - suff]) suff++;
+  var shared = pref + suff, minW = Math.min(nA.length, nB.length);
+  var ratio = shared / Math.max(1, minW);
+  if(shared < 6 || ratio < 0.52) return null;
+  var endA = toksA.length - suff, endB = toksB.length - suff;
+  var midA = toksA.slice(pref, endA), midB = toksB.slice(pref, endB);
+  if(!midA.length && !midB.length) return null;
+  if(midB.length > Math.max(12, Math.floor(toksB.length * 0.62))) return null;
+  if(midB.length && pref > 0 && (midB.length <= 4 || _PREPS_ARRASTRE_WEB[_normTokDifWeb(midB[0])])){
+    var retro = 0, pCur = pref;
+    while(retro < 3 && pCur > 0){
+      var prevRaw = toksA[pCur - 1];
+      if(/[.;:?!]$/.test(prevRaw)) break;
+      pCur--; retro++;
+      if(/^(?:en|a|al|con|sin|para|por|sobre|hacia)$/.test(_normTokDifWeb(prevRaw))) break;
+    }
+    if(pCur < pref){ midA = toksA.slice(pCur, endA); midB = toksB.slice(pCur, endB); }
+  }
+  var cleanEdge = function(arr){ return arr.join(" ").trim().replace(/^[,;:\-–—]+|[,;:\-–—]+$/g, "").trim(); };
+  var sA = cleanEdge(midA), sB = cleanEdge(midB);
+  var difTxt = "";
+  if(!sB && sA){
+    var quita = sA.replace(/^(?:y|e|adem[aá]s|tambi[eé]n)\s+/i, "").trim();
+    difTxt = /^(?:sin|no)\s+/i.test(quita)
+      ? ("Con " + quita.replace(/^(?:sin|no)\s+/i, "").trim())
+      : ("Sin " + _minInicialDifWeb(quita));
+  }else if(sB && !sA){
+    var agr = sB.replace(/^(?:y|e)\s+/i, "").trim();
+    difTxt = /^(?:sin|no|salvo|excepto|en\s+vez\s+de|en\s+lugar\s+de|adem[aá]s|tambi[eé]n|manten\w*|evit\w*)\b/i.test(agr)
+      ? _capInicialDifWeb(agr)
+      : ("Además, " + _minInicialDifWeb(agr));
+  }else{
+    difTxt = _capInicialDifWeb(sB.replace(/^(?:y|e)\s+/i, "").trim());
+  }
+  if(difTxt && !/[.!?]$/.test(difTxt) && /\.$/.test(coreB)) difTxt += ".";
+  var ahorro = cuerpoB.length - difTxt.length;
+  if(sB && ahorro < 25 && difTxt.length >= Math.floor(cuerpoB.length * 0.78)) return null;
+  return {
+    tipo: "detectado",
+    baseLetra: String(letraBase || "A").toUpperCase(),
+    etiqueta: "como " + String(letraBase || "A").toUpperCase() + " · cambia",
+    diferencia: difTxt,
+    enVezDe: sA.replace(/^(?:y|e)\s+/i, "").replace(/\.$/, "").trim(),
+    ratio: Math.round(ratio * 1000) / 1000
+  };
+}
+function analizarDiferencialCajaWeb(o, listaOps){
+  if(!o || o.escupir || !Array.isArray(listaOps) || listaOps.length < 2) return null;
+  var letU = String(o.letra || "").toUpperCase();
+  if(!letU) return null;
+  var exp = separarDiferencialCajaWeb(o.texto, letU, listaOps);
+  if(exp){
+    var visExp = cajaVista(exp.diferencia).texto || exp.diferencia;
+    return {
+      tipo: "explicito",
+      baseLetra: exp.base,
+      baseOpc: exp.baseOpc,
+      etiqueta: "como " + exp.base + " · cambia",
+      diferencia: _capInicialDifWeb(visExp),
+      enVezDe: ""
+    };
+  }
+  var baseOpc = null;
+  for(var i = 0; i < listaOps.length; i++){
+    if(listaOps[i] && !listaOps[i].escupir){ baseOpc = listaOps[i]; break; }
+  }
+  if(!baseOpc || String(baseOpc.letra || "").toUpperCase() === letU) return null;
+  var det = extraerDiferenciaCajasWeb(baseOpc.texto, o.texto, baseOpc.letra, letU);
+  if(!det) return null;
+  det.baseOpc = baseOpc;
+  return det;
+}
 function _refsOpcionesBrevesWeb(txt, letra, listaOps){
-  var s = String(txt || "").replace(/^(?:\[[^\]\n]{1,40}\]\s*)+/, "").replace(/^\{[a-z0-9][a-z0-9-]{0,39}\}\s*/i, "").trim();
+  var s = _limpiarTagsPrefijoCajaWeb(txt);
   if(!s || !listaOps || !listaOps.length) return [];
   var propia = String(letra || "").toUpperCase();
   var porLet = {}, letrasDisp = [];
@@ -5444,9 +5665,11 @@ function _refsOpcionesBrevesWeb(txt, letra, listaOps){
   var refs = [], addL = function(l){
     if(l && l !== propia && porLet[l] && refs.indexOf(l) < 0) refs.push(l);
   };
-  var reRef = /\b(?:lo\s+mismo\s+que|igual\s+que|como|lo\s+de|[ií]dem)\s+(?:en\s+)?(?:la\s+)?(?:opci[oó]n\s+|caja\s+)?([A-P])\b/g;
+  var reRef = /\b(?:lo\s+mismo\s+que|mismo\s+que|igual\s+que|como|lo\s+de|[ií]dem|diferencia\s+(?:con|vs\.?|respecto\s+a)|distint[oa]\s+(?:a|de)|variante\s+de|base)\s+(?:en\s+)?(?:la\s+)?(?:opci[oó]n\s+|caja\s+)?([A-P])\b/g;
   var mr;
   while((mr = reRef.exec(s))) addL(mr[1]);
+  var reRefCap = /\b(?:Lo\s+mismo\s+que|Mismo\s+que|Igual\s+que|Como|Lo\s+de|[IÍ]dem|Diferencia\s+(?:con|vs\.?|respecto\s+a)|Distint[oa]\s+(?:a|de)|Variante\s+de|Base)\s+(?:en\s+)?(?:la\s+)?(?:opci[oó]n\s+|caja\s+)?([A-P])\b/g;
+  while((mr = reRefCap.exec(s))) addL(mr[1]);
   var reComb = /(?:^|[\s:(])(?:(?:hacer|ejecutar|correr|aplicar|combinar|encolar|mandar|seguir\s+con|las\s+dos|ambas|ambos|primero|en\s+secuencia|juntas|juntos|las\s+opciones|opciones|cajas|la\s+opci[oó]n|opci[oó]n|la\s+caja|caja|la|las)\s+)*(?:la\s+)?([A-P])(?:\s*(?:,|y(?:\s+(?:luego|despu[eé]s|tambi[eé]n))?|\+|m[aá]s|seguida\s+de|luego|despu[eé]s)\s+(?:(?:la|opci[oó]n|caja)\s+)?([A-P]))+(?![A-Za-z0-9_-])/g;
   var mc;
   while((mc = reComb.exec(s))){
@@ -5517,12 +5740,28 @@ function _slugBaseOpcionWeb(m, o, listaOps){
     var candC = _normSlugWeb(piezasC.join("-"));
     if(candC && !_esSlugInvalidoWeb(candC, oid, "")) return candC;
   }else if(refs.length === 1){
-    var extras = _palabrasDescriptivasWeb(vis, temaM, exclBase, 2);
+    var difS = separarDiferencialCajaWeb(vis, o && o.letra, listaOps);
+    var fuenteDif = (difS && difS.diferencia) ? difS.diferencia : vis;
+    var extras = _palabrasDescriptivasWeb(fuenteDif, temaM, exclBase, 2);
+    var esNegExp = /^\s*(?:sin|no|salvo|excepto)\b/i.test(fuenteDif)
+      || !!(difS && (difS.conector === "salvo" || difS.conector === "salvo que" || difS.conector === "excepto" || difS.conector === "excepto que"));
+    if(esNegExp && extras.length && extras[0] !== "sin") extras = ["sin"].concat(extras.slice(0, 2));
     var exclR = {};
     if(tk) exclR[tk] = 1;
     extras.forEach(function(w){ exclR[w] = 1; });
-    var baseR = _palabrasDescriptivasWeb(refs[0].texto, temaM, exclR, 2);
-    var cand1 = _normSlugWeb((tk ? [tk] : []).concat(baseR.slice(0, 2), extras.slice(0, 2)).join("-"));
+    var baseR = _palabraClaveOpcionWeb(refs[0].texto, temaM, exclR);
+    if(!baseR.length) baseR = _palabrasDescriptivasWeb(refs[0].texto, temaM, exclR, 2);
+    else if(!tk && extras.length <= 2){
+      var exB2 = {};
+      Object.keys(exclR).forEach(function(k){ exB2[k] = 1; });
+      baseR.forEach(function(w){ exB2[w] = 1; });
+      baseR = baseR.concat(_palabrasDescriptivasWeb(refs[0].texto, temaM, exB2, 1));
+    }
+    var pBase = baseR.slice(0, tk ? 1 : 2), pExt = extras.slice(0, 3);
+    var pTot = (tk ? [tk] : []).concat(pBase, pExt);
+    while(pTot.join("-").length > 40 && pBase.length > 0){ pBase.pop(); pTot = (tk ? [tk] : []).concat(pBase, pExt); }
+    while(pTot.join("-").length > 40 && pExt.length > 1){ pExt.pop(); pTot = (tk ? [tk] : []).concat(pBase, pExt); }
+    var cand1 = _normSlugWeb(pTot.join("-"));
     if(cand1 && !_esSlugInvalidoWeb(cand1, oid, "")) return cand1;
   }
   var ws = _palabrasDescriptivasWeb(vis, temaM, exclBase, 3);
@@ -5597,19 +5836,89 @@ function _slugsCompatiblesCaja(m, o){
   add(_slugCajaOrdenLegacy(m, o));
   return out;
 }
+function resolverCuerpoDiferencialWeb(m, o){
+  var raw = String((o && o.texto) || "").trim();
+  var letra = String((o && o.letra) || "A").toUpperCase();
+  var listaOps = _opcionesDeMsgParaSlug(m);
+  var dif = separarDiferencialCajaWeb(raw, letra, listaOps);
+  if(!dif || !listaOps.length){
+    return {esDiferencial: false, cuerpo: raw, baseLetras: [], bases: []};
+  }
+  var porLet = {};
+  for(var i = 0; i < listaOps.length; i++){
+    var ol = String((listaOps[i] && listaOps[i].letra) || "").toUpperCase();
+    if(ol) porLet[ol] = listaOps[i];
+  }
+  var bases = [], vistos = {};
+  vistos[letra] = 1;
+  var cola = [dif.base];
+  while(cola.length){
+    var lb = cola.shift();
+    if(!lb || vistos[lb] || !porLet[lb]) continue;
+    vistos[lb] = 1;
+    var rawB = String(porLet[lb].texto || "").trim();
+    var limB = _limpiarTagsPrefijoCajaWeb(rawB.replace(/\[base\s+resuelta\s+de\s+la\s+caja\s+[A-P]\s*:[^\]]*\]/ig, " "))
+      .replace(/^\s*(?:\[pestana\s+[\w\/#-]+\]\s*)?tema\s+[\w\/#-]+\s*:\s*/i, "")
+      .replace(/\[/g, "(").replace(/\]/g, ")").replace(/\s{2,}/g, " ").trim();
+    bases.push({letra: lb, texto: limB, raw: rawB});
+    var sub = separarDiferencialCajaWeb(rawB, lb, listaOps);
+    if(sub && !vistos[sub.base]) cola.push(sub.base);
+  }
+  if(!bases.length) return {esDiferencial: false, cuerpo: raw, baseLetras: [], bases: []};
+  var cuerpo = raw
+    .replace(/^\s*(?:\[pestana\s+[\w\/#-]+\]\s*)?tema\s+[\w\/#-]+\s*:\s*/i, "")
+    .replace(/(?:^|\s+)\{[a-z0-9][a-z0-9-]{0,63}\}(?=\s|$)/i, " ")
+    .replace(/\s{2,}/g, " ").trim();
+  // Heredar tags tecnicos faltantes (`[modelo:]`, `[toca:]`, `[hilo:]`) desde la base si la variante los omitio
+  var rawPrim = bases[bases.length - 1].raw;
+  var rawInm = bases[0].raw;
+  var heredar = [
+    /\[\s*modelo\s*:[^\]\n]+\]/i,
+    /\[\s*toca\s*:[^\]\n]+\]/i,
+    /\[\s*hilo\s*:[^\]\n]+\]/i
+  ];
+  var prefH = [];
+  heredar.forEach(function(rx){
+    if(!rx.test(cuerpo)){
+      var mh = rx.exec(rawInm) || rx.exec(rawPrim);
+      if(mh) prefH.push(mh[0]);
+    }
+  });
+  if(prefH.length) cuerpo = prefH.join(" ") + " " + cuerpo;
+  var marcas = [];
+  for(var k = bases.length - 1; k >= 0; k--){
+    var bk = bases[k];
+    if(bk.texto && cuerpo.toLowerCase().indexOf("[base resuelta de la caja " + bk.letra.toLowerCase() + ":") < 0){
+      marcas.push("[base resuelta de la caja " + bk.letra + ": " + bk.texto + "]");
+    }
+  }
+  if(marcas.length) cuerpo = (cuerpo + " " + marcas.join(" ")).trim();
+  return {
+    esDiferencial: true,
+    cuerpo: cuerpo,
+    baseLetras: bases.map(function(x){ return x.letra; }),
+    bases: bases.map(function(x){ return {letra: x.letra, texto: x.texto}; })
+  };
+}
 function ordenCajaLinea(m, o, tema){
   var t = normTema(tema || (m && (m.tema || m.tag)) || temaActivo() || "flos");
   if(!t || t === AUTO) t = "flos";
   var pref = esClon(t) ? ("[pestana " + t + "] tema " + baseTema(t) + ": ") : ("tema " + t + ": ");
   var slug = slugCajaOrden(m, o);
   if(o && slug) o._slugDesc = slug;
-  var cuerpo = String((o && o.texto) || "").trim()
+  var resDif = resolverCuerpoDiferencialWeb(m, o);
+  var cuerpo = (resDif.esDiferencial ? resDif.cuerpo : String((o && o.texto) || "").trim())
     .replace(/^\s*(?:\[pestana\s+[\w\/#-]+\]\s*)?tema\s+[\w\/#-]+\s*:\s*/i, "")
     .replace(/(?:^|\s+)\{[a-z0-9][a-z0-9-]{0,63}\}(?=\s|$)/i, " ")
     .replace(/\s{2,}/g, " ").trim();
   var letra = String((o && o.letra) || "A").toUpperCase();
-  var firma = /facundo toc[oó] la caja/i.test(cuerpo) ? "" :
-    (" [facundo tocó la caja " + letra + " y ese es su texto literal: hacer SOLO eso, ninguna otra letra del menú autoriza nada; el contexto está en la charla previa de la pestaña]");
+  var firma = /facundo toc[oó] la caja/i.test(cuerpo) ? "" : (
+    resDif.esDiferencial
+      ? (" [facundo tocó la caja " + letra + " y ese es su texto literal: aplicar la base completa de la caja " +
+         resDif.baseLetras.join(", ") + " con la modificación puntual de la caja " + letra +
+         "; ninguna otra letra del menú autoriza nada; el contexto está en la charla previa de la pestaña]")
+      : (" [facundo tocó la caja " + letra + " y ese es su texto literal: hacer SOLO eso, ninguna otra letra del menú autoriza nada; el contexto está en la charla previa de la pestaña]")
+  );
   var tagPest = /\[pestana\s+[\w\/#-]+\]/i.test(pref + " " + cuerpo) ? "" : (" [pestana " + t + "]");
   return "orden: " + pref + (slug ? "{" + slug + "} " : "") + cuerpo + firma + tagPest;
 }
@@ -6567,6 +6876,17 @@ function nodoCajas(m, lista_){
   var diaCajaMsg = diaBA(fecha(m && m.iso));
   if(diaCajaMsg) caja.dataset.diaMsg = diaCajaMsg;
   cajaMsg[k] = m;
+  // 7003 {cajas-multiples-diferencial}: detectar variantes diferenciales (explícitas o legadas casi duplicadas)
+  var difPorLet = {}, hiBasePorLet = {};
+  if(lista_.length > 1){
+    lista_.forEach(function(opD){
+      var d = analizarDiferencialCajaWeb(opD, lista_);
+      if(d){
+        difPorLet[opD.letra] = d;
+        if(d.enVezDe && d.enVezDe.length >= 10 && !hiBasePorLet[d.baseLetra]) hiBasePorLet[d.baseLetra] = d.enVezDe;
+      }
+    });
+  }
   lista_.forEach(function(o){
     var b = document.createElement("button");
     b.type = "button"; b.className = "opc " + o.letra; b.dataset.letra = o.letra;
@@ -6575,7 +6895,48 @@ function nodoCajas(m, lista_){
                   '<span class="chkenv" aria-hidden="true">\u2713</span>';   // 2080: `enviada`, lo pinta `.sel`
     b.querySelector(".l").textContent = lista_.length > 1 ? o.letra : "";
     var vista = cajaVista(o.texto);   // 2026-10-15 (orden 3752): sin tags a la vista, el modelo en palabras
-    b.querySelector(".t").textContent = vista.texto;
+    var elT = b.querySelector(".t");
+    var difO = difPorLet[o.letra] || null;
+    if(difO){
+      b.classList.add("dif");
+      b.dataset.difBase = difO.baseLetra;
+      b.dataset.difModo = difO.tipo;
+      var pill = document.createElement("span");
+      pill.className = "dif-pill";
+      pill.textContent = difO.etiqueta;
+      var dTxt = document.createElement("span");
+      dTxt.className = "dif-txt";
+      dTxt.textContent = difO.diferencia;
+      elT.appendChild(pill);
+      elT.appendChild(document.createTextNode(" "));
+      elT.appendChild(dTxt);
+      if(difO.tipo === "detectado" && difO.enVezDe && difO.enVezDe.length <= 180){
+        var dVs = document.createElement("span");
+        dVs.className = "dif-vs";
+        var bLbl = document.createElement("b");
+        bLbl.textContent = "en vez de " + difO.baseLetra + ": ";
+        dVs.appendChild(bLbl);
+        dVs.appendChild(document.createTextNode(difO.enVezDe));
+        elT.appendChild(document.createTextNode(" "));
+        elT.appendChild(dVs);
+      }
+    }else if(hiBasePorLet[o.letra]){
+      b.dataset.difOrigen = "1";
+      var fragHi = hiBasePorLet[o.letra];
+      var posHi = vista.texto.indexOf(fragHi);
+      if(posHi >= 0){
+        if(posHi > 0) elT.appendChild(document.createTextNode(vista.texto.slice(0, posHi)));
+        var mkHi = document.createElement("mark");
+        mkHi.className = "dif-base-hi";
+        mkHi.textContent = vista.texto.slice(posHi, posHi + fragHi.length);
+        elT.appendChild(mkHi);
+        if(posHi + fragHi.length < vista.texto.length) elT.appendChild(document.createTextNode(vista.texto.slice(posHi + fragHi.length)));
+      }else{
+        elT.textContent = vista.texto;
+      }
+    }else{
+      elT.textContent = vista.texto;
+    }
     // 6957 {arreglar-circuito-cajas-y-tablero}: distinguir de un vistazo la caja previa (`comandante`) de la ejecutable (`orden`)
     var modTxt = vista.meta || (o.escupir ? "pase previo al comandante · arma la orden antes de encolar" : (o.orden ? "orden ejecutable · encola al tocar" : ""));
     b.querySelector(".mod").textContent = modTxt;
@@ -21667,6 +22028,8 @@ window.__agente = {
   codigoCaja: codigoCaja, esCodigoCaja: esCodigoCaja, cajaCod: cajaCod,
   // 3868 {orden-directa-cola}: el envio directo de una caja `orden` a la cola y su revertir con `frenar {<slug>}`
   esCajaOrden: esCajaOrden, slugCajaOrden: slugCajaOrden, ordenCajaLinea: ordenCajaLinea,
+  separarDiferencialCajaWeb: separarDiferencialCajaWeb, analizarDiferencialCajaWeb: analizarDiferencialCajaWeb,
+  resolverCuerpoDiferencialWeb: resolverCuerpoDiferencialWeb,
   idFrenarCajaOrden: idFrenarCajaOrden, slugsCompatiblesCaja: _slugsCompatiblesCaja,
   frenarCajaLinea: frenarCajaLinea, ordenCajaMsg: ordenCajaMsg, esMensajeCaja: esMensajeCaja,
   esCajaEscupir: esCajaEscupir, esMensajeEscupir: esMensajeEscupir,
