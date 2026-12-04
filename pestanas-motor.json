@@ -276,66 +276,66 @@
       "fila": "awtomic",
       "motor": "cadena",
       "modelo": "cadena",
-      "effort": "medium",
+      "effort": "low",
       "cuenta": "awtomic",
       "origen_motor": "cadena_fija",
       "origen_modelo": "cadena_fija",
       "origen_effort": "cadena_fija",
       "flags": [
         "--effort",
-        "medium"
+        "low"
       ],
       "flags_effort": [
         "--effort",
-        "medium"
+        "low"
       ],
       "primer_eslabon": {
         "motor": "agy",
-        "modelo": "gemini-4-carbon",
-        "effort": "medium",
-        "rol": "mid",
+        "modelo": "gemini-4-hydrogen",
+        "effort": "low",
+        "rol": "fast",
         "flags": [
           "--model",
-          "gemini-4-carbon-medium",
+          "gemini-4-hydrogen-low",
           "--effort",
-          "medium"
+          "low"
         ]
       },
       "segundo_eslabon": {
         "motor": "agy",
-        "modelo": "gemini-4-hydrogen",
-        "effort": "medium",
-        "rol": "fast",
+        "modelo": "gemini-4-carbon",
+        "effort": "low",
+        "rol": "mid",
         "flags": [
           "--model",
-          "gemini-4-hydrogen-medium",
+          "gemini-4-carbon-low",
           "--effort",
-          "medium"
+          "low"
         ]
       },
       "cadena": [
         {
           "motor": "agy",
-          "modelo": "gemini-4-carbon",
-          "effort": "medium",
-          "rol": "mid",
+          "modelo": "gemini-4-hydrogen",
+          "effort": "low",
+          "rol": "fast",
           "flags": [
             "--model",
-            "gemini-4-carbon-medium",
+            "gemini-4-hydrogen-low",
             "--effort",
-            "medium"
+            "low"
           ]
         },
         {
           "motor": "agy",
-          "modelo": "gemini-4-hydrogen",
-          "effort": "medium",
-          "rol": "fast",
+          "modelo": "gemini-4-carbon",
+          "effort": "low",
+          "rol": "mid",
           "flags": [
             "--model",
-            "gemini-4-hydrogen-medium",
+            "gemini-4-carbon-low",
             "--effort",
-            "medium"
+            "low"
           ]
         },
         {
@@ -353,13 +353,13 @@
         {
           "motor": "claude",
           "modelo": "sonnet",
-          "effort": "medium",
+          "effort": "low",
           "cuenta": "awtomic",
           "flags": [
             "--model",
             "sonnet",
             "--effort",
-            "medium"
+            "low"
           ]
         },
         {
@@ -380,66 +380,66 @@
       "fila": "awtomic",
       "motor": "cadena",
       "modelo": "cadena",
-      "effort": "medium",
+      "effort": "low",
       "cuenta": "awtomic",
       "origen_motor": "cadena_fija",
       "origen_modelo": "cadena_fija",
       "origen_effort": "cadena_fija",
       "flags": [
         "--effort",
-        "medium"
+        "low"
       ],
       "flags_effort": [
         "--effort",
-        "medium"
+        "low"
       ],
       "primer_eslabon": {
         "motor": "agy",
-        "modelo": "gemini-4-carbon",
-        "effort": "medium",
-        "rol": "mid",
+        "modelo": "gemini-4-hydrogen",
+        "effort": "low",
+        "rol": "fast",
         "flags": [
           "--model",
-          "gemini-4-carbon-medium",
+          "gemini-4-hydrogen-low",
           "--effort",
-          "medium"
+          "low"
         ]
       },
       "segundo_eslabon": {
         "motor": "agy",
-        "modelo": "gemini-4-hydrogen",
-        "effort": "medium",
-        "rol": "fast",
+        "modelo": "gemini-4-carbon",
+        "effort": "low",
+        "rol": "mid",
         "flags": [
           "--model",
-          "gemini-4-hydrogen-medium",
+          "gemini-4-carbon-low",
           "--effort",
-          "medium"
+          "low"
         ]
       },
       "cadena": [
         {
           "motor": "agy",
-          "modelo": "gemini-4-carbon",
-          "effort": "medium",
-          "rol": "mid",
+          "modelo": "gemini-4-hydrogen",
+          "effort": "low",
+          "rol": "fast",
           "flags": [
             "--model",
-            "gemini-4-carbon-medium",
+            "gemini-4-hydrogen-low",
             "--effort",
-            "medium"
+            "low"
           ]
         },
         {
           "motor": "agy",
-          "modelo": "gemini-4-hydrogen",
-          "effort": "medium",
-          "rol": "fast",
+          "modelo": "gemini-4-carbon",
+          "effort": "low",
+          "rol": "mid",
           "flags": [
             "--model",
-            "gemini-4-hydrogen-medium",
+            "gemini-4-carbon-low",
             "--effort",
-            "medium"
+            "low"
           ]
         },
         {
@@ -457,13 +457,13 @@
         {
           "motor": "claude",
           "modelo": "sonnet",
-          "effort": "medium",
+          "effort": "low",
           "cuenta": "awtomic",
           "flags": [
             "--model",
             "sonnet",
             "--effort",
-            "medium"
+            "low"
           ]
         },
         {
@@ -484,66 +484,66 @@
       "fila": "awtomic",
       "motor": "cadena",
       "modelo": "cadena",
-      "effort": "medium",
+      "effort": "low",
       "cuenta": "awtomic",
       "origen_motor": "cadena_fija",
       "origen_modelo": "cadena_fija",
       "origen_effort": "cadena_fija",
       "flags": [
         "--effort",
-        "medium"
+        "low"
       ],
       "flags_effort": [
         "--effort",
-        "medium"
+        "low"
       ],
       "primer_eslabon": {
         "motor": "agy",
-        "modelo": "gemini-4-carbon",
-        "effort": "medium",
-        "rol": "mid",
+        "modelo": "gemini-4-hydrogen",
+        "effort": "low",
+        "rol": "fast",
         "flags": [
           "--model",
-          "gemini-4-carbon-medium",
+          "gemini-4-hydrogen-low",
           "--effort",
-          "medium"
+          "low"
         ]
       },
       "segundo_eslabon": {
         "motor": "agy",
-        "modelo": "gemini-4-hydrogen",
-        "effort": "medium",
-        "rol": "fast",
+        "modelo": "gemini-4-carbon",
+        "effort": "low",
+        "rol": "mid",
         "flags": [
           "--model",
-          "gemini-4-hydrogen-medium",
+          "gemini-4-carbon-low",
           "--effort",
-          "medium"
+          "low"
         ]
       },
       "cadena": [
         {
           "motor": "agy",
-          "modelo": "gemini-4-carbon",
-          "effort": "medium",
-          "rol": "mid",
+          "modelo": "gemini-4-hydrogen",
+          "effort": "low",
+          "rol": "fast",
           "flags": [
             "--model",
-            "gemini-4-carbon-medium",
+            "gemini-4-hydrogen-low",
             "--effort",
-            "medium"
+            "low"
           ]
         },
         {
           "motor": "agy",
-          "modelo": "gemini-4-hydrogen",
-          "effort": "medium",
-          "rol": "fast",
+          "modelo": "gemini-4-carbon",
+          "effort": "low",
+          "rol": "mid",
           "flags": [
             "--model",
-            "gemini-4-hydrogen-medium",
+            "gemini-4-carbon-low",
             "--effort",
-            "medium"
+            "low"
           ]
         },
         {
@@ -561,13 +561,13 @@
         {
           "motor": "claude",
           "modelo": "sonnet",
-          "effort": "medium",
+          "effort": "low",
           "cuenta": "awtomic",
           "flags": [
             "--model",
             "sonnet",
             "--effort",
-            "medium"
+            "low"
           ]
         },
         {
@@ -588,66 +588,66 @@
       "fila": "awtomic",
       "motor": "cadena",
       "modelo": "cadena",
-      "effort": "medium",
+      "effort": "low",
       "cuenta": "awtomic",
       "origen_motor": "cadena_fija",
       "origen_modelo": "cadena_fija",
       "origen_effort": "cadena_fija",
       "flags": [
         "--effort",
-        "medium"
+        "low"
       ],
       "flags_effort": [
         "--effort",
-        "medium"
+        "low"
       ],
       "primer_eslabon": {
         "motor": "agy",
-        "modelo": "gemini-4-carbon",
-        "effort": "medium",
-        "rol": "mid",
+        "modelo": "gemini-4-hydrogen",
+        "effort": "low",
+        "rol": "fast",
         "flags": [
           "--model",
-          "gemini-4-carbon-medium",
+          "gemini-4-hydrogen-low",
           "--effort",
-          "medium"
+          "low"
         ]
       },
       "segundo_eslabon": {
         "motor": "agy",
-        "modelo": "gemini-4-hydrogen",
-        "effort": "medium",
-        "rol": "fast",
+        "modelo": "gemini-4-carbon",
+        "effort": "low",
+        "rol": "mid",
         "flags": [
           "--model",
-          "gemini-4-hydrogen-medium",
+          "gemini-4-carbon-low",
           "--effort",
-          "medium"
+          "low"
         ]
       },
       "cadena": [
         {
           "motor": "agy",
-          "modelo": "gemini-4-carbon",
-          "effort": "medium",
-          "rol": "mid",
+          "modelo": "gemini-4-hydrogen",
+          "effort": "low",
+          "rol": "fast",
           "flags": [
             "--model",
-            "gemini-4-carbon-medium",
+            "gemini-4-hydrogen-low",
             "--effort",
-            "medium"
+            "low"
           ]
         },
         {
           "motor": "agy",
-          "modelo": "gemini-4-hydrogen",
-          "effort": "medium",
-          "rol": "fast",
+          "modelo": "gemini-4-carbon",
+          "effort": "low",
+          "rol": "mid",
           "flags": [
             "--model",
-            "gemini-4-hydrogen-medium",
+            "gemini-4-carbon-low",
             "--effort",
-            "medium"
+            "low"
           ]
         },
         {
@@ -665,13 +665,13 @@
         {
           "motor": "claude",
           "modelo": "sonnet",
-          "effort": "medium",
+          "effort": "low",
           "cuenta": "awtomic",
           "flags": [
             "--model",
             "sonnet",
             "--effort",
-            "medium"
+            "low"
           ]
         },
         {
@@ -692,66 +692,66 @@
       "fila": "awtomic",
       "motor": "cadena",
       "modelo": "cadena",
-      "effort": "medium",
+      "effort": "low",
       "cuenta": "awtomic",
       "origen_motor": "cadena_fija",
       "origen_modelo": "cadena_fija",
       "origen_effort": "cadena_fija",
       "flags": [
         "--effort",
-        "medium"
+        "low"
       ],
       "flags_effort": [
         "--effort",
-        "medium"
+        "low"
       ],
       "primer_eslabon": {
         "motor": "agy",
-        "modelo": "gemini-4-carbon",
-        "effort": "medium",
-        "rol": "mid",
+        "modelo": "gemini-4-hydrogen",
+        "effort": "low",
+        "rol": "fast",
         "flags": [
           "--model",
-          "gemini-4-carbon-medium",
+          "gemini-4-hydrogen-low",
           "--effort",
-          "medium"
+          "low"
         ]
       },
       "segundo_eslabon": {
         "motor": "agy",
-        "modelo": "gemini-4-hydrogen",
-        "effort": "medium",
-        "rol": "fast",
+        "modelo": "gemini-4-carbon",
+        "effort": "low",
+        "rol": "mid",
         "flags": [
           "--model",
-          "gemini-4-hydrogen-medium",
+          "gemini-4-carbon-low",
           "--effort",
-          "medium"
+          "low"
         ]
       },
       "cadena": [
         {
           "motor": "agy",
-          "modelo": "gemini-4-carbon",
-          "effort": "medium",
-          "rol": "mid",
+          "modelo": "gemini-4-hydrogen",
+          "effort": "low",
+          "rol": "fast",
           "flags": [
             "--model",
-            "gemini-4-carbon-medium",
+            "gemini-4-hydrogen-low",
             "--effort",
-            "medium"
+            "low"
           ]
         },
         {
           "motor": "agy",
-          "modelo": "gemini-4-hydrogen",
-          "effort": "medium",
-          "rol": "fast",
+          "modelo": "gemini-4-carbon",
+          "effort": "low",
+          "rol": "mid",
           "flags": [
             "--model",
-            "gemini-4-hydrogen-medium",
+            "gemini-4-carbon-low",
             "--effort",
-            "medium"
+            "low"
           ]
         },
         {
@@ -769,13 +769,13 @@
         {
           "motor": "claude",
           "modelo": "sonnet",
-          "effort": "medium",
+          "effort": "low",
           "cuenta": "awtomic",
           "flags": [
             "--model",
             "sonnet",
             "--effort",
-            "medium"
+            "low"
           ]
         },
         {
@@ -796,66 +796,66 @@
       "fila": "awtomic",
       "motor": "cadena",
       "modelo": "cadena",
-      "effort": "medium",
+      "effort": "low",
       "cuenta": "awtomic",
       "origen_motor": "cadena_fija",
       "origen_modelo": "cadena_fija",
       "origen_effort": "cadena_fija",
       "flags": [
         "--effort",
-        "medium"
+        "low"
       ],
       "flags_effort": [
         "--effort",
-        "medium"
+        "low"
       ],
       "primer_eslabon": {
         "motor": "agy",
-        "modelo": "gemini-4-carbon",
-        "effort": "medium",
-        "rol": "mid",
+        "modelo": "gemini-4-hydrogen",
+        "effort": "low",
+        "rol": "fast",
         "flags": [
           "--model",
-          "gemini-4-carbon-medium",
+          "gemini-4-hydrogen-low",
           "--effort",
-          "medium"
+          "low"
         ]
       },
       "segundo_eslabon": {
         "motor": "agy",
-        "modelo": "gemini-4-hydrogen",
-        "effort": "medium",
-        "rol": "fast",
+        "modelo": "gemini-4-carbon",
+        "effort": "low",
+        "rol": "mid",
         "flags": [
           "--model",
-          "gemini-4-hydrogen-medium",
+          "gemini-4-carbon-low",
           "--effort",
-          "medium"
+          "low"
         ]
       },
       "cadena": [
         {
           "motor": "agy",
-          "modelo": "gemini-4-carbon",
-          "effort": "medium",
-          "rol": "mid",
+          "modelo": "gemini-4-hydrogen",
+          "effort": "low",
+          "rol": "fast",
           "flags": [
             "--model",
-            "gemini-4-carbon-medium",
+            "gemini-4-hydrogen-low",
             "--effort",
-            "medium"
+            "low"
           ]
         },
         {
           "motor": "agy",
-          "modelo": "gemini-4-hydrogen",
-          "effort": "medium",
-          "rol": "fast",
+          "modelo": "gemini-4-carbon",
+          "effort": "low",
+          "rol": "mid",
           "flags": [
             "--model",
-            "gemini-4-hydrogen-medium",
+            "gemini-4-carbon-low",
             "--effort",
-            "medium"
+            "low"
           ]
         },
         {
@@ -873,13 +873,13 @@
         {
           "motor": "claude",
           "modelo": "sonnet",
-          "effort": "medium",
+          "effort": "low",
           "cuenta": "awtomic",
           "flags": [
             "--model",
             "sonnet",
             "--effort",
-            "medium"
+            "low"
           ]
         },
         {
@@ -900,66 +900,66 @@
       "fila": "awtomic",
       "motor": "cadena",
       "modelo": "cadena",
-      "effort": "medium",
+      "effort": "low",
       "cuenta": "awtomic",
       "origen_motor": "cadena_fija",
       "origen_modelo": "cadena_fija",
       "origen_effort": "cadena_fija",
       "flags": [
         "--effort",
-        "medium"
+        "low"
       ],
       "flags_effort": [
         "--effort",
-        "medium"
+        "low"
       ],
       "primer_eslabon": {
         "motor": "agy",
-        "modelo": "gemini-4-carbon",
-        "effort": "medium",
-        "rol": "mid",
+        "modelo": "gemini-4-hydrogen",
+        "effort": "low",
+        "rol": "fast",
         "flags": [
           "--model",
-          "gemini-4-carbon-medium",
+          "gemini-4-hydrogen-low",
           "--effort",
-          "medium"
+          "low"
         ]
       },
       "segundo_eslabon": {
         "motor": "agy",
-        "modelo": "gemini-4-hydrogen",
-        "effort": "medium",
-        "rol": "fast",
+        "modelo": "gemini-4-carbon",
+        "effort": "low",
+        "rol": "mid",
         "flags": [
           "--model",
-          "gemini-4-hydrogen-medium",
+          "gemini-4-carbon-low",
           "--effort",
-          "medium"
+          "low"
         ]
       },
       "cadena": [
         {
           "motor": "agy",
-          "modelo": "gemini-4-carbon",
-          "effort": "medium",
-          "rol": "mid",
+          "modelo": "gemini-4-hydrogen",
+          "effort": "low",
+          "rol": "fast",
           "flags": [
             "--model",
-            "gemini-4-carbon-medium",
+            "gemini-4-hydrogen-low",
             "--effort",
-            "medium"
+            "low"
           ]
         },
         {
           "motor": "agy",
-          "modelo": "gemini-4-hydrogen",
-          "effort": "medium",
-          "rol": "fast",
+          "modelo": "gemini-4-carbon",
+          "effort": "low",
+          "rol": "mid",
           "flags": [
             "--model",
-            "gemini-4-hydrogen-medium",
+            "gemini-4-carbon-low",
             "--effort",
-            "medium"
+            "low"
           ]
         },
         {
@@ -977,13 +977,13 @@
         {
           "motor": "claude",
           "modelo": "sonnet",
-          "effort": "medium",
+          "effort": "low",
           "cuenta": "awtomic",
           "flags": [
             "--model",
             "sonnet",
             "--effort",
-            "medium"
+            "low"
           ]
         },
         {
@@ -1004,66 +1004,66 @@
       "fila": null,
       "motor": "cadena",
       "modelo": "cadena",
-      "effort": "medium",
+      "effort": "low",
       "cuenta": "personal",
       "origen_motor": "cadena_fija",
       "origen_modelo": "cadena_fija",
       "origen_effort": "cadena_fija",
       "flags": [
         "--effort",
-        "medium"
+        "low"
       ],
       "flags_effort": [
         "--effort",
-        "medium"
+        "low"
       ],
       "primer_eslabon": {
         "motor": "agy",
-        "modelo": "gemini-4-carbon",
-        "effort": "medium",
-        "rol": "mid",
+        "modelo": "gemini-4-hydrogen",
+        "effort": "low",
+        "rol": "fast",
         "flags": [
           "--model",
-          "gemini-4-carbon-medium",
+          "gemini-4-hydrogen-low",
           "--effort",
-          "medium"
+          "low"
         ]
       },
       "segundo_eslabon": {
         "motor": "agy",
-        "modelo": "gemini-4-hydrogen",
-        "effort": "medium",
-        "rol": "fast",
+        "modelo": "gemini-4-carbon",
+        "effort": "low",
+        "rol": "mid",
         "flags": [
           "--model",
-          "gemini-4-hydrogen-medium",
+          "gemini-4-carbon-low",
           "--effort",
-          "medium"
+          "low"
         ]
       },
       "cadena": [
         {
           "motor": "agy",
-          "modelo": "gemini-4-carbon",
-          "effort": "medium",
-          "rol": "mid",
+          "modelo": "gemini-4-hydrogen",
+          "effort": "low",
+          "rol": "fast",
           "flags": [
             "--model",
-            "gemini-4-carbon-medium",
+            "gemini-4-hydrogen-low",
             "--effort",
-            "medium"
+            "low"
           ]
         },
         {
           "motor": "agy",
-          "modelo": "gemini-4-hydrogen",
-          "effort": "medium",
-          "rol": "fast",
+          "modelo": "gemini-4-carbon",
+          "effort": "low",
+          "rol": "mid",
           "flags": [
             "--model",
-            "gemini-4-hydrogen-medium",
+            "gemini-4-carbon-low",
             "--effort",
-            "medium"
+            "low"
           ]
         },
         {
@@ -1081,13 +1081,13 @@
         {
           "motor": "claude",
           "modelo": "sonnet",
-          "effort": "medium",
+          "effort": "low",
           "cuenta": "personal",
           "flags": [
             "--model",
             "sonnet",
             "--effort",
-            "medium"
+            "low"
           ]
         },
         {
@@ -1108,66 +1108,66 @@
       "fila": "flos",
       "motor": "cadena",
       "modelo": "cadena",
-      "effort": "medium",
+      "effort": "low",
       "cuenta": "personal",
       "origen_motor": "cadena_fija",
       "origen_modelo": "cadena_fija",
       "origen_effort": "cadena_fija",
       "flags": [
         "--effort",
-        "medium"
+        "low"
       ],
       "flags_effort": [
         "--effort",
-        "medium"
+        "low"
       ],
       "primer_eslabon": {
         "motor": "agy",
-        "modelo": "gemini-4-carbon",
-        "effort": "medium",
-        "rol": "mid",
+        "modelo": "gemini-4-hydrogen",
+        "effort": "low",
+        "rol": "fast",
         "flags": [
           "--model",
-          "gemini-4-carbon-medium",
+          "gemini-4-hydrogen-low",
           "--effort",
-          "medium"
+          "low"
         ]
       },
       "segundo_eslabon": {
         "motor": "agy",
-        "modelo": "gemini-4-hydrogen",
-        "effort": "medium",
-        "rol": "fast",
+        "modelo": "gemini-4-carbon",
+        "effort": "low",
+        "rol": "mid",
         "flags": [
           "--model",
-          "gemini-4-hydrogen-medium",
+          "gemini-4-carbon-low",
           "--effort",
-          "medium"
+          "low"
         ]
       },
       "cadena": [
         {
           "motor": "agy",
-          "modelo": "gemini-4-carbon",
-          "effort": "medium",
-          "rol": "mid",
+          "modelo": "gemini-4-hydrogen",
+          "effort": "low",
+          "rol": "fast",
           "flags": [
             "--model",
-            "gemini-4-carbon-medium",
+            "gemini-4-hydrogen-low",
             "--effort",
-            "medium"
+            "low"
           ]
         },
         {
           "motor": "agy",
-          "modelo": "gemini-4-hydrogen",
-          "effort": "medium",
-          "rol": "fast",
+          "modelo": "gemini-4-carbon",
+          "effort": "low",
+          "rol": "mid",
           "flags": [
             "--model",
-            "gemini-4-hydrogen-medium",
+            "gemini-4-carbon-low",
             "--effort",
-            "medium"
+            "low"
           ]
         },
         {
@@ -1185,13 +1185,13 @@
         {
           "motor": "claude",
           "modelo": "sonnet",
-          "effort": "medium",
+          "effort": "low",
           "cuenta": "personal",
           "flags": [
             "--model",
             "sonnet",
             "--effort",
-            "medium"
+            "low"
           ]
         },
         {
@@ -1212,66 +1212,66 @@
       "fila": "flos",
       "motor": "cadena",
       "modelo": "cadena",
-      "effort": "medium",
+      "effort": "low",
       "cuenta": "personal",
       "origen_motor": "cadena_fija",
       "origen_modelo": "cadena_fija",
       "origen_effort": "cadena_fija",
       "flags": [
         "--effort",
-        "medium"
+        "low"
       ],
       "flags_effort": [
         "--effort",
-        "medium"
+        "low"
       ],
       "primer_eslabon": {
         "motor": "agy",
-        "modelo": "gemini-4-carbon",
-        "effort": "medium",
-        "rol": "mid",
+        "modelo": "gemini-4-hydrogen",
+        "effort": "low",
+        "rol": "fast",
         "flags": [
           "--model",
-          "gemini-4-carbon-medium",
+          "gemini-4-hydrogen-low",
           "--effort",
-          "medium"
+          "low"
         ]
       },
       "segundo_eslabon": {
         "motor": "agy",
-        "modelo": "gemini-4-hydrogen",
-        "effort": "medium",
-        "rol": "fast",
+        "modelo": "gemini-4-carbon",
+        "effort": "low",
+        "rol": "mid",
         "flags": [
           "--model",
-          "gemini-4-hydrogen-medium",
+          "gemini-4-carbon-low",
           "--effort",
-          "medium"
+          "low"
         ]
       },
       "cadena": [
         {
           "motor": "agy",
-          "modelo": "gemini-4-carbon",
-          "effort": "medium",
-          "rol": "mid",
+          "modelo": "gemini-4-hydrogen",
+          "effort": "low",
+          "rol": "fast",
           "flags": [
             "--model",
-            "gemini-4-carbon-medium",
+            "gemini-4-hydrogen-low",
             "--effort",
-            "medium"
+            "low"
           ]
         },
         {
           "motor": "agy",
-          "modelo": "gemini-4-hydrogen",
-          "effort": "medium",
-          "rol": "fast",
+          "modelo": "gemini-4-carbon",
+          "effort": "low",
+          "rol": "mid",
           "flags": [
             "--model",
-            "gemini-4-hydrogen-medium",
+            "gemini-4-carbon-low",
             "--effort",
-            "medium"
+            "low"
           ]
         },
         {
@@ -1289,13 +1289,13 @@
         {
           "motor": "claude",
           "modelo": "sonnet",
-          "effort": "medium",
+          "effort": "low",
           "cuenta": "personal",
           "flags": [
             "--model",
             "sonnet",
             "--effort",
-            "medium"
+            "low"
           ]
         },
         {
@@ -1338,66 +1338,66 @@
       "fila": "juegos",
       "motor": "cadena",
       "modelo": "cadena",
-      "effort": "medium",
+      "effort": "low",
       "cuenta": "personal",
       "origen_motor": "cadena_fija",
       "origen_modelo": "cadena_fija",
       "origen_effort": "cadena_fija",
       "flags": [
         "--effort",
-        "medium"
+        "low"
       ],
       "flags_effort": [
         "--effort",
-        "medium"
+        "low"
       ],
       "primer_eslabon": {
         "motor": "agy",
-        "modelo": "gemini-4-carbon",
-        "effort": "medium",
-        "rol": "mid",
+        "modelo": "gemini-4-hydrogen",
+        "effort": "low",
+        "rol": "fast",
         "flags": [
           "--model",
-          "gemini-4-carbon-medium",
+          "gemini-4-hydrogen-low",
           "--effort",
-          "medium"
+          "low"
         ]
       },
       "segundo_eslabon": {
         "motor": "agy",
-        "modelo": "gemini-4-hydrogen",
-        "effort": "medium",
-        "rol": "fast",
+        "modelo": "gemini-4-carbon",
+        "effort": "low",
+        "rol": "mid",
         "flags": [
           "--model",
-          "gemini-4-hydrogen-medium",
+          "gemini-4-carbon-low",
           "--effort",
-          "medium"
+          "low"
         ]
       },
       "cadena": [
         {
           "motor": "agy",
-          "modelo": "gemini-4-carbon",
-          "effort": "medium",
-          "rol": "mid",
+          "modelo": "gemini-4-hydrogen",
+          "effort": "low",
+          "rol": "fast",
           "flags": [
             "--model",
-            "gemini-4-carbon-medium",
+            "gemini-4-hydrogen-low",
             "--effort",
-            "medium"
+            "low"
           ]
         },
         {
           "motor": "agy",
-          "modelo": "gemini-4-hydrogen",
-          "effort": "medium",
-          "rol": "fast",
+          "modelo": "gemini-4-carbon",
+          "effort": "low",
+          "rol": "mid",
           "flags": [
             "--model",
-            "gemini-4-hydrogen-medium",
+            "gemini-4-carbon-low",
             "--effort",
-            "medium"
+            "low"
           ]
         },
         {
@@ -1415,13 +1415,13 @@
         {
           "motor": "claude",
           "modelo": "sonnet",
-          "effort": "medium",
+          "effort": "low",
           "cuenta": "personal",
           "flags": [
             "--model",
             "sonnet",
             "--effort",
-            "medium"
+            "low"
           ]
         },
         {
@@ -1442,66 +1442,66 @@
       "fila": "juegos",
       "motor": "cadena",
       "modelo": "cadena",
-      "effort": "medium",
+      "effort": "low",
       "cuenta": "personal",
       "origen_motor": "cadena_fija",
       "origen_modelo": "cadena_fija",
       "origen_effort": "cadena_fija",
       "flags": [
         "--effort",
-        "medium"
+        "low"
       ],
       "flags_effort": [
         "--effort",
-        "medium"
+        "low"
       ],
       "primer_eslabon": {
         "motor": "agy",
-        "modelo": "gemini-4-carbon",
-        "effort": "medium",
-        "rol": "mid",
+        "modelo": "gemini-4-hydrogen",
+        "effort": "low",
+        "rol": "fast",
         "flags": [
           "--model",
-          "gemini-4-carbon-medium",
+          "gemini-4-hydrogen-low",
           "--effort",
-          "medium"
+          "low"
         ]
       },
       "segundo_eslabon": {
         "motor": "agy",
-        "modelo": "gemini-4-hydrogen",
-        "effort": "medium",
-        "rol": "fast",
+        "modelo": "gemini-4-carbon",
+        "effort": "low",
+        "rol": "mid",
         "flags": [
           "--model",
-          "gemini-4-hydrogen-medium",
+          "gemini-4-carbon-low",
           "--effort",
-          "medium"
+          "low"
         ]
       },
       "cadena": [
         {
           "motor": "agy",
-          "modelo": "gemini-4-carbon",
-          "effort": "medium",
-          "rol": "mid",
+          "modelo": "gemini-4-hydrogen",
+          "effort": "low",
+          "rol": "fast",
           "flags": [
             "--model",
-            "gemini-4-carbon-medium",
+            "gemini-4-hydrogen-low",
             "--effort",
-            "medium"
+            "low"
           ]
         },
         {
           "motor": "agy",
-          "modelo": "gemini-4-hydrogen",
-          "effort": "medium",
-          "rol": "fast",
+          "modelo": "gemini-4-carbon",
+          "effort": "low",
+          "rol": "mid",
           "flags": [
             "--model",
-            "gemini-4-hydrogen-medium",
+            "gemini-4-carbon-low",
             "--effort",
-            "medium"
+            "low"
           ]
         },
         {
@@ -1519,13 +1519,13 @@
         {
           "motor": "claude",
           "modelo": "sonnet",
-          "effort": "medium",
+          "effort": "low",
           "cuenta": "personal",
           "flags": [
             "--model",
             "sonnet",
             "--effort",
-            "medium"
+            "low"
           ]
         },
         {
@@ -1546,66 +1546,66 @@
       "fila": null,
       "motor": "cadena",
       "modelo": "cadena",
-      "effort": "medium",
+      "effort": "low",
       "cuenta": "personal",
       "origen_motor": "cadena_fija",
       "origen_modelo": "cadena_fija",
       "origen_effort": "cadena_fija",
       "flags": [
         "--effort",
-        "medium"
+        "low"
       ],
       "flags_effort": [
         "--effort",
-        "medium"
+        "low"
       ],
       "primer_eslabon": {
         "motor": "agy",
-        "modelo": "gemini-4-carbon",
-        "effort": "medium",
-        "rol": "mid",
+        "modelo": "gemini-4-hydrogen",
+        "effort": "low",
+        "rol": "fast",
         "flags": [
           "--model",
-          "gemini-4-carbon-medium",
+          "gemini-4-hydrogen-low",
           "--effort",
-          "medium"
+          "low"
         ]
       },
       "segundo_eslabon": {
         "motor": "agy",
-        "modelo": "gemini-4-hydrogen",
-        "effort": "medium",
-        "rol": "fast",
+        "modelo": "gemini-4-carbon",
+        "effort": "low",
+        "rol": "mid",
         "flags": [
           "--model",
-          "gemini-4-hydrogen-medium",
+          "gemini-4-carbon-low",
           "--effort",
-          "medium"
+          "low"
         ]
       },
       "cadena": [
         {
           "motor": "agy",
-          "modelo": "gemini-4-carbon",
-          "effort": "medium",
-          "rol": "mid",
+          "modelo": "gemini-4-hydrogen",
+          "effort": "low",
+          "rol": "fast",
           "flags": [
             "--model",
-            "gemini-4-carbon-medium",
+            "gemini-4-hydrogen-low",
             "--effort",
-            "medium"
+            "low"
           ]
         },
         {
           "motor": "agy",
-          "modelo": "gemini-4-hydrogen",
-          "effort": "medium",
-          "rol": "fast",
+          "modelo": "gemini-4-carbon",
+          "effort": "low",
+          "rol": "mid",
           "flags": [
             "--model",
-            "gemini-4-hydrogen-medium",
+            "gemini-4-carbon-low",
             "--effort",
-            "medium"
+            "low"
           ]
         },
         {
@@ -1623,13 +1623,13 @@
         {
           "motor": "claude",
           "modelo": "sonnet",
-          "effort": "medium",
+          "effort": "low",
           "cuenta": "personal",
           "flags": [
             "--model",
             "sonnet",
             "--effort",
-            "medium"
+            "low"
           ]
         },
         {
@@ -1650,66 +1650,66 @@
       "fila": null,
       "motor": "cadena",
       "modelo": "cadena",
-      "effort": "medium",
+      "effort": "low",
       "cuenta": "personal",
       "origen_motor": "cadena_fija",
       "origen_modelo": "cadena_fija",
       "origen_effort": "cadena_fija",
       "flags": [
         "--effort",
-        "medium"
+        "low"
       ],
       "flags_effort": [
         "--effort",
-        "medium"
+        "low"
       ],
       "primer_eslabon": {
         "motor": "agy",
-        "modelo": "gemini-4-carbon",
-        "effort": "medium",
-        "rol": "mid",
+        "modelo": "gemini-4-hydrogen",
+        "effort": "low",
+        "rol": "fast",
         "flags": [
           "--model",
-          "gemini-4-carbon-medium",
+          "gemini-4-hydrogen-low",
           "--effort",
-          "medium"
+          "low"
         ]
       },
       "segundo_eslabon": {
         "motor": "agy",
-        "modelo": "gemini-4-hydrogen",
-        "effort": "medium",
-        "rol": "fast",
+        "modelo": "gemini-4-carbon",
+        "effort": "low",
+        "rol": "mid",
         "flags": [
           "--model",
-          "gemini-4-hydrogen-medium",
+          "gemini-4-carbon-low",
           "--effort",
-          "medium"
+          "low"
         ]
       },
       "cadena": [
         {
           "motor": "agy",
-          "modelo": "gemini-4-carbon",
-          "effort": "medium",
-          "rol": "mid",
+          "modelo": "gemini-4-hydrogen",
+          "effort": "low",
+          "rol": "fast",
           "flags": [
             "--model",
-            "gemini-4-carbon-medium",
+            "gemini-4-hydrogen-low",
             "--effort",
-            "medium"
+            "low"
           ]
         },
         {
           "motor": "agy",
-          "modelo": "gemini-4-hydrogen",
-          "effort": "medium",
-          "rol": "fast",
+          "modelo": "gemini-4-carbon",
+          "effort": "low",
+          "rol": "mid",
           "flags": [
             "--model",
-            "gemini-4-hydrogen-medium",
+            "gemini-4-carbon-low",
             "--effort",
-            "medium"
+            "low"
           ]
         },
         {
@@ -1727,13 +1727,13 @@
         {
           "motor": "claude",
           "modelo": "sonnet",
-          "effort": "medium",
+          "effort": "low",
           "cuenta": "personal",
           "flags": [
             "--model",
             "sonnet",
             "--effort",
-            "medium"
+            "low"
           ]
         },
         {
@@ -1754,66 +1754,66 @@
       "fila": "plata",
       "motor": "cadena",
       "modelo": "cadena",
-      "effort": "medium",
+      "effort": "low",
       "cuenta": "personal",
       "origen_motor": "cadena_fija",
       "origen_modelo": "cadena_fija",
       "origen_effort": "cadena_fija",
       "flags": [
         "--effort",
-        "medium"
+        "low"
       ],
       "flags_effort": [
         "--effort",
-        "medium"
+        "low"
       ],
       "primer_eslabon": {
         "motor": "agy",
-        "modelo": "gemini-4-carbon",
-        "effort": "medium",
-        "rol": "mid",
+        "modelo": "gemini-4-hydrogen",
+        "effort": "low",
+        "rol": "fast",
         "flags": [
           "--model",
-          "gemini-4-carbon-medium",
+          "gemini-4-hydrogen-low",
           "--effort",
-          "medium"
+          "low"
         ]
       },
       "segundo_eslabon": {
         "motor": "agy",
-        "modelo": "gemini-4-hydrogen",
-        "effort": "medium",
-        "rol": "fast",
+        "modelo": "gemini-4-carbon",
+        "effort": "low",
+        "rol": "mid",
         "flags": [
           "--model",
-          "gemini-4-hydrogen-medium",
+          "gemini-4-carbon-low",
           "--effort",
-          "medium"
+          "low"
         ]
       },
       "cadena": [
         {
           "motor": "agy",
-          "modelo": "gemini-4-carbon",
-          "effort": "medium",
-          "rol": "mid",
+          "modelo": "gemini-4-hydrogen",
+          "effort": "low",
+          "rol": "fast",
           "flags": [
             "--model",
-            "gemini-4-carbon-medium",
+            "gemini-4-hydrogen-low",
             "--effort",
-            "medium"
+            "low"
           ]
         },
         {
           "motor": "agy",
-          "modelo": "gemini-4-hydrogen",
-          "effort": "medium",
-          "rol": "fast",
+          "modelo": "gemini-4-carbon",
+          "effort": "low",
+          "rol": "mid",
           "flags": [
             "--model",
-            "gemini-4-hydrogen-medium",
+            "gemini-4-carbon-low",
             "--effort",
-            "medium"
+            "low"
           ]
         },
         {
@@ -1831,13 +1831,13 @@
         {
           "motor": "claude",
           "modelo": "sonnet",
-          "effort": "medium",
+          "effort": "low",
           "cuenta": "personal",
           "flags": [
             "--model",
             "sonnet",
             "--effort",
-            "medium"
+            "low"
           ]
         },
         {
@@ -1858,66 +1858,66 @@
       "fila": "plata",
       "motor": "cadena",
       "modelo": "cadena",
-      "effort": "medium",
+      "effort": "low",
       "cuenta": "personal",
       "origen_motor": "cadena_fija",
       "origen_modelo": "cadena_fija",
       "origen_effort": "cadena_fija",
       "flags": [
         "--effort",
-        "medium"
+        "low"
       ],
       "flags_effort": [
         "--effort",
-        "medium"
+        "low"
       ],
       "primer_eslabon": {
         "motor": "agy",
-        "modelo": "gemini-4-carbon",
-        "effort": "medium",
-        "rol": "mid",
+        "modelo": "gemini-4-hydrogen",
+        "effort": "low",
+        "rol": "fast",
         "flags": [
           "--model",
-          "gemini-4-carbon-medium",
+          "gemini-4-hydrogen-low",
           "--effort",
-          "medium"
+          "low"
         ]
       },
       "segundo_eslabon": {
         "motor": "agy",
-        "modelo": "gemini-4-hydrogen",
-        "effort": "medium",
-        "rol": "fast",
+        "modelo": "gemini-4-carbon",
+        "effort": "low",
+        "rol": "mid",
         "flags": [
           "--model",
-          "gemini-4-hydrogen-medium",
+          "gemini-4-carbon-low",
           "--effort",
-          "medium"
+          "low"
         ]
       },
       "cadena": [
         {
           "motor": "agy",
-          "modelo": "gemini-4-carbon",
-          "effort": "medium",
-          "rol": "mid",
+          "modelo": "gemini-4-hydrogen",
+          "effort": "low",
+          "rol": "fast",
           "flags": [
             "--model",
-            "gemini-4-carbon-medium",
+            "gemini-4-hydrogen-low",
             "--effort",
-            "medium"
+            "low"
           ]
         },
         {
           "motor": "agy",
-          "modelo": "gemini-4-hydrogen",
-          "effort": "medium",
-          "rol": "fast",
+          "modelo": "gemini-4-carbon",
+          "effort": "low",
+          "rol": "mid",
           "flags": [
             "--model",
-            "gemini-4-hydrogen-medium",
+            "gemini-4-carbon-low",
             "--effort",
-            "medium"
+            "low"
           ]
         },
         {
@@ -1935,13 +1935,13 @@
         {
           "motor": "claude",
           "modelo": "sonnet",
-          "effort": "medium",
+          "effort": "low",
           "cuenta": "personal",
           "flags": [
             "--model",
             "sonnet",
             "--effort",
-            "medium"
+            "low"
           ]
         },
         {
@@ -1962,66 +1962,66 @@
       "fila": null,
       "motor": "cadena",
       "modelo": "cadena",
-      "effort": "medium",
+      "effort": "low",
       "cuenta": "personal",
       "origen_motor": "cadena_fija",
       "origen_modelo": "cadena_fija",
       "origen_effort": "cadena_fija",
       "flags": [
         "--effort",
-        "medium"
+        "low"
       ],
       "flags_effort": [
         "--effort",
-        "medium"
+        "low"
       ],
       "primer_eslabon": {
         "motor": "agy",
-        "modelo": "gemini-4-carbon",
-        "effort": "medium",
-        "rol": "mid",
+        "modelo": "gemini-4-hydrogen",
+        "effort": "low",
+        "rol": "fast",
         "flags": [
           "--model",
-          "gemini-4-carbon-medium",
+          "gemini-4-hydrogen-low",
           "--effort",
-          "medium"
+          "low"
         ]
       },
       "segundo_eslabon": {
         "motor": "agy",
-        "modelo": "gemini-4-hydrogen",
-        "effort": "medium",
-        "rol": "fast",
+        "modelo": "gemini-4-carbon",
+        "effort": "low",
+        "rol": "mid",
         "flags": [
           "--model",
-          "gemini-4-hydrogen-medium",
+          "gemini-4-carbon-low",
           "--effort",
-          "medium"
+          "low"
         ]
       },
       "cadena": [
         {
           "motor": "agy",
-          "modelo": "gemini-4-carbon",
-          "effort": "medium",
-          "rol": "mid",
+          "modelo": "gemini-4-hydrogen",
+          "effort": "low",
+          "rol": "fast",
           "flags": [
             "--model",
-            "gemini-4-carbon-medium",
+            "gemini-4-hydrogen-low",
             "--effort",
-            "medium"
+            "low"
           ]
         },
         {
           "motor": "agy",
-          "modelo": "gemini-4-hydrogen",
-          "effort": "medium",
-          "rol": "fast",
+          "modelo": "gemini-4-carbon",
+          "effort": "low",
+          "rol": "mid",
           "flags": [
             "--model",
-            "gemini-4-hydrogen-medium",
+            "gemini-4-carbon-low",
             "--effort",
-            "medium"
+            "low"
           ]
         },
         {
@@ -2039,13 +2039,13 @@
         {
           "motor": "claude",
           "modelo": "sonnet",
-          "effort": "medium",
+          "effort": "low",
           "cuenta": "personal",
           "flags": [
             "--model",
             "sonnet",
             "--effort",
-            "medium"
+            "low"
           ]
         },
         {
@@ -2066,66 +2066,66 @@
       "fila": "server",
       "motor": "cadena",
       "modelo": "cadena",
-      "effort": "medium",
+      "effort": "low",
       "cuenta": "personal",
       "origen_motor": "cadena_fija",
       "origen_modelo": "cadena_fija",
       "origen_effort": "cadena_fija",
       "flags": [
         "--effort",
-        "medium"
+        "low"
       ],
       "flags_effort": [
         "--effort",
-        "medium"
+        "low"
       ],
       "primer_eslabon": {
         "motor": "agy",
-        "modelo": "gemini-4-carbon",
-        "effort": "medium",
-        "rol": "mid",
+        "modelo": "gemini-4-hydrogen",
+        "effort": "low",
+        "rol": "fast",
         "flags": [
           "--model",
-          "gemini-4-carbon-medium",
+          "gemini-4-hydrogen-low",
           "--effort",
-          "medium"
+          "low"
         ]
       },
       "segundo_eslabon": {
         "motor": "agy",
-        "modelo": "gemini-4-hydrogen",
-        "effort": "medium",
-        "rol": "fast",
+        "modelo": "gemini-4-carbon",
+        "effort": "low",
+        "rol": "mid",
         "flags": [
           "--model",
-          "gemini-4-hydrogen-medium",
+          "gemini-4-carbon-low",
           "--effort",
-          "medium"
+          "low"
         ]
       },
       "cadena": [
         {
           "motor": "agy",
-          "modelo": "gemini-4-carbon",
-          "effort": "medium",
-          "rol": "mid",
+          "modelo": "gemini-4-hydrogen",
+          "effort": "low",
+          "rol": "fast",
           "flags": [
             "--model",
-            "gemini-4-carbon-medium",
+            "gemini-4-hydrogen-low",
             "--effort",
-            "medium"
+            "low"
           ]
         },
         {
           "motor": "agy",
-          "modelo": "gemini-4-hydrogen",
-          "effort": "medium",
-          "rol": "fast",
+          "modelo": "gemini-4-carbon",
+          "effort": "low",
+          "rol": "mid",
           "flags": [
             "--model",
-            "gemini-4-hydrogen-medium",
+            "gemini-4-carbon-low",
             "--effort",
-            "medium"
+            "low"
           ]
         },
         {
@@ -2143,13 +2143,13 @@
         {
           "motor": "claude",
           "modelo": "sonnet",
-          "effort": "medium",
+          "effort": "low",
           "cuenta": "personal",
           "flags": [
             "--model",
             "sonnet",
             "--effort",
-            "medium"
+            "low"
           ]
         },
         {
@@ -2170,66 +2170,66 @@
       "fila": null,
       "motor": "cadena",
       "modelo": "cadena",
-      "effort": "medium",
+      "effort": "low",
       "cuenta": "personal",
       "origen_motor": "cadena_fija",
       "origen_modelo": "cadena_fija",
       "origen_effort": "cadena_fija",
       "flags": [
         "--effort",
-        "medium"
+        "low"
       ],
       "flags_effort": [
         "--effort",
-        "medium"
+        "low"
       ],
       "primer_eslabon": {
         "motor": "agy",
-        "modelo": "gemini-4-carbon",
-        "effort": "medium",
-        "rol": "mid",
+        "modelo": "gemini-4-hydrogen",
+        "effort": "low",
+        "rol": "fast",
         "flags": [
           "--model",
-          "gemini-4-carbon-medium",
+          "gemini-4-hydrogen-low",
           "--effort",
-          "medium"
+          "low"
         ]
       },
       "segundo_eslabon": {
         "motor": "agy",
-        "modelo": "gemini-4-hydrogen",
-        "effort": "medium",
-        "rol": "fast",
+        "modelo": "gemini-4-carbon",
+        "effort": "low",
+        "rol": "mid",
         "flags": [
           "--model",
-          "gemini-4-hydrogen-medium",
+          "gemini-4-carbon-low",
           "--effort",
-          "medium"
+          "low"
         ]
       },
       "cadena": [
         {
           "motor": "agy",
-          "modelo": "gemini-4-carbon",
-          "effort": "medium",
-          "rol": "mid",
+          "modelo": "gemini-4-hydrogen",
+          "effort": "low",
+          "rol": "fast",
           "flags": [
             "--model",
-            "gemini-4-carbon-medium",
+            "gemini-4-hydrogen-low",
             "--effort",
-            "medium"
+            "low"
           ]
         },
         {
           "motor": "agy",
-          "modelo": "gemini-4-hydrogen",
-          "effort": "medium",
-          "rol": "fast",
+          "modelo": "gemini-4-carbon",
+          "effort": "low",
+          "rol": "mid",
           "flags": [
             "--model",
-            "gemini-4-hydrogen-medium",
+            "gemini-4-carbon-low",
             "--effort",
-            "medium"
+            "low"
           ]
         },
         {
@@ -2247,13 +2247,13 @@
         {
           "motor": "claude",
           "modelo": "sonnet",
-          "effort": "medium",
+          "effort": "low",
           "cuenta": "personal",
           "flags": [
             "--model",
             "sonnet",
             "--effort",
-            "medium"
+            "low"
           ]
         },
         {
@@ -2307,7 +2307,7 @@
     },
     "flos": {
       "motor": "claude",
-      "modelo": "cadena"
+      "modelo": "fable"
     },
     "flos#2": {
       "motor": "agy",
@@ -2421,14 +2421,14 @@
   "perfiles": {
     "chat": {
       "motor": "agy",
-      "modelo": "gemini-4-carbon",
-      "effort": "medium",
-      "rol": "mid",
+      "modelo": "gemini-4-hydrogen",
+      "effort": "low",
+      "rol": "fast",
       "flags": [
         "--model",
-        "gemini-4-carbon-medium",
+        "gemini-4-hydrogen-low",
         "--effort",
-        "medium"
+        "low"
       ]
     },
     "comandante": {
@@ -2495,26 +2495,26 @@
   "cadena_chat": [
     {
       "motor": "agy",
-      "modelo": "gemini-4-carbon",
-      "effort": "medium",
-      "rol": "mid",
+      "modelo": "gemini-4-hydrogen",
+      "effort": "low",
+      "rol": "fast",
       "flags": [
         "--model",
-        "gemini-4-carbon-medium",
+        "gemini-4-hydrogen-low",
         "--effort",
-        "medium"
+        "low"
       ]
     },
     {
       "motor": "agy",
-      "modelo": "gemini-4-hydrogen",
-      "effort": "medium",
-      "rol": "fast",
+      "modelo": "gemini-4-carbon",
+      "effort": "low",
+      "rol": "mid",
       "flags": [
         "--model",
-        "gemini-4-hydrogen-medium",
+        "gemini-4-carbon-low",
         "--effort",
-        "medium"
+        "low"
       ]
     },
     {
@@ -2532,13 +2532,13 @@
     {
       "motor": "claude",
       "modelo": "sonnet",
-      "effort": "medium",
+      "effort": "low",
       "cuenta": "personal",
       "flags": [
         "--model",
         "sonnet",
         "--effort",
-        "medium"
+        "low"
       ]
     },
     {

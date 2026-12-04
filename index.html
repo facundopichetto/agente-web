@@ -13,8 +13,8 @@
 <meta http-equiv="expires" content="0">
 <meta name="referrer" content="no-referrer">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="agente-web-version" content="4.683">
-<link rel="manifest" href="manifest.json?v=4.683">
+<meta name="agente-web-version" content="4.684">
+<link rel="manifest" href="manifest.json?v=4.684">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -27,7 +27,7 @@
      el texto del chat va en la paleta fluo (resaltar()): **negrita** amarilla, `code` cian, ## magenta,
      tablas con cabecera y filas alternadas, --- verde tenue, [tag] verde, ORDEN:/PROPUESTA: amarillo.
      lo chequea `python3 -m recetas.prueba_web_color` (va adentro de prueba_web). -->
-<link id="cssppal" rel="stylesheet" href="estilos.css?v=4.683">
+<link id="cssppal" rel="stylesheet" href="estilos.css?v=4.684">
 <link id="csstema" rel="stylesheet" href="tema-facu.css?v=4.682">
 <link id="cssstreamv2" rel="stylesheet" href="stream-v2.css?v=5">
 <style id="css-dock-mac">
@@ -2004,43 +2004,68 @@ function pintarTabs(){
   // 2300 {visible}: lo mismo con el input del nombre: un poll del buzon no le saca el teclado a facundo
   var _te = clonesMod ? clonesMod.tabEdit() : null;
   if(_te && document.activeElement === _te.input) return;
-  barra.innerHTML = "";
-  tabs.forEach(function(t){
-    var b = document.createElement("button");
-    b.type = "button";
-    b.className = "tab" + (t === temaActivo() ? " activo" : "") + (esperaTab(t) ? " espera" : "");
-    b.dataset.tema = t;
-    b.textContent = visibleTab(t);        // 2300 {visible}: el visible del clon, nunca el id crudo
-    // punto 4 (facundo): todas las pestañas deben siempre mostrar x , y las principales el +
-    if(clonable(t) && padreTema(t) === t && !esClon(t)){
-      var mas = document.createElement("span");
-      mas.className = "mas"; mas.textContent = "+"; mas.dataset.clonar = t;
-      mas.title = normTema(t) === TEMA_TICKET ? "pestaña de un ticket (cx5129, mvp6484)"
-                                              : "otra pestaña de " + t;
-      b.appendChild(mas);
+  var tAct = temaActivo();
+  // 6965 {acelerar-chat-y-tablero}: al cambiar de pestaña sin cambios en la lista/nombres/esperas,
+  // actualizar `.activo` en el lugar evita destruir y recrear toda la barra en cada toque.
+  var sigTabs = tabs.map(function(t){
+    return t + "\x01" + visibleTab(t) + "\x01" + (esperaTab(t) ? 1 : 0) + "\x01" +
+           (clonable(t) && padreTema(t) === t && !esClon(t) ? 1 : 0) + "\x01" + (esModo(t) ? 1 : 0);
+  }).join("\x02");
+  var botonesEx = (barra.__tabsSig === sigTabs && !barra.querySelector(".tabnom")) ? barra.querySelectorAll("button.tab[data-tema]") : null;
+  var mismoOrden = !!(botonesEx && botonesEx.length === tabs.length);
+  if(mismoOrden){
+    for(var oi = 0; oi < tabs.length; oi++){
+      if(botonesEx[oi].dataset.tema !== tabs[oi]){ mismoOrden = false; break; }
     }
-    if(!esModo(t)){
-      var x = document.createElement("span");
-      x.className = "x"; x.textContent = "×"; x.dataset.cerrar = t;
-      b.appendChild(x);
+  }
+  if(mismoOrden){
+    for(var bi = 0; bi < botonesEx.length; bi++){
+      var tb = botonesEx[bi];
+      var esAct = tb.dataset.tema === tAct;
+      if(tb.classList.contains("activo") !== esAct) tb.classList.toggle("activo", esAct);
     }
-    barra.appendChild(b);
-  });
-  // 6167 {centrado-pestanas}: el `+` principal lleva el mismo `span.mas` que el de cada pestaña, asi el css lo
-  // dibuja y lo centra igual (a media altura de las minusculas) y no queda mas abajo que los otros
-  var nueva = btnBarra("", "nueva_tab");
-  var masNueva = document.createElement("span");
-  masNueva.className = "mas"; masNueva.textContent = "+";
-  nueva.appendChild(masNueva);
-  barra.appendChild(nueva);
+  } else {
+    barra.__tabsSig = sigTabs;
+    barra.innerHTML = "";
+    var fragTabs = document.createDocumentFragment();
+    tabs.forEach(function(t){
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "tab" + (t === tAct ? " activo" : "") + (esperaTab(t) ? " espera" : "");
+      b.dataset.tema = t;
+      b.textContent = visibleTab(t);        // 2300 {visible}: el visible del clon, nunca el id crudo
+      // punto 4 (facundo): todas las pestañas deben siempre mostrar x , y las principales el +
+      if(clonable(t) && padreTema(t) === t && !esClon(t)){
+        var mas = document.createElement("span");
+        mas.className = "mas"; mas.textContent = "+"; mas.dataset.clonar = t;
+        mas.title = normTema(t) === TEMA_TICKET ? "pestaña de un ticket (cx5129, mvp6484)"
+                                                : "otra pestaña de " + t;
+        b.appendChild(mas);
+      }
+      if(!esModo(t)){
+        var x = document.createElement("span");
+        x.className = "x"; x.textContent = "×"; x.dataset.cerrar = t;
+        b.appendChild(x);
+      }
+      fragTabs.appendChild(b);
+    });
+    // 6167 {centrado-pestanas}: el `+` principal lleva el mismo `span.mas` que el de cada pestaña, asi el css lo
+    // dibuja y lo centra igual (a media altura de las minusculas) y no queda mas abajo que los otros
+    var nueva = btnBarra("", "nueva_tab");
+    var masNueva = document.createElement("span");
+    masNueva.className = "mas"; masNueva.textContent = "+";
+    nueva.appendChild(masNueva);
+    fragTabs.appendChild(nueva);
+    var r = document.createElement("span"); r.className = "relleno";
+    fragTabs.appendChild(r);
+    barra.appendChild(fragTabs);
+  }
   // Selector de modelo y effort por pestaña en la cabecera (PLAN-pestanas.md P12, orden 3307)
   pintarFilaMotor();
-  var r = document.createElement("span"); r.className = "relleno";
-  barra.appendChild(r);
   $("prompt").textContent = "/";   // 1631: glifo de comandos (antes `f>`)
   fueraDelGesto(guardarLayout);   // 2149 {pestana}: guardar y publicar el layout no va adentro del toque
-  cajaDeTema(temaActivo());     // cada pestaña se lleva su borrador y trae el suyo
-  scrollTabActiva();
+  cajaDeTema(tAct);     // cada pestaña se lleva su borrador y trae el suyo
+  if(!_enAbrirTab) scrollTabActiva();
 }
 // scroll automatico con scrollIntoView a la pestana activa (3561 {pestanas-mobile-scroll})
 function scrollTabActiva(suave){
@@ -2087,7 +2112,7 @@ function filaDeTab(tAct){
   var _perfilChat = (cfgMotor && cfgMotor.perfiles && cfgMotor.perfiles.chat) || {};
   var _modSosDef = _perfilSos.modelo || _modelosAgyVivos[0] || "gemini-4-neon";
   var _effSosDef = _perfilSos.effort || "xhigh";
-  var _effChatDef = _perfilChat.effort || "medium";
+  var _effChatDef = _perfilChat.effort || "low";
 
   if(act === "flos/sos"){
     if(cfgMotor && cfgMotor.filas && cfgMotor.filas["flos/sos"]) return cfgMotor.filas["flos/sos"];
@@ -2102,7 +2127,7 @@ function filaDeTab(tAct){
     if(cfgMotor.filas[act]) return cfgMotor.filas[act];
     if(cfgMotor.filas[base]) return cfgMotor.filas[base];
   }
-  var agyFallback = _modelosAgyVivos.length ? _modelosAgyVivos : ["gemini-4-carbon", "gemini-4-hydrogen", "gemini-4-neon"];
+  var agyFallback = _modelosAgyVivos.length ? _modelosAgyVivos : ["gemini-4-hydrogen", "gemini-4-carbon", "gemini-4-neon"];
   return {
     modelos: ["cadena"].concat(agyFallback).concat(["sonnet", "opus", "claude"]),
     modelo_default: "cadena",
@@ -2423,25 +2448,27 @@ function pintarFilaMotor(){
 }
 
 // ---------- acciones de pestañas ----------
+var _enAbrirTab = false;
 function abrirTab(tema){
   tema = tema === AUTO ? AUTO : normTema(tema);
   if(!esTema(tema) && tema !== AUTO){ sistema("tema desconocido: " + tema, "error"); return; }
   if(tabs.indexOf(tema) < 0) tabs.push(tema);
   marcarTabAbierta(tema);
   activo = tema;
-  // 2149 {pestana}: el toque pinta YA, con lo que hay en memoria (los nodos de esa pestaña siguen armados en
-  // `nodoCache`, asi que es colgarlos de nuevo). el fetch de la charla va fuera del gesto.
+  // 2149 {pestana} + 6965 {acelerar-chat-y-tablero}: el toque pinta YA desde memoria (nodos reusados en
+  // `nodoCache` o ventana inicial + hidratacion incremental), sin pedir red ni forzar doble scroll en el gesto.
   perfMedir("tab", function(){
     var t1 = ahoraMs();
     saltarAncla++;
+    _enAbrirTab = true;
     // 1997 {pestana}: si quedo charla bajada sin mezclar, se mezcla ANTES de pintar. si no, volver a una
     // pestaña mostraba `msgs` viejo y la respuesta que ya estaba en memoria no aparecia nunca.
-    try{ mezclarSiFalta(); pintarTabs(); render(true); } finally { saltarAncla--; }
+    try{ mezclarSiFalta(); pintarTabs(); render(true); } finally { _enAbrirTab = false; saltarAncla--; }
     perf.tabRender = Math.round((ahoraMs() - t1) * 100) / 100;
     var t2 = ahoraMs(); irDonde(true); perf.tabIr = Math.round((ahoraMs() - t2) * 100) / 100;
   });
-  scrollTabActiva(true);
   notificarStream("tab", tema);
+  fueraDelGesto(function(){ scrollTabActiva(true); });
   fueraDelGesto(function(){ chatDeTab(tema); });   // si nunca se bajo su charla, llega sola
 }
 // ---------- clones y gestion de pestanas (extraido a web/modulos/clones.js, orden 6875) ----------
@@ -3990,7 +4017,7 @@ function nodoMsg(m){
   // las `ACCION <id>:` salen del cuerpo antes que nada: abajo van como caja verde `dale`, no como texto
   var acc = m.clase === "agente" ? accionesDe(m.texto) : null;
   var textoSinAcc = acc && acc.cuerpo !== null ? acc.cuerpo : m.texto;
-  var ops = m.clase === "agente" ? cajasDe({texto: textoSinAcc, opciones: m.opciones, tramos: m.tramos, pregunta: m.pregunta}) : null;
+  var ops = m.clase === "agente" ? (textoSinAcc === m.texto ? cajasDe(m) : cajasDe({texto: textoSinAcc, opciones: m.opciones, tramos: m.tramos, pregunta: m.pregunta})) : null;
   var cuerpoOps = ops && ops.cuerpo !== null ? (ops.despues ? ops.antes : ops.cuerpo) : null;   // 3752: sin la prosa de abajo
   var dr = m.clase === "agente" ? draftsDe(cuerpoOps !== null ? cuerpoOps : textoSinAcc) : {cuerpo: "", bloques: [], antes: null, despues: ""};
   if(ops && ops.lista.length && ops.lista.every(esCajaEscupir) && !dr.bloques.length){
@@ -5059,10 +5086,43 @@ function nodoAcciones(m, lista_){
   });
   return w;
 }
+var _msgsPosCache = {ref: null, len: -1, first: null, last: null, sello: -1, map: null};
+function _msgsPosMapa(){
+  if(typeof msgs === "undefined" || !Array.isArray(msgs)) return null;
+  var len = msgs.length, f0 = len ? msgs[0] : null, fl = len ? msgs[len - 1] : null;
+  var sl = typeof chatSello === "number" ? chatSello : 0;
+  if(_msgsPosCache.map && _msgsPosCache.ref === msgs && _msgsPosCache.len === len &&
+     _msgsPosCache.first === f0 && _msgsPosCache.last === fl && _msgsPosCache.sello === sl){
+    return _msgsPosCache.map;
+  }
+  var mp = typeof Map !== "undefined" ? new Map() : null;
+  if(mp){
+    for(var i = 0; i < len; i++){
+      var item = msgs[i];
+      if(item && !mp.has(item)) mp.set(item, i);
+    }
+  }
+  _msgsPosCache = {ref: msgs, len: len, first: f0, last: fl, sello: sl, map: mp};
+  return mp;
+}
+function _msgsIndexDe(m){
+  if(!m || typeof msgs === "undefined" || !Array.isArray(msgs)) return -1;
+  var mp = _msgsPosMapa();
+  if(mp){
+    var ix = mp.get(m);
+    if(ix !== undefined) return ix;
+    if(msgs.length !== _msgsPosCache.len) return msgs.indexOf(m);
+    return -1;
+  }
+  return msgs.indexOf(m);
+}
 function cajasDe(m){
-  var pregM = m && m.pregunta;
-  if(!pregM && m && typeof msgs !== "undefined" && Array.isArray(msgs)){
-    var ixM = msgs.indexOf(m);
+  if(!m) return opcionesDe("", null);
+  var pregM = m.pregunta;
+  var opsLen = m.opciones ? m.opciones.length : 0;
+  var trLen = m.tramos ? m.tramos.length : 0;
+  if(!pregM && typeof msgs !== "undefined" && Array.isArray(msgs)){
+    var ixM = _msgsIndexDe(m);
     if(ixM < 0 && (m.id || m.fila)){
       for(var z = msgs.length - 1; z >= 0; z--){
         if((m.id && msgs[z].id === m.id) || (m.fila && msgs[z].fila === m.fila)){ ixM = z; break; }
@@ -5073,6 +5133,11 @@ function cajasDe(m){
         pregM = msgs[p].texto; break;
       }
     }
+  }
+  var cc = m._cajasC;
+  if(cc && cc.t === m.texto && cc.op === m.opciones && cc.opN === opsLen &&
+     cc.tr === m.tramos && cc.trN === trLen && cc.pr === pregM){
+    return cc.val;
   }
   var o = opcionesDe(m.texto, pregM);
   if(m.opciones && m.opciones.length){
@@ -5128,6 +5193,7 @@ function cajasDe(m){
       if(o.lista.length && op.cuerpo !== null) o.cuerpo = op.cuerpo;
     }
   }
+  m._cajasC = {t: m.texto, op: m.opciones, opN: opsLen, tr: m.tramos, trN: trLen, pr: pregM, val: o};
   return o;
 }
 // 1211: la clave de una caja es de ESA respuesta y no cambia nunca. el historial numeraba por posicion
@@ -5496,165 +5562,349 @@ function letrasEnLista(letras, lista){
   lista.forEach(function(op){ if(op && op.letra) ok[op.letra] = 1; });
   return letrasDe(letras).split("").filter(function(l){ return !!ok[l]; }).join("");
 }
+var _dedIdx = null, _dedBatch = 0, _dedBatchSeq = 0, _opcLsBatch = 0;
+function _invalidarDedIdx(){ _dedIdx = null; }
+function _dedAgFilas(){
+  var ag = (typeof widDatos !== "undefined" && widDatos && (widDatos.agente || widDatos.agent)) || null;
+  if(!ag) return null;
+  var t = ag.tabla || [], c = ag.corriendo || [], p = ag.programadas || [], h = ag.hechas || [], u = ag.ultimas || [];
+  if(!t.length && !c.length && !p.length && !h.length && !u.length) return {ag: ag, filas: []};
+  return {ag: ag, filas: t.concat(c, p, h, u)};
+}
+function _dedIdxValido(idx){
+  if(!idx || idx.msgs !== msgs || idx.len !== msgs.length) return false;
+  if(_dedBatch && idx.batch === _dedBatch) return true;
+  var refs = idx.refs, txts = idx.txts, isos = idx.isos, temas = idx.temas, clases = idx.clases, oids = idx.oids, opcs = idx.opcs;
+  for(var k = 0; k < idx.len; k++){
+    var mk = msgs[k];
+    if(mk !== refs[k] || mk.texto !== txts[k] || mk.iso !== isos[k] || (mk.filaTema || mk.tema || "") !== temas[k]
+       || mk.clase !== clases[k] || mk.opc_id !== oids[k] || mk.opciones !== opcs[k]) return false;
+  }
+  var agInfo = _dedAgFilas();
+  if(!agInfo){
+    if(idx.agFilasLen !== 0) return false;
+  }else{
+    var fl = agInfo.filas;
+    if(fl.length !== idx.agFilasLen) return false;
+    var aR = idx.agRefs, aE = idx.agEsts;
+    for(var fi = 0; fi < fl.length; fi++){
+      var f = fl[fi];
+      if(f !== aR[fi] || (f && f.estado) !== aE[fi]) return false;
+    }
+  }
+  if(_dedBatch) idx.batch = _dedBatch;
+  return true;
+}
+function _obtenerDedIdx(){
+  if(_dedIdxValido(_dedIdx)) return _dedIdx;
+  var len = msgs.length;
+  var pos = typeof Map !== "undefined" ? new Map() : null;
+  var refs = new Array(len), txts = new Array(len), isos = new Array(len), temas = new Array(len);
+  var clases = new Array(len), oids = new Array(len), opcs = new Array(len);
+  var cajasAgente = [], slugCajas = {};
+  var yoAccPorTab = {}, yoAccSinTema = [], yoAccTodos = [];
+  var yoTxtPorTab = {}, yoTxtSinTema = [], yoTxtTodos = [];
+  var yoPorCod = {};
+  for(var k = 0; k < len; k++){
+    var mk = msgs[k];
+    if(pos) pos.set(mk, k);
+    refs[k] = mk; txts[k] = mk.texto; isos[k] = mk.iso;
+    temas[k] = mk.filaTema || mk.tema || "";
+    clases[k] = mk.clase; oids[k] = mk.opc_id; opcs[k] = mk.opciones;
+    if(!mk) continue;
+    if(mk.clase === "agente" && tieneCajas(mk)){
+      var mt = normTema(mk.filaTema || mk.tema || ""), mts = fecha(mk.iso);
+      cajasAgente.push({idx: k, m: mk, tema: mt, ts: mts});
+      var o2 = cajasDe(mk), vistosSl = null;
+      for(var oi = 0; oi < o2.lista.length; oi++){
+        var op2 = o2.lista[oi];
+        if(!esCajaOrden(op2)) continue;
+        var sl2 = slugCajaOrden(mk, op2);
+        if(!sl2) continue;
+        if(!vistosSl) vistosSl = {};
+        if(vistosSl[sl2]) continue;
+        vistosSl[sl2] = 1;
+        if(!slugCajas[sl2]) slugCajas[sl2] = [];
+        slugCajas[sl2].push({idx: k, tema: mt, ts: mts});
+      }
+      continue;
+    }
+    if(mk.clase !== "yo") continue;
+    var oc = ordenCajaMsg(mk.texto);
+    if(oc){
+      var ocT = normTema(oc.tema || mk.filaTema || mk.tema || "");
+      var entOc = {j: k, x: mk, kind: "oc", oc: oc, tema: ocT, ts: fecha(mk.iso) || k,
+                   mLetO: /facundo toc[oó] la caja ([A-P])\b/i.exec(oc.texto || "")};
+      yoAccTodos.push(entOc);
+      if(ocT){ (yoAccPorTab[ocT] || (yoAccPorTab[ocT] = [])).push(entOc); }
+      else yoAccSinTema.push(entOc);
+      continue;
+    }
+    var cc = codigoCaja(mk.texto);
+    if(cc){
+      var entCc = {j: k, x: mk, kind: "cc", cc: cc, ts: fecha(mk.iso) || k};
+      (yoPorCod[cc.id] || (yoPorCod[cc.id] = [])).push(entCc);
+      continue;
+    }
+    var pc = partirCita(mk.texto), tsReal = fecha(mk.iso), tsY = tsReal || k;
+    var xTema = normTema(mk.filaTema || mk.tema || "");
+    var mArr = RE_ARREPENTI.exec(pc.cuerpo);
+    var mEl = mArr ? null : RE_ELEGIDAS.exec(pc.cuerpo);
+    var entY = {j: k, x: mk, kind: mArr ? "arr" : (mEl ? "el" : "txt"), pc: pc, mArr: mArr, mEl: mEl,
+                esEsc: esMensajeEscupir(mk.texto), tema: xTema, tsReal: tsReal, ts: tsY, cajaPorTema: null};
+    if(mArr || mEl){
+      yoAccTodos.push(entY);
+      if(xTema){ (yoAccPorTab[xTema] || (yoAccPorTab[xTema] = [])).push(entY); }
+      else yoAccSinTema.push(entY);
+    }else{
+      yoTxtTodos.push(entY);
+      if(xTema){ (yoTxtPorTab[xTema] || (yoTxtPorTab[xTema] = [])).push(entY); }
+      else yoTxtSinTema.push(entY);
+    }
+  }
+  var agInfo = _dedAgFilas();
+  var agFilasLen = 0, agRefs = [], agEsts = [], colaPorSlug = {};
+  if(agInfo && agInfo.filas.length){
+    var fl = agInfo.filas;
+    agFilasLen = fl.length;
+    agRefs = new Array(agFilasLen);
+    agEsts = new Array(agFilasLen);
+    var reLlave = /\{([^{}]+)\}/g;
+    for(var fi = 0; fi < agFilasLen; fi++){
+      var f = fl[fi];
+      agRefs[fi] = f;
+      agEsts[fi] = f && f.estado;
+      if(!f || f.estado === "borrada" || f.estado === "frenada" || f.estado === "cancelada") continue;
+      var nomF = String(f.nombre || f.slug || "").trim().toLowerCase();
+      var compF = String(f.completo || f.texto || "");
+      var row = {pestana: pestanaDeFilaCola(f),
+                 mLet: /facundo toc[oó] la caja ([A-P])\b/i.exec(compF),
+                 tsPed: fecha(f.pedida_ts || f.iniciada_ts || "")};
+      if(nomF){
+        (colaPorSlug[nomF] || (colaPorSlug[nomF] = [])).push(row);
+      }else if(compF){
+        var lowC = compF.toLowerCase(), vistoF = {}, mf;
+        reLlave.lastIndex = 0;
+        while((mf = reLlave.exec(lowC))){
+          var slF = mf[1];
+          if(slF && !vistoF[slF]){
+            vistoF[slF] = 1;
+            (colaPorSlug[slF] || (colaPorSlug[slF] = [])).push(row);
+          }
+        }
+      }
+    }
+  }
+  _dedIdx = {
+    msgs: msgs, len: len, batch: _dedBatch,
+    pos: pos, refs: refs, txts: txts, isos: isos, temas: temas, clases: clases, oids: oids, opcs: opcs,
+    cajasAgente: cajasAgente, slugCajas: slugCajas,
+    yoAccPorTab: yoAccPorTab, yoAccSinTema: yoAccSinTema, yoAccTodos: yoAccTodos,
+    yoTxtPorTab: yoTxtPorTab, yoTxtSinTema: yoTxtSinTema, yoTxtTodos: yoTxtTodos,
+    yoPorCod: yoPorCod,
+    agFilasLen: agFilasLen, agRefs: agRefs, agEsts: agEsts, colaPorSlug: colaPorSlug,
+    cache: {}
+  };
+  return _dedIdx;
+}
+function _dedCajaAlMandar(idx, ent, tema){
+  if(ent.cajaPorTema && ent.cajaPorTema[tema] !== undefined) return ent.cajaPorTema[tema];
+  var arr = idx.cajasAgente, lo = 0, hi = arr.length;
+  while(lo < hi){
+    var mid = (lo + hi) >> 1;
+    if(arr[mid].idx < ent.j) lo = mid + 1; else hi = mid;
+  }
+  var res = null, t = ent.tsReal;
+  for(var ci = lo - 1; ci >= 0; ci--){
+    var e = arr[ci];
+    if(!mismaPestana(e.tema, tema)) continue;
+    if(!t || !e.ts || e.ts <= t){ res = e.m; break; }
+  }
+  if(!ent.cajaPorTema) ent.cajaPorTema = {};
+  ent.cajaPorTema[tema] = res;
+  return res;
+}
 function estadoDeducido(m){
-  var i = msgs.indexOf(m), est = {l: "", ts: 0, h: {}};
-  if(i < 0) return est;
-  var tema = m.filaTema || m.tema || temaActivo(), o = cajasDe(m), tsM = fecha(m.iso);
+  var idx = _obtenerDedIdx();
+  var i = idx.pos ? idx.pos.get(m) : msgs.indexOf(m);
+  var est = {l: "", ts: 0, h: {}};
+  if(i === undefined || i < 0) return est;
+  var tema = normTema(m.filaTema || m.tema || temaActivo() || "");
+  var cKey = i + "|" + tema;
+  if(idx.cache[cKey]) return idx.cache[cKey];
+  var o = cajasDe(m), tsM = fecha(m.iso);
   var frenadasSlug = {};
   function hayOtraCajaSlug(desde, hasta, sl, tsMax){
     if(!sl) return false;
-    for(var kk = desde; kk < hasta; kk++){
-      var m2 = msgs[kk];
-      if(!m2 || m2.clase !== "agente" || !tieneCajas(m2)) continue;
-      if(!mismaPestana(m2.filaTema || m2.tema, tema)) continue;
-      if(tsMax){
-        var t2 = fecha(m2.iso);
-        if(t2 && t2 > tsMax) continue;
-      }
-      var o2 = cajasDe(m2);
-      if(o2.lista.some(function(op2){ return esCajaOrden(op2) && slugCajaOrden(m2, op2) === sl; })) return true;
+    var arr = idx.slugCajas[sl];
+    if(!arr || !arr.length) return false;
+    for(var kk = 0; kk < arr.length; kk++){
+      var e = arr[kk];
+      if(e.idx < desde) continue;
+      if(e.idx >= hasta) break;
+      if(!mismaPestana(e.tema, tema)) continue;
+      if(tsMax && e.ts && e.ts > tsMax) continue;
+      return true;
     }
     return false;
   }
   var jIni = Math.max(0, i - 6);
-  for(var j = jIni; j < msgs.length; j++){
-    if(j === i) continue;
-    var x = msgs[j];
-    if(x.clase !== "yo") continue;
-    var oc = ordenCajaMsg(x.texto);
-    if(oc){
-      // 6256 + {corregir-estado-y-tablero}: una orden de otra pestaña o sub (o previa a esta caja) nunca la marca
-      if(!mismaPestana(oc.tema || x.filaTema || x.tema, tema)) continue;
-      var tsO = fecha(x.iso) || j;
-      if(j < i && (!tsM || !tsO || (tsM - tsO) > 30000 || (tsO - tsM) > 300000)) continue;
-      var mLetO = /facundo toc[oó] la caja ([A-P])\b/i.exec(oc.texto || "");
-      var opsO = o.lista.filter(function(op){
-        if(!esCajaOrden(op)) return false;
-        if(mLetO && mLetO[1].toUpperCase() !== op.letra) return false;
-        var sl = slugCajaOrden(m, op);
-        if(sl && (oc.slug === sl || (oc.slugs && oc.slugs.indexOf(sl) >= 0))){
-          if(oc.tipo === "encolar"){
-            if(j < i && hayOtraCajaSlug(0, i, sl, tsO + 5000)) return false;
-            if(j > i && hayOtraCajaSlug(i + 1, j, sl, tsO + 5000)) return false;
+  var tieneCmd = o.lista.some(function(op){ return !!(op && op.cmd); });
+  var tieneEsc = o.lista.some(esCajaEscupir);
+  var oid = m.opc_id ? String(m.opc_id).toLowerCase() : "";
+  var listas = [];
+  if(tema){
+    if(idx.yoAccPorTab[tema] && idx.yoAccPorTab[tema].length) listas.push(idx.yoAccPorTab[tema]);
+    if(idx.yoAccSinTema.length) listas.push(idx.yoAccSinTema);
+  }else if(idx.yoAccTodos.length){
+    listas.push(idx.yoAccTodos);
+  }
+  if(oid && idx.yoPorCod[oid] && idx.yoPorCod[oid].length) listas.push(idx.yoPorCod[oid]);
+  if(tieneCmd){
+    if(tema){
+      if(idx.yoTxtPorTab[tema] && idx.yoTxtPorTab[tema].length) listas.push(idx.yoTxtPorTab[tema]);
+      if(idx.yoTxtSinTema.length) listas.push(idx.yoTxtSinTema);
+    }else if(idx.yoTxtTodos.length){
+      listas.push(idx.yoTxtTodos);
+    }
+  }
+  var candsYo = null;
+  if(listas.length === 1) candsYo = listas[0];
+  else if(listas.length > 1){
+    candsYo = [];
+    for(var li = 0; li < listas.length; li++) candsYo = candsYo.concat(listas[li]);
+    candsYo.sort(function(a, b){ return a.j - b.j; });
+  }
+  if(candsYo && candsYo.length){
+    // busqueda binaria al primer e.j >= jIni
+    var loY = 0, hiY = candsYo.length;
+    while(loY < hiY){
+      var midY = (loY + hiY) >> 1;
+      if(candsYo[midY].j < jIni) loY = midY + 1; else hiY = midY;
+    }
+    for(var yi = loY; yi < candsYo.length; yi++){
+      var ey = candsYo[yi], j = ey.j;
+      if(j === i) continue;
+      if(ey.kind === "oc"){
+        var oc = ey.oc, tsO = ey.ts;
+        if(j < i && (!tsM || !tsO || (tsM - tsO) > 30000 || (tsO - tsM) > 300000)) continue;
+        var mLetO = ey.mLetO;
+        var opsO = o.lista.filter(function(op){
+          if(!esCajaOrden(op)) return false;
+          if(mLetO && mLetO[1].toUpperCase() !== op.letra) return false;
+          var sl = slugCajaOrden(m, op);
+          if(sl && (oc.slug === sl || (oc.slugs && oc.slugs.indexOf(sl) >= 0))){
+            if(oc.tipo === "encolar"){
+              if(j < i && hayOtraCajaSlug(0, i, sl, tsO + 5000)) return false;
+              if(j > i && hayOtraCajaSlug(i + 1, j, sl, tsO + 5000)) return false;
+            }
+            return true;
           }
-          return true;
+          if(oc.slug || (oc.slugs && oc.slugs.length)) return false;
+          return oc.tipo === "encolar" && textoCajaIgual(oc.texto, op.texto);
+        });
+        if(opsO.length){
+          if(oc.tipo === "frenar"){
+            var qO = est.l;
+            opsO.forEach(function(op){
+              qO = qO.replace(new RegExp("[" + op.letra + "]", "g"), "");
+              var slF = slugCajaOrden(m, op);
+              if(slF) frenadasSlug[slF] = Math.max(frenadasSlug[slF] || 0, tsO);
+            });
+            est = {l: qO, ts: tsO, h: conHoras(est, qO, tsO)};
+          } else {
+            var lO = letrasDe((est.l || "") + opsO.map(function(op){ return op.letra; }).join(""));
+            est = {l: lO, ts: tsO, h: conHoras(est, lO, tsO)};
+          }
         }
-        // {caja-marcada-heredada}: con slug en la orden manda el slug; por texto solo una orden SIN slug, y entero (los
-        // primeros 60 chars son `[modelo] [toca] [hilo]`, iguales en dos ordenes distintas de la misma pestaña)
-        if(oc.slug || (oc.slugs && oc.slugs.length)) return false;
-        return oc.tipo === "encolar" && textoCajaIgual(oc.texto, op.texto);
-      });
-      if(opsO.length){
-        if(oc.tipo === "frenar"){
-          var qO = est.l;
-          opsO.forEach(function(op){
-            qO = qO.replace(new RegExp("[" + op.letra + "]", "g"), "");
-            var slF = slugCajaOrden(m, op);
-            if(slF) frenadasSlug[slF] = Math.max(frenadasSlug[slF] || 0, tsO);
-          });
-          est = {l: qO, ts: tsO, h: conHoras(est, qO, tsO)};
-        } else {
-          var lO = letrasDe((est.l || "") + opsO.map(function(op){ return op.letra; }).join(""));
-          est = {l: lO, ts: tsO, h: conHoras(est, lO, tsO)};
+        continue;
+      }
+      if(ey.kind === "cc"){
+        var cc = ey.cc, tsC = ey.ts;
+        if(cc.arrepentir){
+          var qd = est.l.replace(new RegExp("[" + cc.letras + "]", "g"), "");
+          est = {l: qd, ts: tsC, h: conHoras(est, qd, tsC)};
+        }else{
+          var lcc = letrasEnLista(cc.letras, o.lista);
+          if(lcc) est = {l: lcc, ts: tsC, h: conHoras(est, lcc, tsC)};
+        }
+        continue;
+      }
+      if(j < i) continue;
+      if(ey.esEsc && !tieneEsc) continue;
+      var pc = ey.pc, ts = ey.ts;
+      var mia = pc.cita ? citaEsDe(pc.cita, m) : _dedCajaAlMandar(idx, ey, tema) === m;
+      if(ey.kind === "arr"){
+        if(mia){
+          var quedan = est.l.replace(new RegExp("[" + letrasDe(ey.mArr[1]) + "]", "g"), "");
+          est = {l: quedan, ts: ts, h: conHoras(est, quedan, ts)};
+        }
+        continue;
+      }
+      if(!mia) continue;
+      if(ey.kind === "el"){
+        var ls = letrasEnLista(ey.mEl[1], o.lista);
+        if(ls) est = {l: ls, ts: ts, h: conHoras(est, ls, ts)};
+        continue;
+      }
+      if(tieneCmd){
+        var cmds = o.lista.filter(function(op){
+          return op.cmd && pc.cuerpo.split("\n").some(function(l){ return l.trim().toLowerCase() === op.cmd.toLowerCase(); });
+        });
+        if(cmds.length){
+          var lc = letrasDe(cmds.map(function(op){ return op.letra; }).join(""));
+          est = {l: lc, ts: ts, h: conHoras(est, lc, ts)};
         }
       }
-      continue;
-    }
-    var pc = partirCita(x.texto), ts = fecha(x.iso) || j, mm;
-    // 2096 {codigocaja}: si el mensaje es un codigo, el id dice de que caja es y no se adivina nada
-    var cc = codigoCaja(x.texto);
-    if(cc){
-      if(!m.opc_id || cc.id !== String(m.opc_id).toLowerCase()) continue;
-      if(cc.arrepentir){
-        var qd = est.l.replace(new RegExp("[" + cc.letras + "]", "g"), "");
-        est = {l: qd, ts: ts, h: conHoras(est, qd, ts)};
-      }else{
-        var lcc = letrasEnLista(cc.letras, o.lista);
-        if(lcc) est = {l: lcc, ts: ts, h: conHoras(est, lcc, ts)};
-      }
-      continue;
-    }
-    if(!mismaPestana(x.filaTema || x.tema, tema)) continue;
-    if(j < i) continue;
-    // 3901 {escupir-sin-burbuja}: un toque de caja `escupir` nunca marca una caja posterior de `orden` del Comandante
-    if(esMensajeEscupir(x.texto) && !o.lista.some(esCajaEscupir)) continue;
-    // 1211: sin cita, la letra es de la caja mas reciente SOLO si esa caja ya existia cuando f mando
-    // (el orden es por hora de envio: una respuesta que llego despues no hereda la eleccion)
-    var mia = pc.cita ? citaEsDe(pc.cita, m) : cajaAlMandar(j, tema, fecha(x.iso)) === m;
-    if((mm = RE_ARREPENTI.exec(pc.cuerpo))){
-      if(mia){
-        var quedan = est.l.replace(new RegExp("[" + letrasDe(mm[1]) + "]", "g"), "");
-        est = {l: quedan, ts: ts, h: conHoras(est, quedan, ts)};       // la desmarcada pierde su hora
-      }
-      continue;
-    }
-    if(!mia) continue;
-    if((mm = RE_ELEGIDAS.exec(pc.cuerpo))){
-      var ls = letrasEnLista(mm[1], o.lista);
-      if(ls) est = {l: ls, ts: ts, h: conHoras(est, ls, ts)};
-      continue;
-    }
-    var cmds = o.lista.filter(function(op){
-      return op.cmd && pc.cuerpo.split("\n").some(function(l){ return l.trim().toLowerCase() === op.cmd.toLowerCase(); });
-    });
-    if(cmds.length){
-      var lc = letrasDe(cmds.map(function(op){ return op.letra; }).join(""));
-      est = {l: lc, ts: ts, h: conHoras(est, lc, ts)};
     }
   }
   // 4134 {sincronizar-cajas-web}: si la orden ya figura en la cola viva (`widDatos.agente` / `cola.json`),
   // la caja se marca como mandada con su hora `pedida_ts` aunque el comentario de github todavia no haya bajado.
-  if(o.lista.some(esCajaOrden)){
-    var ag = (typeof widDatos !== "undefined" && widDatos && (widDatos.agente || widDatos.agent)) || null;
-    if(ag){
-      var filasAg = (ag.tabla || []).concat(ag.corriendo || [], ag.programadas || [], ag.hechas || [], ag.ultimas || []);
-      if(filasAg.length){
-        o.lista.forEach(function(op){
-          if(!esCajaOrden(op) || (est.l || "").indexOf(op.letra) >= 0) return;
-          var sl = slugCajaOrden(m, op);
-          if(!sl) return;
-          var tProxMismoSlug = 0;
-          for(var k2 = i + 1; k2 < msgs.length; k2++){
-            var m2 = msgs[k2];
-            if(m2.clase !== "agente" || !tieneCajas(m2)) continue;
-            if(!mismaPestana(m2.filaTema || m2.tema, tema)) continue;
-            var o2 = cajasDe(m2);
-            if(o2.lista.some(function(op2){ return esCajaOrden(op2) && slugCajaOrden(m2, op2) === sl; })){
-              tProxMismoSlug = fecha(m2.iso) || 1;
-              break;
-            }
-          }
-          for(var fi = 0; fi < filasAg.length; fi++){
-            var f = filasAg[fi];
-            if(!f || f.estado === "borrada" || f.estado === "frenada" || f.estado === "cancelada") continue;
-            var nomF = String(f.nombre || f.slug || "").trim().toLowerCase();
-            var compF = String(f.completo || f.texto || "");
-            var coincide = nomF ? (nomF === sl) : (compF && compF.toLowerCase().indexOf("{" + sl + "}") >= 0);
-            if(!coincide) continue;
-            if(!mismaPestana(pestanaDeFilaCola(f), tema)) continue;   // 6256: la fila de la cola es de otra pestaña
-            var mLet = /facundo toc[oó] la caja ([A-P])\b/i.exec(compF);
-            if(mLet && mLet[1].toUpperCase() !== op.letra) continue;
-            var tsPed = fecha(f.pedida_ts || f.iniciada_ts || "");
-            if(tsM && tsPed && tsPed < tsM - 30000) continue;
-            if(tsM && tsPed && tsPed < tsM + 5000 && hayOtraCajaSlug(0, i, sl, tsPed + 5000)) continue;
-            if(tProxMismoSlug && (!tsPed || (tProxMismoSlug > 1 && tsPed >= tProxMismoSlug - 5000))) continue;
-            if(frenadasSlug[sl] && (!tsPed || frenadasSlug[sl] >= tsPed)) continue;
-            var lCola = letrasDe((est.l || "") + op.letra);
-            var tsCola = tsPed || tsM || 1;
-            est = {l: lCola, ts: Math.max(est.ts || 0, tsCola), h: conHoras(est, lCola, tsPed || tsM || 0)};
-            break;
-          }
-        });
+  if(idx.agFilasLen > 0 && o.lista.some(esCajaOrden)){
+    o.lista.forEach(function(op){
+      if(!esCajaOrden(op) || (est.l || "").indexOf(op.letra) >= 0) return;
+      var sl = slugCajaOrden(m, op);
+      if(!sl) return;
+      var rows = idx.colaPorSlug[sl];
+      if(!rows || !rows.length) return;
+      var tProxMismoSlug = 0;
+      var arrS = idx.slugCajas[sl];
+      if(arrS && arrS.length){
+        for(var ks = 0; ks < arrS.length; ks++){
+          var eS = arrS[ks];
+          if(eS.idx <= i) continue;
+          if(!mismaPestana(eS.tema, tema)) continue;
+          tProxMismoSlug = eS.ts || 1;
+          break;
+        }
       }
-    }
+      for(var fi = 0; fi < rows.length; fi++){
+        var r = rows[fi];
+        if(!mismaPestana(r.pestana, tema)) continue;
+        if(r.mLet && r.mLet[1].toUpperCase() !== op.letra) continue;
+        var tsPed = r.tsPed;
+        if(tsM && tsPed && tsPed < tsM - 30000) continue;
+        if(tsM && tsPed && tsPed < tsM + 5000 && hayOtraCajaSlug(0, i, sl, tsPed + 5000)) continue;
+        if(tProxMismoSlug && (!tsPed || (tProxMismoSlug > 1 && tsPed >= tProxMismoSlug - 5000))) continue;
+        if(frenadasSlug[sl] && (!tsPed || frenadasSlug[sl] >= tsPed)) continue;
+        var lCola = letrasDe((est.l || "") + op.letra);
+        var tsCola = tsPed || tsM || 1;
+        est = {l: lCola, ts: Math.max(est.ts || 0, tsCola), h: conHoras(est, lCola, tsPed || tsM || 0)};
+        break;
+      }
+    });
   }
+  idx.cache[cKey] = est;
   return est;
 }
 var opcOptimista = {};   // 6928: estado visual optimista en vuelo por clave de caja (no persiste hasta confirmar)
 function estadoCaja(m){
   try{
-    if(opcLsActivo && localStorage.getItem("agente_opciones") === null){
-      opcHecho = {}; opcRemoto = {}; opcOptimista = {}; opcLsActivo = false;
+    if(opcLsActivo && (!_dedBatch || _opcLsBatch !== _dedBatch)){
+      if(_dedBatch) _opcLsBatch = _dedBatch;
+      if(localStorage.getItem("agente_opciones") === null){
+        opcHecho = {}; opcRemoto = {}; opcOptimista = {}; opcLsActivo = false;
+      }
     }
   }catch(x){}
   var k = claveCajas(m), opt = opcOptimista[k], loc = opcHecho[k], ded = estadoDeducido(m), tsM = fecha(m && m.iso);
@@ -5700,6 +5950,7 @@ function marcarHecho(caja, letras, horas, diaMsg){
   var hh = horasDe({l: letras, h: horas || {}});              // 1203: `{A: "9:58 am"}`
   var dd = diasAccionDe({l: letras, h: horas || {}}, dMsg);   // 6949: `{A: "enviada hoy"}` solo si cruza de día
   caja.classList.toggle("hecho", !!letras);
+  var fp = [];
   [].forEach.call(caja.querySelectorAll(".opc"), function(b){
     var sel = letras.indexOf(b.dataset.letra) >= 0;
     b.classList.toggle("sel", sel);
@@ -5708,11 +5959,15 @@ function marcarHecho(caja, letras, horas, diaMsg){
     var dTxt = sel && dd[b.dataset.letra] ? dd[b.dataset.letra] : "";
     if(td) td.textContent = dTxt;
     var t = b.querySelector(".hh");                           // 1203: la hora vive con la marca, se va con ella
+    var hTxt = sel && hh[b.dataset.letra] ? hh[b.dataset.letra] : "";
     if(t){
-      t.textContent = sel && hh[b.dataset.letra] ? hh[b.dataset.letra] : "";
-      t.title = t.textContent ? ("mandado " + (dTxt ? dTxt.replace(/^enviada\s+/, "") + " " : "") + t.textContent + (dTxt && dMsg ? " (caja del " + ddmm(dMsg) + ")" : "")) : "";
+      t.textContent = hTxt;
+      t.title = hTxt ? ("mandado " + (dTxt ? dTxt.replace(/^enviada\s+/, "") + " " : "") + hTxt + (dTxt && dMsg ? " (caja del " + ddmm(dMsg) + ")" : "")) : "";
     }
+    if(sel) fp.push(b.dataset.letra + "@" + (dTxt ? dTxt + " " : "") + hTxt);
   });
+  caja.__firmaPintada = fp.sort().join("|");
+  caja.__hecho = !!letras;
 }
 // las letras marcadas segun el dom (para saber si lo que llego de afuera cambio algo)
 function letrasPintadas(caja){
@@ -5761,17 +6016,25 @@ function pedirConfirm(caja, o, tipo){
 // repinta cada caja de la lista con su estado (llego un mensaje de f, de este u otro dispositivo)
 function refrescarCajas(){
   if(!lista) return;
-  [].forEach.call(lista.querySelectorAll(".opciones"), function(c){
-    var m = cajaMsg[c.dataset.clave];
-    if(!m) return;
-    var dMsg = diaBA(fecha(m.iso));
-    if(dMsg) c.dataset.diaMsg = dMsg;
-    var e = estadoCaja(m);
-    if(firmaEstado(e, dMsg) === firmaPintada(c) && !!e.l === c.classList.contains("hecho")) return;
-    limpiarConfirm(c);            // cambio desde otro dispositivo: la confirmacion pendiente ya no vale
-    limpiarSelec(c);              // 2080: y la seleccion sin mandar tampoco
-    marcarHecho(c, e.l, e.h, dMsg);
-  });
+  var prevBatch = _dedBatch;
+  if(!_dedBatch) _dedBatch = ++_dedBatchSeq;
+  try{
+    [].forEach.call(lista.querySelectorAll(".opciones"), function(c){
+      var m = cajaMsg[c.dataset.clave];
+      if(!m) return;
+      var dMsg = (c.__iso === m.iso && c.__dMsg !== undefined) ? c.__dMsg : (c.__iso = m.iso, c.__dMsg = diaBA(fecha(m.iso)));
+      if(dMsg && c.dataset.diaMsg !== dMsg) c.dataset.diaMsg = dMsg;
+      var e = estadoCaja(m);
+      var fpAct = (c.__firmaPintada !== undefined) ? c.__firmaPintada : (c.__firmaPintada = firmaPintada(c));
+      var hAct = (c.__hecho !== undefined) ? c.__hecho : (c.__hecho = c.classList.contains("hecho"));
+      if(firmaEstado(e, dMsg) === fpAct && !!e.l === hAct) return;
+      limpiarConfirm(c);            // cambio desde otro dispositivo: la confirmacion pendiente ya no vale
+      limpiarSelec(c);              // 2080: y la seleccion sin mandar tampoco
+      marcarHecho(c, e.l, e.h, dMsg);
+    });
+  } finally {
+    _dedBatch = prevBatch;
+  }
 }
 // ---------- 2565 {bajar}: el puntaje 0 a 5 de cada caja `entendí` (facundo, 2026-09-30) ----------
 // "cada caja tiene que tener puntaje del 0 al 5 para que yo pueda votar mejor" y "ni bien sale una respuesta tengo
@@ -6283,7 +6546,7 @@ function render(forzar){
 // se mide solo. `perf()` da los ms del ultimo repintado del historial y del ultimo cambio de pestaña, cuantos
 // nodos de mensaje hubo que construir y cuantos se reusaron tal cual. es un contador, no un log: cero red.
 var perf = {render: 0, tab: 0, tabRender: 0, tabIr: 0,
-            nodos: 0, reusados: 0, sacados: 0, movidos: 0, renders: 0, tabs: 0};
+            nodos: 0, reusados: 0, sacados: 0, movidos: 0, renders: 0, tabs: 0, hidratando: 0};
 function ahoraMs(){ try{ return performance.now(); }catch(x){ return Date.now(); } }
 function perfMedir(k, fn){
   var t0 = ahoraMs();
@@ -6294,13 +6557,15 @@ function perfMedir(k, fn){
 // posicion la pone el `asentarVista` de ahi: medir y reponer el ancla adentro del render seria un segundo
 // layout forzado al pedo, justo despues de cambiar los 200 nodos del historial.
 var saltarAncla = 0;   // (`audPintar` tiene un parametro homonimo: por eso el nombre largo)
+var _sepDiasHecho = false;
 function renderYa(){
   perfMedir("render", function(){
     var ancla = saltarAncla ? null : anclaMedir();   // 1805: llego mas charla y se repinta: la linea de arriba queda
     marcarModoAudio();
+    _sepDiasHecho = false;
     renderando = true;
     try{ sincronizarLista(); } finally { renderando = false; }
-    sepDias();                       // 2132 {dia}: una sola pasada al final del render, no una por mensaje
+    if(!_sepDiasHecho) sepDias();    // 2132 {dia}: una sola pasada al final del render, no una por mensaje
     vueloContestado();
     sincronizarVueloActivo();
     pintarVuelo();
@@ -6321,10 +6586,28 @@ function claveNodo(m){
 }
 // todo lo que `nodoMsg` mira para dibujar. si dos firmas son iguales, las dos burbujas son identicas.
 function firmaMsg(m){
+  if(m && !m.enviando && !m.audio && !m.audios && !m.tardes){
+    var c = m._fC;
+    if(c && c.clase === m.clase && c.texto === m.texto && c.iso === m.iso && c.quien === m.quien
+       && c.tag === m.tag && c.nodo === m.nodo && c.disp === m.disp && c.modo === m.modo
+       && c.tema === m.tema && c.dur === m.duracion_s && c.cuello === m.cuello
+       && c.opc === m.opciones && (!m.opciones || (m.opciones.length === c.opcL && m.opciones[c.opcL - 1] === c.opcU))
+       && c.tr === m.tramos && (!m.tramos || (m.tramos.length === c.trL && m.tramos[c.trL - 1] === c.trU))){
+      return c.val;
+    }
+  }
   try{
-    return JSON.stringify([m.clase, m.texto, m.iso, m.quien, m.tag, m.nodo, m.disp, m.modo, m.tema,
+    var val = JSON.stringify([m.clase, m.texto, m.iso, m.quien, m.tag, m.nodo, m.disp, m.modo, m.tema,
                            m.duracion_s, m.cuello, !!m.enviando, m.audio || null, m.audios || null,
                            m.opciones || null, m.tramos || null, m.tardes || null]);
+    if(m && !m.enviando && !m.audio && !m.audios && !m.tardes){
+      var ol = m.opciones ? m.opciones.length : 0, tl = m.tramos ? m.tramos.length : 0;
+      m._fC = {clase: m.clase, texto: m.texto, iso: m.iso, quien: m.quien, tag: m.tag, nodo: m.nodo,
+               disp: m.disp, modo: m.modo, tema: m.tema, dur: m.duracion_s, cuello: m.cuello,
+               opc: m.opciones, opcL: ol, opcU: ol ? m.opciones[ol - 1] : null,
+               tr: m.tramos, trL: tl, trU: tl ? m.tramos[tl - 1] : null, val: val};
+    }
+    return val;
   }catch(x){ return String(Math.random()); }   // algo raro adentro: se rehace, nunca se reusa de mas
 }
 // los mensajes que van en la pestaña activa, en orden (mismo criterio que tenia `pintarMsg`)
@@ -6334,10 +6617,188 @@ function msgsVisibles(){
     return deEstaTab(m.tema, temaActivo()) && !(m.clase === "yo" && esMensajeCaja(m.texto));
   });
 }
-// 2149 {pestana}: el nodo de un mensaje sobrevive a que lo saquen del dom. asi cambiar de pestaña no rearma
-// nada: los mensajes de esa pestaña ya estan construidos y solo se vuelven a colgar. se poda por las claves
-// que hace rato nadie pide, para que la charla vieja no se acumule para siempre.
-var nodoCache = {}, NODO_CACHE_TOPE = 900, renderSello = 0;
+// 2149 {pestana} + 6965 {acelerar-chat-y-tablero}: el nodo de un mensaje sobrevive a que lo saquen del dom.
+// tope ampliado (4000) para mantener varias pestañas largas vivas en memoria sin eviccion en cada cambio de tab,
+// y render inicial en frio por ventana visible + hidratacion incremental en frames siguientes.
+var nodoCache = {}, NODO_CACHE_TOPE = 4000, renderSello = 0;
+var RENDER_VENTANA_INICIAL = 40, RENDER_LOTE_HIDRATAR = 48;
+var _hidratarPend = null, _hidratarTimer = null, _hidratarGen = 0, _hidChan = null, _hidCb = null;
+var _renderCompletoProximo = false;
+function _hidratarCancelar(){
+  _hidratarGen++;
+  _hidratarPend = null;
+  _hidCb = null;
+  if(_hidratarTimer){
+    try{
+      if(_hidratarTimer.rafId) cancelAnimationFrame(_hidratarTimer.rafId);
+      if(_hidratarTimer.tId) clearTimeout(_hidratarTimer.tId);
+    }catch(x){}
+    _hidratarTimer = null;
+  }
+  perf.hidratando = 0;
+}
+function _hacerDiaSep(d){
+  var s = document.createElement("div");
+  s.className = "diasep"; s.setAttribute("data-dia", d);
+  var t = document.createElement("span");
+  t.textContent = etiquetaDia(d);
+  s.appendChild(t);
+  return s;
+}
+function _hidratarProgramar(demoraMs){
+  if(!_hidratarPend || _hidratarTimer) return;
+  var gen = _hidratarGen, disparo = false;
+  var fn = function(){
+    if(disparo) return;
+    disparo = true;
+    var h = _hidratarTimer;
+    _hidratarTimer = null;
+    if(h){
+      try{ if(h.rafId) cancelAnimationFrame(h.rafId); if(h.tId) clearTimeout(h.tId); }catch(x){}
+    }
+    _hidratarPaso(gen);
+  };
+  if(demoraMs > 0){
+    _hidratarTimer = {rafId: 0, tId: setTimeout(fn, demoraMs)};
+  }else if(!document.hidden && typeof requestAnimationFrame === "function"){
+    // 6965: rAF mantiene sincronía con 60/120Hz en navegador real y el fallback 24ms evita estancamiento si rAF está frenado
+    _hidratarTimer = {rafId: requestAnimationFrame(fn), tId: setTimeout(fn, 24)};
+  }else if(typeof MessageChannel !== "undefined"){
+    // 6965: en pestaña oculta/headless setTimeout se frena a 1Hz; MessageChannel cede el hilo sin throttling
+    if(!_hidChan){
+      _hidChan = new MessageChannel();
+      _hidChan.port1.onmessage = function(){ var cb = _hidCb; _hidCb = null; if(cb) cb(); };
+    }
+    _hidCb = fn;
+    _hidratarTimer = {rafId: 0, tId: 0, mc: true};
+    _hidChan.port2.postMessage(0);
+  }else{
+    _hidratarTimer = {rafId: 0, tId: setTimeout(fn, 8)};
+  }
+}
+function _hidratarPaso(gen, todoYa){
+  var pend = _hidratarPend;
+  if(!pend || pend.gen !== gen || !lista || normTema(temaActivo()) !== normTema(pend.tab)){
+    _hidratarCancelar();
+    return false;
+  }
+  if(!todoYa && selTxViva()){
+    _hidratarProgramar(120);
+    return false;
+  }
+  var prevBatch = _dedBatch;
+  _dedBatch = ++_dedBatchSeq;
+  var huboCajas = false;
+  try{
+    var ahora = ahoraMs();
+    while(pend && pend.gen === gen && (pend.desde > 0 || pend.hasta < pend.vis.length)){
+      if(pend.desde > 0){
+        var nuevoDesde = todoYa ? 0 : Math.max(0, pend.desde - RENDER_LOTE_HIDRATAR);
+        var lote = pend.vis.slice(nuevoDesde, pend.desde);
+        var primMsg = lista.querySelector(".msg[data-clave]");
+        var prevSH = hist ? hist.scrollHeight : 0, prevST = hist ? hist.scrollTop : 0, estabaAbajo = pegadoAbajo();
+        var frag = document.createDocumentFragment(), prevDia = "", ultDia = "";
+        renderando = true;
+        try{
+          for(var li = 0; li < lote.length; li++){
+            var m = lote[li], k = claveNodo(m), f = firmaMsg(m), n = nodoCache[k];
+            if(n && n.dataset.firma === f){ n.__msg = m; adoptarCajas(n, m); }
+            else { n = nodoMsg(m); n.dataset.clave = k; n.dataset.firma = f; }
+            n.__visto = ahora;
+            nodoCache[k] = n;
+            if(m.clase === "agente" && tieneCajas(m)) huboCajas = true;
+            var d = n.getAttribute("data-dia") || "";
+            if(prevDia && d && d !== prevDia) frag.appendChild(_hacerDiaSep(d));
+            if(d){ prevDia = d; ultDia = d; }
+            frag.appendChild(n);
+          }
+        } finally { renderando = false; }
+        var refIns = primMsg || lista.firstChild;
+        if(primMsg){
+          var diaPrim = primMsg.getAttribute("data-dia") || "";
+          var antSep = primMsg.previousElementSibling;
+          var esAntSep = !!(antSep && antSep.className === "diasep");
+          if(ultDia && diaPrim && ultDia !== diaPrim){
+            if(esAntSep && antSep.getAttribute("data-dia") === diaPrim){ refIns = antSep; }
+            else {
+              if(esAntSep) lista.removeChild(antSep);
+              frag.appendChild(_hacerDiaSep(diaPrim));
+            }
+          }else if(esAntSep){
+            lista.removeChild(antSep);
+          }
+        }
+        lista.insertBefore(frag, refIns);
+        if(hist){
+          var dh = hist.scrollHeight - prevSH;
+          if(dh){
+            aplicandoVista = true;
+            try{
+              if(estabaAbajo) hist.scrollTop = hist.scrollHeight;
+              else hist.scrollTop = prevST + dh;
+            } finally { aplicandoVista = false; }
+          }
+        }
+        pend.desde = nuevoDesde;
+      }else if(pend.hasta < pend.vis.length){
+        var nuevoHasta = todoYa ? pend.vis.length : Math.min(pend.vis.length, pend.hasta + RENDER_LOTE_HIDRATAR);
+        var loteD = pend.vis.slice(pend.hasta, nuevoHasta);
+        var vueloEl = $("vuelo");
+        var refFin = (vueloEl && vueloEl.parentNode === lista) ? vueloEl : null;
+        var ultMsg = refFin ? refFin.previousElementSibling : lista.lastElementChild;
+        while(ultMsg && !(ultMsg.dataset && ultMsg.dataset.clave)) ultMsg = ultMsg.previousElementSibling;
+        var prevDiaD = ultMsg ? (ultMsg.getAttribute("data-dia") || "") : "";
+        var fragD = document.createDocumentFragment();
+        renderando = true;
+        try{
+          for(var di = 0; di < loteD.length; di++){
+            var mD = loteD[di], kD = claveNodo(mD), fD = firmaMsg(mD), nD = nodoCache[kD];
+            if(nD && nD.dataset.firma === fD){ nD.__msg = mD; adoptarCajas(nD, mD); }
+            else { nD = nodoMsg(mD); nD.dataset.clave = kD; nD.dataset.firma = fD; }
+            nD.__visto = ahora;
+            nodoCache[kD] = nD;
+            if(mD.clase === "agente" && tieneCajas(mD)) huboCajas = true;
+            var dD = nD.getAttribute("data-dia") || "";
+            if(prevDiaD && dD && dD !== prevDiaD) fragD.appendChild(_hacerDiaSep(dD));
+            if(dD) prevDiaD = dD;
+            fragD.appendChild(nD);
+          }
+        } finally { renderando = false; }
+        lista.insertBefore(fragD, refFin);
+        pend.hasta = nuevoHasta;
+      }
+      if(!todoYa) break;
+    }
+    if(pend.desde <= 0 && pend.hasta >= pend.vis.length){
+      var finTab = pend.tab;
+      _hidratarPend = null;
+      perf.hidratando = 0;
+      podarNodoCache();
+      if(huboCajas) refrescarCajas();
+      var todasCola = lista.querySelectorAll(".msg[data-clave]");
+      var colaDesdeH = Math.max(0, todasCola.length - CV_COLA_SIN_SALTEO);
+      for(var chi = colaDesdeH; chi < todasCola.length; chi++) cvSoltarNodo(todasCola[chi]);
+      if(normTema(temaActivo()) === normTema(finTab)) cvRepasar();
+      return true;
+    }
+    _hidratarProgramar(0);
+    return false;
+  } finally {
+    _dedBatch = prevBatch;
+  }
+}
+function hidratarAhora(){
+  if(!_hidratarPend) return false;
+  _hidCb = null;
+  if(_hidratarTimer){
+    try{
+      if(_hidratarTimer.rafId) cancelAnimationFrame(_hidratarTimer.rafId);
+      if(_hidratarTimer.tId) clearTimeout(_hidratarTimer.tId);
+    }catch(x){}
+    _hidratarTimer = null;
+  }
+  return _hidratarPaso(_hidratarGen, true);
+}
 function podarNodoCache(){
   var ks = Object.keys(nodoCache);
   if(ks.length <= NODO_CACHE_TOPE) return;
@@ -6384,56 +6845,140 @@ function regSalida(tab, antes, despues, nodos){
 }
 function sincronizarLista(){
   if(!lista) return;
-  var vis = msgsVisibles();
-  vis.forEach(adoptarVuelo);                 // 1776: la respuesta que cierra el bloque en vuelo se lleva su hilo
-  var enLista = {};
-  [].forEach.call(lista.querySelectorAll(".msg[data-clave]"), function(n){
-    enLista[n.dataset.clave] = n;
-    if(!nodoCache[n.dataset.clave]) nodoCache[n.dataset.clave] = n;
-  });
-  var quiero = [], nuevos = 0, reusados = 0, ahora = ahoraMs();
-  vis.forEach(function(m){
-    var k = claveNodo(m), f = firmaMsg(m), n = enLista[k] || nodoCache[k];
-    if(enLista[k]) delete enLista[k];
-    if(n && n.dataset.firma === f){ n.__msg = m; adoptarCajas(n, m); reusados++; }
-    else { n = nodoMsg(m); n.dataset.clave = k; n.dataset.firma = f; nuevos++; }
-    n.__visto = ahora;
-    nodoCache[k] = n;
-    quiero.push(n);
-  });
-  // lo que sobra: cualquier burbuja del dom que no este en la lista deseada. se marca la deseada con un sello
-  // de este render en vez de buscarla, y no se mira la clave: dos nodos pueden traer la MISMA clave (el mensaje
-  // cambio y se rehizo su nodo) y el viejo tambien tiene que salir.
-  var sacados = 0, sello = ++renderSello, tabReg = temaActivo(), perdidas = [];
-  var antesReg = lista.querySelectorAll(".msg[data-clave]").length;
-  var claves = {};
-  quiero.forEach(function(n){ n.__sello = sello; claves[n.dataset.clave] = true; });
-  [].forEach.call(lista.querySelectorAll(".msg[data-clave]"), function(n){
-    if(n.__sello !== sello){
-      if(!claves[n.dataset.clave]) perdidas.push(n);                 // una fila que se rehace con la misma clave no se fue
-      lista.removeChild(n); sacados++;      // sale del dom, queda en `nodoCache`
+  var prevBatch = _dedBatch;
+  _dedBatch = ++_dedBatchSeq;
+  try{
+    var vis = msgsVisibles();
+    vis.forEach(adoptarVuelo);                 // 1776: la respuesta que cierra el bloque en vuelo se lleva su hilo
+    var enLista = {}, prevDom = lista.querySelectorAll(".msg[data-clave]"), antesReg = prevDom.length;
+    for(var pi = 0; pi < antesReg; pi++){
+      var pn = prevDom[pi];
+      enLista[pn.dataset.clave] = pn;
+      if(!nodoCache[pn.dataset.clave]) nodoCache[pn.dataset.clave] = pn;
     }
-  });
-  if(perdidas.length && regTabVista === tabReg) regSalida(tabReg, antesReg, quiero.length, perdidas);
-  regTabVista = tabReg;
-  podarNodoCache();
-  // el orden: se camina la lista deseada contra la real y solo se mueve lo que no coincide
-  var cur = lista.firstChild, movidos = 0;
-  quiero.forEach(function(n){
-    while(cur && cur !== n && !(cur.dataset && cur.dataset.clave)) cur = cur.nextSibling;   // `#vuelo` y demas
-    if(cur === n){ cur = cur.nextSibling; return; }
-    lista.insertBefore(n, cur);
-    movidos++;
-  });
-  // 6956 {estabilizar-sync-cambio-pestana}: las últimas burbujas (mensajes del día / cola visible) nunca quedan con
-  // `content-visibility: auto`, evitando el frame negro vacío al volver a una pestaña o cambiar el alto de `#vuelo`.
-  var colaDesde = Math.max(0, quiero.length - CV_COLA_SIN_SALTEO);
-  for(var ci = colaDesde; ci < quiero.length; ci++){ cvSoltarNodo(quiero[ci]); }
-  perf.nodos = nuevos; perf.reusados = reusados; perf.sacados = sacados; perf.movidos = movidos;
-  // 1212: el estado viejo de las cajas se purga UNA vez por render (antes era una por mensaje) y las cajas
-  // se refrescan porque un nodo reusado trae la marca con la que se pinto, no la de ahora
-  if(vis.some(function(m){ return m.clase === "agente" && tieneCajas(m); })){ purgarOpc(); refrescarCajas(); }
-  vis.forEach(function(m){ if(m.clase === "agente") spConfirmo(m); });   // 1432: la carga del widget de salud
+    var tabReg = temaActivo(), cambiandoTab = (regTabVista !== null && regTabVista !== tabReg);
+    var usarCompleto = _renderCompletoProximo;
+    _renderCompletoProximo = false;
+    var inicio = 0, fin = vis.length;
+    if(!usarCompleto && vis.length > RENDER_VENTANA_INICIAL){
+      var vAncla = (vistas && vistas[tabReg] && !vistas[tabReg].abajo && vistas[tabReg].ancla) ? String(vistas[tabReg].ancla) : null;
+      var idxAncla = -1;
+      if(vAncla){
+        for(var ai = vis.length - 1; ai >= 0; ai--){
+          if(String(vis[ai].id || "") === vAncla || claveNodo(vis[ai]) === vAncla){ idxAncla = ai; break; }
+        }
+      }
+      var winIni = (idxAncla >= 0) ? Math.max(0, idxAncla - 12) : Math.max(0, vis.length - RENDER_VENTANA_INICIAL);
+      var winFin = (idxAncla >= 0) ? Math.min(vis.length, Math.max(winIni + RENDER_VENTANA_INICIAL, idxAncla + 28)) : vis.length;
+      if(!cambiandoTab){
+        for(var kk = 0; kk < winIni; kk++){
+          if(enLista[claveNodo(vis[kk])]){ winIni = kk; break; }
+        }
+        for(var kr = vis.length - 1; kr >= winFin; kr--){
+          if(enLista[claveNodo(vis[kr])]){ winFin = kr + 1; break; }
+        }
+      }
+      if(winIni > 0 || winFin < vis.length){
+        var sinConstruir = 0;
+        for(var wi = 0; wi < winIni; wi++){
+          var km = claveNodo(vis[wi]);
+          if(!enLista[km] && !nodoCache[km]){ if(++sinConstruir > 16) break; }
+        }
+        if(sinConstruir <= 16){
+          for(var wf = winFin; wf < vis.length; wf++){
+            var km2 = claveNodo(vis[wf]);
+            if(!enLista[km2] && !nodoCache[km2]){ if(++sinConstruir > 16) break; }
+          }
+        }
+        if(sinConstruir > 16){ inicio = winIni; fin = winFin; }
+      }
+    }
+    _hidratarCancelar();
+    var quiero = [], nuevos = 0, reusados = 0, ahora = ahoraMs(), hayCajasVis = false;
+    for(var vi = inicio; vi < fin; vi++){
+      var m = vis[vi], k = claveNodo(m), f = firmaMsg(m), n = enLista[k] || nodoCache[k];
+      if(enLista[k]) delete enLista[k];
+      if(n && n.dataset.firma === f){ n.__msg = m; adoptarCajas(n, m); reusados++; }
+      else { n = nodoMsg(m); n.dataset.clave = k; n.dataset.firma = f; nuevos++; }
+      if(m.clase === "agente" && tieneCajas(m)) hayCajasVis = true;
+      n.__visto = ahora;
+      nodoCache[k] = n;
+      quiero.push(n);
+    }
+    var sacados = 0, movidos = 0, sello = ++renderSello, perdidas = [], claves = {};
+    for(var qi = 0; qi < quiero.length; qi++){
+      quiero[qi].__sello = sello;
+      claves[quiero[qi].dataset.clave] = true;
+    }
+    // 6965: al cambiar de pestaña (o poblar lista vacia), reemplazar en bloque con DocumentFragment + `.diasep` inline
+    if(cambiandoTab || (antesReg === 0 && quiero.length > 0)){
+      var ch = lista.firstChild, refExtra = null;
+      while(ch){
+        var sig = ch.nextSibling;
+        if(ch.dataset && ch.dataset.clave){
+          if(ch.__sello !== sello){
+            if(!claves[ch.dataset.clave]) perdidas.push(ch);
+            sacados++;
+          }
+          lista.removeChild(ch);
+        }else if(ch.className === "diasep"){
+          lista.removeChild(ch);
+        }else if(!refExtra){
+          refExtra = ch;
+        }
+        ch = sig;
+      }
+      var frag = document.createDocumentFragment(), prevDia = "";
+      for(var fi = 0; fi < quiero.length; fi++){
+        var nf = quiero[fi], df = nf.getAttribute("data-dia") || "";
+        if(prevDia && df && df !== prevDia) frag.appendChild(_hacerDiaSep(df));
+        if(df) prevDia = df;
+        frag.appendChild(nf);
+      }
+      if(quiero.length) lista.insertBefore(frag, refExtra);
+      movidos = quiero.length;
+      _sepDiasHecho = true;
+    }else{
+      for(var si = 0; si < antesReg; si++){
+        var sn = prevDom[si];
+        if(sn.__sello !== sello){
+          if(!claves[sn.dataset.clave]) perdidas.push(sn);
+          if(sn.parentNode === lista) lista.removeChild(sn);
+          sacados++;
+        }
+      }
+      var cur = lista.firstChild;
+      for(var mi = 0; mi < quiero.length; mi++){
+        var mn = quiero[mi];
+        while(cur && cur !== mn && !(cur.dataset && cur.dataset.clave)) cur = cur.nextSibling;
+        if(cur === mn){ cur = cur.nextSibling; continue; }
+        lista.insertBefore(mn, cur);
+        movidos++;
+      }
+      if(nuevos === 0 && sacados === 0 && movidos === 0) _sepDiasHecho = true;
+    }
+    if(perdidas.length && regTabVista === tabReg) regSalida(tabReg, antesReg, quiero.length, perdidas);
+    regTabVista = tabReg;
+    if(nuevos > 0 || sacados > 0) podarNodoCache();
+    // 6956 {estabilizar-sync-cambio-pestana}: las últimas burbujas (mensajes del día / cola visible) nunca quedan con
+    // `content-visibility: auto`, evitando el frame negro vacío al volver a una pestaña o cambiar el alto de `#vuelo`.
+    var colaDesde = Math.max(0, quiero.length - CV_COLA_SIN_SALTEO);
+    for(var ci = colaDesde; ci < quiero.length; ci++){ cvSoltarNodo(quiero[ci]); }
+    perf.nodos = nuevos; perf.reusados = reusados; perf.sacados = sacados; perf.movidos = movidos;
+    if(inicio > 0 || fin < vis.length){
+      _hidratarPend = {gen: _hidratarGen, tab: tabReg, vis: vis, desde: inicio, hasta: fin};
+      perf.hidratando = 1;
+      _hidratarProgramar(0);
+    }
+    // 1212: el estado viejo de las cajas se purga UNA vez por render (antes era una por mensaje) y las cajas
+    // se refrescan porque un nodo reusado trae la marca con la que se pinto, no la de ahora
+    if(hayCajasVis){ purgarOpc(); refrescarCajas(); }
+    for(var spi = inicio; spi < fin; spi++){
+      if(vis[spi].clase === "agente") spConfirmo(vis[spi]);   // 1432: la carga del widget de salud
+    }
+  } finally {
+    _dedBatch = prevBatch;
+  }
 }
 // 1776: el hilo que facundo ya vio mientras el bloque estaba en vuelo se lo lleva la respuesta que lo cierra
 // 6945: una respuesta de un turno ANTERIOR (`ts_envio` anterior a `v.ref - 15s` o ya reconciliada contra un vivo
@@ -6691,7 +7236,7 @@ function lanPoner(x){
   lan.via = x ? (x.via || "lan") : "buzón";
   // los etag del endpoint y los de github no se mezclan
   if(antes !== lan.base){
-    etagCom = null; etagWid = null; etagIssue = null; etagChat = {}; etagEstado = null;
+    etagCom = null; etagWid = null; etagIssue = null; etagChat = {}; etagEstado = null; chatTabUltFetch = {};
     Object.keys(vuelos).forEach(function(k){ if(vuelos[k]) vuelos[k].etag = null; });
     lan.sinGithub = false;
   }
@@ -7447,6 +7992,10 @@ function _unirIndicesChat(prevIndex, nuevoIndex, viaLan){
 }
 // 2259 {redisenar}: primero el index de la carpeta (~200 B) y de ahi SOLO los pedazos que faltan. si la
 // carpeta todavia no esta (404 del index), cae al `chat/<slug>.json` de siempre (`cargarChatViejo`).
+var chatTabUltFetch = {}, CHAT_TAB_DEDUPE_MS = 5000;
+function _marcarChatTabFetch(t){
+  chatTabUltFetch[t] = {ts: Date.now(), sello: (nov && nov.sello) || "", seq: nov ? nov.seq : null, base: (lan && lan.base) || ""};
+}
 function cargarChatTema(tema){
   var t = normTema(tema), idx = dirChat(t) + "/index.json";
   var reqSeq = (chatReqSeq[t] = (chatReqSeq[t] || 0) + 1);
@@ -7457,7 +8006,7 @@ function cargarChatTema(tema){
       if(!index || !index.pedazos || !index.pedazos.length) return (msgsHist[t] || []).length;
       // 6956: incluso ante un 304, si una corrida anterior fue desplazada antes de bajar sus días faltantes, completarlos
       var q304 = pedazosFaltan(t, index);
-      if(!q304.falta.length && chatPed[t] && msgsHist[t]) return msgsHist[t].length;
+      if(!q304.falta.length && chatPed[t] && msgsHist[t]){ _marcarChatTabFetch(t); return msgsHist[t].length; }
     }
     if(!index || !index.pedazos || !index.pedazos.length) return cargarChatViejo(t, reqSeq);
     var etagPend = r.json ? r.etag : null;
@@ -7468,6 +8017,7 @@ function cargarChatTema(tema){
     if(!q.falta.length && msgsHist[t]){
       if(etagPend) etagChat[idx] = etagPend;
       delete chat404[t];
+      _marcarChatTabFetch(t);
       return msgsHist[t].length;
     }
     var todosOk = true;
@@ -7491,6 +8041,7 @@ function cargarChatTema(tema){
       // los dias que ya no estan en el index (github se queda con los ultimos 20) no se tiran del cache:
       // el board sigue mostrando lo que bajo antes, que es mas historial que el que quedo en el repo
       delete chat404[t];
+      if(todosOk) _marcarChatTabFetch(t);
       var nuevo = recibirChat(t, {filas: juntarPedazos(t, q.usar)});
       chatCacheGuardarPronto();
       return nuevo;
@@ -7617,6 +8168,12 @@ function cargarChat(alTenerActiva){
 function chatDeTab(tema){
   var t = normTema(tema);
   if(!token || t === AUTO) return Promise.resolve(0);
+  var ultF = chatTabUltFetch[t];
+  if(ultF && lan && lan.base && nov && nov.on && nov.sello && msgsHist[t] && !vueloDe(t)
+     && ultF.base === lan.base && ultF.sello === nov.sello && ultF.seq === nov.seq
+     && (Date.now() - ultF.ts) < CHAT_TAB_DEDUPE_MS){
+    return Promise.resolve(msgsHist[t].length);
+  }
   return cargarChatTemaSuave(t).then(function(n){
     if(mezclarSiFalta()){
       var actNow = normTema(temaActivo());
@@ -21420,7 +21977,8 @@ window.__agente = {
   // 2073 {pestana}: la marca cyan de la pestaña que espera (`recetas/prueba_pestana_espera`)
   chatIndexPoner: function(idx){ chatIndex = idx || {}; pintarTabs(); return chatIndex; },
   esperaTabs: esperaTabs, esperaTab: esperaTab, esperaApagar: esperaApagar,
-  limpiarChat: function(){ msgsHist = {}; msgsCom = []; msgsVivos = []; chatIndex = null; etagChat = {}; chatReqSeq = {};
+  limpiarChat: function(){ _hidratarCancelar(); _invalidarDedIdx(); chatTabUltFetch = {};
+                           msgsHist = {}; msgsCom = []; msgsVivos = []; chatIndex = null; etagChat = {}; chatReqSeq = {};
                            msgs = []; nodoCache = {}; vuelos = {}; vuelosHidratando = {}; vueloTerminar(); render(); },
   // 2149 {pestana}: los contadores del board (ms del ultimo render y del ultimo cambio de pestaña, nodos
   // construidos vs reusados). `prueba_web_render` mide con esto, sin tocar el dom.
@@ -21430,9 +21988,10 @@ window.__agente = {
                     o.enLista = lista ? lista.querySelectorAll(".msg[data-clave]").length : -1;
                     o.cache = Object.keys(nodoCache).length; return o; },
   perfCero: function(){ perf.nodos = perf.reusados = perf.sacados = perf.movidos = 0; },
+  hidratarAhora: hidratarAhora,
   // la prueba compara el gesto contra un render que tiene que rearmar TODAS las burbujas (lo que hacia el
   // board viejo en cada tick): se vacia el cache y se invalida la firma de lo que esta colgado
-  forzarRearmado: function(){ nodoCache = {};
+  forzarRearmado: function(){ _hidratarCancelar(); _invalidarDedIdx(); _renderCompletoProximo = true; nodoCache = {};
     if(lista) [].forEach.call(lista.querySelectorAll(".msg[data-clave]"), function(n){ n.dataset.firma = "x"; }); },
   sincronizarLista: sincronizarLista, claveNodo: claveNodo, firmaMsg: firmaMsg,
   // el chat es un panel unico: `enPanel()` cuenta los mensajes pintados en la pestaña activa
