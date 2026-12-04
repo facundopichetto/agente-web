@@ -14,6 +14,9 @@
         "sonnet",
         "claude",
         "cadena",
+        "fast",
+        "mid",
+        "pro",
         "geminiflash",
         "geminipro",
         "geminiargon"
@@ -41,6 +44,9 @@
         "gemini-pro-orchestrator-neon",
         "gemini-pro-orchestrator",
         "gemini-pro-orchestrator-argon",
+        "fast",
+        "mid",
+        "pro",
         "geminiflash",
         "geminipro",
         "geminiargon"
@@ -68,6 +74,9 @@
         "gemini-pro-orchestrator-neon",
         "gemini-pro-orchestrator",
         "gemini-pro-orchestrator-argon",
+        "fast",
+        "mid",
+        "pro",
         "geminiflash",
         "geminipro",
         "geminiargon"
@@ -95,6 +104,9 @@
         "gemini-pro-orchestrator-neon",
         "gemini-pro-orchestrator",
         "gemini-pro-orchestrator-argon",
+        "fast",
+        "mid",
+        "pro",
         "geminiflash",
         "geminipro",
         "geminiargon"
@@ -122,6 +134,9 @@
         "gemini-pro-orchestrator-neon",
         "gemini-pro-orchestrator",
         "gemini-pro-orchestrator-argon",
+        "fast",
+        "mid",
+        "pro",
         "geminiflash",
         "geminipro",
         "geminiargon"
@@ -149,6 +164,9 @@
         "gemini-pro-orchestrator-neon",
         "gemini-pro-orchestrator",
         "gemini-pro-orchestrator-argon",
+        "fast",
+        "mid",
+        "pro",
         "geminiflash",
         "geminipro",
         "geminiargon"
@@ -2307,7 +2325,7 @@
     },
     "flos": {
       "motor": "claude",
-      "modelo": "fable"
+      "modelo": "cadena"
     },
     "flos#2": {
       "motor": "agy",
@@ -2333,8 +2351,8 @@
     },
     "personal": {
       "motor": "agy",
-      "modelo": "gemini-4-carbon",
-      "effort": "medium"
+      "modelo": "gemini-4-hydrogen",
+      "effort": "low"
     },
     "plata": {
       "motor": "claude",
@@ -2390,6 +2408,11 @@
     "gemini-pro-orchestrator": [],
     "gemini-pro-orchestrator-argon": []
   },
+  "roles_semanticos": [
+    "fast",
+    "mid",
+    "pro"
+  ],
   "roles_agy": {
     "pro": {
       "modelo": "gemini-4-neon",
@@ -2398,7 +2421,8 @@
         "high",
         "medium",
         "low"
-      ]
+      ],
+      "label": "Pro (máxima capacidad)"
     },
     "mid": {
       "modelo": "gemini-4-carbon",
@@ -2406,7 +2430,8 @@
         "high",
         "medium",
         "low"
-      ]
+      ],
+      "label": "Mid (equilibrado)"
     },
     "fast": {
       "modelo": "gemini-4-hydrogen",
@@ -2415,7 +2440,8 @@
         "high",
         "medium",
         "low"
-      ]
+      ],
+      "label": "Fast (rápido)"
     }
   },
   "perfiles": {
@@ -2432,6 +2458,18 @@
       ]
     },
     "comandante": {
+      "motor": "agy",
+      "modelo": "gemini-4-neon",
+      "effort": "xhigh",
+      "rol": "pro",
+      "flags": [
+        "--model",
+        "gemini-4-neon-xhigh",
+        "--effort",
+        "xhigh"
+      ]
+    },
+    "arreglador": {
       "motor": "agy",
       "modelo": "gemini-4-neon",
       "effort": "xhigh",
@@ -2489,6 +2527,42 @@
         "gemini-4-neon-xhigh",
         "--effort",
         "xhigh"
+      ]
+    },
+    "rescate": {
+      "motor": "agy",
+      "modelo": "gemini-4-hydrogen",
+      "effort": "low",
+      "rol": "fast",
+      "flags": [
+        "--model",
+        "gemini-4-hydrogen-low",
+        "--effort",
+        "low"
+      ]
+    },
+    "amigos_chat": {
+      "motor": "agy",
+      "modelo": "gemini-4-hydrogen",
+      "effort": "low",
+      "rol": "fast",
+      "flags": [
+        "--model",
+        "gemini-4-hydrogen-low",
+        "--effort",
+        "low"
+      ]
+    },
+    "amigos_orden": {
+      "motor": "agy",
+      "modelo": "gemini-4-neon",
+      "effort": "high",
+      "rol": "pro",
+      "flags": [
+        "--model",
+        "gemini-4-neon-high",
+        "--effort",
+        "high"
       ]
     }
   },
