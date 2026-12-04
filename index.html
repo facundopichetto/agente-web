@@ -13,8 +13,8 @@
 <meta http-equiv="expires" content="0">
 <meta name="referrer" content="no-referrer">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="agente-web-version" content="4.686">
-<link rel="manifest" href="manifest.json?v=4.686">
+<meta name="agente-web-version" content="4.687">
+<link rel="manifest" href="manifest.json?v=4.687">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -27,7 +27,7 @@
      el texto del chat va en la paleta fluo (resaltar()): **negrita** amarilla, `code` cian, ## magenta,
      tablas con cabecera y filas alternadas, --- verde tenue, [tag] verde, ORDEN:/PROPUESTA: amarillo.
      lo chequea `python3 -m recetas.prueba_web_color` (va adentro de prueba_web). -->
-<link id="cssppal" rel="stylesheet" href="estilos.css?v=4.686">
+<link id="cssppal" rel="stylesheet" href="estilos.css?v=4.687">
 <link id="csstema" rel="stylesheet" href="tema-facu.css?v=4.682">
 <link id="cssstreamv2" rel="stylesheet" href="stream-v2.css?v=5">
 <style id="css-dock-mac">
@@ -3554,10 +3554,11 @@ function temaCierreTarea(m, listaMsgs){
       for(var oi = 0; oi < x.opciones.length; oi++){
         var op = x.opciones[oi];
         if(!op || (!op.orden && !op.slug)) continue;
-        var opSlug = String(op.slug || slugCajaOrden(x, op) || "").toLowerCase();
+        var opSlugs = _slugsCompatiblesCaja(x, op);
+        var opSlug = opSlugs[0] || String(op.slug || slugCajaOrden(x, op) || "").toLowerCase();
         var opTxt = String(op.texto || "");
-        if(slug && opSlug && opSlug === slug) return tAg;
-        if(!slug && opSlug && cuerpo.toLowerCase().indexOf(opSlug) >= 0) return tAg;
+        if(slug && opSlugs.indexOf(slug) >= 0) return tAg;
+        if(!slug && opSlugs.some(function(s0){ return s0 && s0.length >= 4 && cuerpo.toLowerCase().indexOf(s0) >= 0; })) return tAg;
         if(tickets.length && !candPorTicket){
           var tksOp = ticketsEnTexto(opSlug + " " + opTxt);
           for(var tki = 0; tki < tickets.length; tki++){
@@ -5271,9 +5272,306 @@ function esMensajeEscupir(texto){
   if(/^[A-P](?:\s*(?:y|,)\s*[A-P])*\s*:\s*/i.test(c) && /(?:\[\s*escupir\b|\[\s*modelo:|\[\s*toca:)/i.test(c)) return true;
   return false;
 }
+// 6994 {nombres-descriptivos-tareas}: validacion y armado descriptivo de nombres de tareas en el tablero.
+// nunca colapsa a un `opc_id` de 4 chars (`5ykm`/`cfpw`) ni pega sufijos aleatorios `-{opc_id}` (`-5ykm`, `-4k8u`);
+// deriva el nombre desde el texto, el ticket de la pestaña y las opciones combinadas (`A y B.`, `Ambas`).
+var _OPC_ID_ALFA_WEB = /^[abcdefghijkmnpqrstuvwxyz23456789]{4}$/;
+var _ACRONIMOS_SIN_VOCAL_WEB = {
+  http:1, html:1, grpc:1, sync:1, ctrl:1, tmux:1, pnpm:1, nvim:1, xlsx:1, docx:1, pptx:1,
+  csrf:1, sftp:1, ftps:1, dhcp:1, hmac:1, pkcs:1, scim:1, pypy:1, lsof:1, htop:1, ntfs:1,
+  mttr:1, mtbf:1, tldr:1, scss:1, dbms:1, smtp:1, sshd:1, wsgi:1, lxml:1, pytz:1, tqdm:1,
+  mypy:1, zstd:1, cxqa:1, btrfs:1, shas:1, pdfs:1, pngs:1, jpgs:1, gifs:1, svgs:1, csvs:1,
+  tsvs:1, txts:1, ymls:1, cfgs:1, cmds:1, pkgs:1, srcs:1, libs:1, bins:1, pids:1, ttys:1, devs:1
+};
+var _RE_ALNUM_OK_WEB = /^(?:ipv[46]|utf8|sha\d|base\d+|h\d{2,3}|v\d{2,3}|p\d{2,3}|m\d{2,3}|cx\d{2}|mvp\d|(?:12|24|36|48|72|96)hr|\d+(?:gb|mb|kb|tb|px|ms|hs|kg|km|cm|mm|hz|am|pm|ds|th|st|nd|rd|ch|es|en|ar|us|uk|eu))$/i;
+var _RE_BIGRAM_RARO_WEB = /q(?!u)|ww|jj|kk|vv|xx|yy|zz|rw|bk|fp|km|cg|yk|pk|tg|vh|zf|xj|wq|qj|vx|zx|kz|bz|fz|gz|hz|jz|mz|pz|qz|tz|vz|wz/;
+var _RE_SLUG_PLACEHOLDER_WEB = /^(?:orden-(?:[a-z0-9]{4}|caja)(?:-[a-p])?|tarea(?:-cmd)?-\d+|tarea|opcion-[a-p]|caja-[a-p]|letra-[a-p]|[a-p]-y-[a-p]|[a-p]-[a-p]|ambas|ambos|las-dos|los-dos|las-tres|todas|todos|dale|ok|si|hacer|ejecutar|combinar-a-y-b|revisar-resolver-raiz|ejecutar-revisar-(?:cola|resolve|imposible))$/i;
+var _RELLENO_SLUG_WEB = (function(){
+  var m = {}, ws = (
+    "arriba abajo ahora mismo misma mismos mismas pasada primero primera segundo segunda luego despues " +
+    "solo sola solos solas tal cual ese esa esos esas este esta estos estas otro otra otros otras " +
+    "ambos ambas todas todos mas muy bien mal aqui aca ahi alla entonces ademas tambien igual " +
+    "ticket opcion opciones caja cajas orden ordenes tema temas encolo encola vamos dale podes puede " +
+    "tengo tiene hay ser son fue era dar das alta ver ir se lo la el al de en un una uno unos unas " +
+    "mi mis tu tus su sus nos les me te si no ya ni o u e y a para por con sin sobre entre desde hasta " +
+    "como cuando donde cual cuales quien pero porque pues dejar quedar queda deja seguir hacer correr " +
+    "usar poner sacar mirar tratar hacerla hacerlo mandarlo enviarlo pasarlo moverlo"
+  ).split(/\s+/);
+  for(var i = 0; i < ws.length; i++) if(ws[i]) m[ws[i]] = 1;
+  return m;
+})();
+var _VERBOS_DEBILES_SLUG_WEB = {
+  corregir:1, arreglar:1, revisar:1, resolver:1, actualizar:1, implementar:1, ejecutar:1,
+  aplicar:1, cambiar:1, ajustar:1, modificar:1, verificar:1, chequear:1, probar:1, armar:1,
+  crear:1, agregar:1, sumar:1, mandar:1, enviar:1, entrar:1, salir:1, volver:1, retomar:1
+};
+function _planoSlugWeb(s){
+  var t = String(s || "");
+  try{ t = t.normalize("NFD").replace(/[\u0300-\u036f]/g, ""); }catch(x){}
+  return t.toLowerCase();
+}
+function _normSlugWeb(raw){
+  return _planoSlugWeb(String(raw || "").replace(/^[`{\s]+|[`}\s]+$/g, ""))
+    .replace(/[^a-z0-9-]+/g, "-").replace(/-{2,}/g, "-").replace(/^-+|-+$/g, "").slice(0, 40).replace(/-+$/, "");
+}
+function _esCodigoOpcIdWeb(tok, oid, textoCuerpo){
+  var t = _normSlugWeb(tok);
+  if(t.length !== 4) return false;
+  if(oid && t === oid) return true;
+  if(/^\d{4}$/.test(t) || !_OPC_ID_ALFA_WEB.test(t)) return false;
+  if(textoCuerpo){
+    var pl = _planoSlugWeb(String(textoCuerpo).replace(/\{[^{}\n]{1,80}\}/g, " "));
+    if(new RegExp("(^|[^a-z0-9])" + t + "($|[^a-z0-9])").test(pl)) return false;
+  }
+  var hasA = /[a-z]/.test(t), hasD = /[0-9]/.test(t);
+  if(hasA && hasD) return !_RE_ALNUM_OK_WEB.test(t);
+  if(!/[aeiou]/.test(t)) return !_ACRONIMOS_SIN_VOCAL_WEB[t];
+  return _RE_BIGRAM_RARO_WEB.test(t);
+}
+function _limpiarSufijoAleatorioWeb(slug, oid, textoCuerpo){
+  var s = _normSlugWeb(slug);
+  if(!s) return "";
+  for(var k = 0; k < 2; k++){
+    var ps = s.split("-");
+    if(ps.length < 2) break;
+    var ult = ps[ps.length - 1];
+    if((oid && ult === oid) || _esCodigoOpcIdWeb(ult, oid, textoCuerpo)){
+      s = ps.slice(0, -1).join("-").replace(/-+$/, "");
+    }else break;
+  }
+  return s;
+}
+function _esSlugInvalidoWeb(slug, oid, textoCuerpo){
+  var s = _normSlugWeb(slug);
+  if(!s || s.length < 3 || /^\d+$/.test(s)) return true;
+  if(_RE_SLUG_PLACEHOLDER_WEB.test(s)) return true;
+  if(_esCodigoOpcIdWeb(s, oid, textoCuerpo)) return true;
+  return false;
+}
+function _validarSlugWeb(slug, oid, textoCuerpo){
+  var s = _limpiarSufijoAleatorioWeb(slug, oid, textoCuerpo);
+  if(_esSlugInvalidoWeb(s, oid, textoCuerpo)) return "";
+  return s;
+}
+function _parecidasSlugWeb(a, b){
+  var n = Math.min(a.length, b.length, 5);
+  return n >= 4 && a.slice(0, n) === b.slice(0, n);
+}
+function _palabrasDescriptivasWeb(txt, tema, excluir, maxP){
+  var s = String(txt || "");
+  s = (cajaVista(s).texto || s);
+  s = s.replace(/^\s*(?:\[pestana\s+[\w\/#-]+\]\s*)?tema\s+[\w\/#-]+\s*:\s*/i, " ");
+  s = s.replace(/https?:\/\/\S+/ig, " ");
+  s = s.replace(/\{[^{}\n]{1,80}\}/g, " ");
+  s = s.replace(/\[[^\[\]]*\]/g, " ");
+  s = s.replace(/`([^`\n]+)`/g, function(_, inner){
+    inner = String(inner || "").trim();
+    if(!inner || inner.length > 48 || /[\/\\(){}=:@$<>]|--|\.\w{1,5}\b/.test(inner)) return " ";
+    return " " + inner + " ";
+  });
+  s = s.replace(/\S*[\/\\~]\S*|\b[\w.-]+\.(?:py|json|md|js|css|html|txt|ya?ml|sh|tsv|db|jsonl|png|jpg)\b/ig, " ");
+  s = s.replace(/\b(cx|mvp)[ _-]?(\d{3,6})\b/ig, function(_, p, num){ return " " + p.toLowerCase() + num + " "; });
+  s = _planoSlugWeb(s);
+  var excl = {};
+  if(excluir) Object.keys(excluir).forEach(function(k){ if(excluir[k]) excl[_normSlugWeb(k)] = 1; });
+  if(tema){
+    var bt = _planoSlugWeb(baseTema(tema) || tema);
+    (bt.match(/[a-z0-9]+/g) || []).forEach(function(p){
+      if(p && !/^\d+$/.test(p)){
+        excl[p] = 1;
+        if(p.length > 3 && p.charAt(p.length - 1) === "s") excl[p.slice(0, -1)] = 1;
+      }
+    });
+  }
+  var out = [], raw = s.match(/[a-z0-9]+/g) || [], lim = maxP || 3;
+  for(var i = 0; i < raw.length; i++){
+    var w = raw[i];
+    if(!w || w.length < 3 || excl[w] || _RELLENO_SLUG_WEB[w]) continue;
+    if(/^\d+$/.test(w) && (w.length < 3 || w.length > 6)) continue;
+    if(w.length === 4 && _esCodigoOpcIdWeb(w, "", "")) continue;
+    if(w.length > 24) w = w.slice(0, 24);
+    var dup = false;
+    for(var j = 0; j < out.length; j++){ if(_parecidasSlugWeb(w, out[j])){ dup = true; break; } }
+    if(dup) continue;
+    out.push(w);
+    if(out.length >= lim) break;
+  }
+  if(out.length && out.every(function(x){ return /^\d+$/.test(x); })) return [];
+  return out;
+}
+function _palabraClaveOpcionWeb(txt, tema, excluir){
+  var ws = _palabrasDescriptivasWeb(txt, tema, excluir, 4);
+  if(!ws.length) return [];
+  if(ws.length >= 2 && _VERBOS_DEBILES_SLUG_WEB[ws[0]] && !/^\d+$/.test(ws[1])) return [ws[1]];
+  return [ws[0]];
+}
+function _opcionesDeMsgParaSlug(m){
+  if(!m) return [];
+  if(Array.isArray(m.opciones) && m.opciones.length){
+    return m.opciones.filter(function(x){ return x && /^[A-P]$/i.test(x.letra || ""); }).map(function(x){
+      return {letra: String(x.letra).toUpperCase(), texto: String(x.texto || ""), slug: String(x.slug || ""),
+              orden: x.orden === true, escupir: x.escupir === true || x.tipo === "escupir"};
+    });
+  }
+  var res = [], vistas = {}, dentro = false;
+  String(m.texto || "").split("\n").forEach(function(l){
+    if(RE_CERCO.test(l)){ dentro = !dentro; return; }
+    if(dentro) return;
+    var mm = RE_OPCION.exec(l);
+    if(!mm) return;
+    var letU = mm[1].toUpperCase();
+    if(vistas[letU]) return;
+    vistas[letU] = 1;
+    var raw = mm[2].replace(/\*\*$/, "").trim();
+    var esc = /^\[escupir(?:\s+[0-9a-f]{8})?\]\s*/i.test(raw) || /\s*\[escupir(?:\s+[0-9a-f]{8})?\]$/i.test(raw);
+    if(esc) raw = raw.replace(/^\[escupir(?:\s+[0-9a-f]{8})?\]\s*/i, "").replace(/\s*\[escupir(?:\s+[0-9a-f]{8})?\]$/i, "").trim();
+    var sl = "";
+    var ms = /^\{([a-z0-9][a-z0-9-]{0,63})\}\s*(.*)$/i.exec(raw) || /^\[(?:titulo|nombre|slug):\s*([a-z0-9][a-z0-9-]{0,63})\]\s*(.*)$/i.exec(raw);
+    if(ms){ sl = ms[1].toLowerCase(); raw = ms[2].trim(); }
+    res.push({letra: letU, texto: raw, slug: sl, escupir: esc});
+  });
+  return res;
+}
+function _refsOpcionesBrevesWeb(txt, letra, listaOps){
+  var s = String(txt || "").replace(/^(?:\[[^\]\n]{1,40}\]\s*)+/, "").replace(/^\{[a-z0-9][a-z0-9-]{0,39}\}\s*/i, "").trim();
+  if(!s || !listaOps || !listaOps.length) return [];
+  var propia = String(letra || "").toUpperCase();
+  var porLet = {}, letrasDisp = [];
+  for(var i = 0; i < listaOps.length; i++){
+    var ol = String(listaOps[i].letra || "").toUpperCase();
+    if(ol){ porLet[ol] = listaOps[i]; letrasDisp.push(ol); }
+  }
+  var refs = [], addL = function(l){
+    if(l && l !== propia && porLet[l] && refs.indexOf(l) < 0) refs.push(l);
+  };
+  var reRef = /\b(?:lo\s+mismo\s+que|igual\s+que|como|lo\s+de|[ií]dem)\s+(?:en\s+)?(?:la\s+)?(?:opci[oó]n\s+|caja\s+)?([A-P])\b/g;
+  var mr;
+  while((mr = reRef.exec(s))) addL(mr[1]);
+  var reComb = /(?:^|[\s:(])(?:(?:hacer|ejecutar|correr|aplicar|combinar|encolar|mandar|seguir\s+con|las\s+dos|ambas|ambos|primero|en\s+secuencia|juntas|juntos|las\s+opciones|opciones|cajas|la\s+opci[oó]n|opci[oó]n|la\s+caja|caja|la|las)\s+)*(?:la\s+)?([A-P])(?:\s*(?:,|y(?:\s+(?:luego|despu[eé]s|tambi[eé]n))?|\+|m[aá]s|seguida\s+de|luego|despu[eé]s)\s+(?:(?:la|opci[oó]n|caja)\s+)?([A-P]))+(?![A-Za-z0-9_-])/g;
+  var mc;
+  while((mc = reComb.exec(s))){
+    var frag = mc[0], reLet = /(?:^|[^A-Za-z0-9_-])([A-P])(?![A-Za-z0-9_-])/g, ml;
+    while((ml = reLet.exec(frag))) addL(ml[1]);
+  }
+  if(!refs.length && /^\s*(?:(?:hacer|ejecutar|correr|aplicar|mandar|encolar|combinar)\s+)?(?:ambas|ambos|las\s+dos|los\s+dos|las\s+tres|los\s+tres|todas(?:\s+juntas)?|todos(?:\s+juntos)?)(?:\s+(?:en\s+secuencia|en\s+orden|juntas|juntos|a\s+la\s+vez|opciones|cajas))?\s*[.!]?\s*$/i.test(s)){
+    var prevs = letrasDisp.filter(function(l){ return !propia || l < propia; });
+    var sl = s.toLowerCase();
+    if(sl.indexOf("tres") >= 0 && prevs.length >= 3) prevs.slice(0, 3).forEach(addL);
+    else if((sl.indexOf("todas") >= 0 || sl.indexOf("todos") >= 0) && prevs.length >= 2) prevs.forEach(addL);
+    else if(prevs.length >= 2) prevs.slice(0, 2).forEach(addL);
+  }
+  return refs.map(function(l){ return porLet[l]; });
+}
+function _ticketParaCajaWeb(m, o, refs){
+  var txt = String((o && o.texto) || "");
+  var mt = /\b(cx|mvp)[ _-]?(\d{3,6})\b/i.exec(txt);
+  if(mt) return mt[1].toLowerCase() + mt[2];
+  var temaM = normTema((m && (m.filaTema || m.tema || m.tag)) || temaActivo() || "");
+  var esAwt = baseTema(temaM) === "awtomic";
+  if(esAwt && typeof ticketDeTema === "function"){
+    var tkTab = ticketDeTema(temaM);
+    if(tkTab){
+      var mtk = /\b(cx|mvp)[ _-]?(\d{3,6})\b/i.exec(String(tkTab));
+      if(mtk) return mtk[1].toLowerCase() + mtk[2];
+    }
+  }
+  if(esAwt && refs && refs.length){
+    for(var i = 0; i < refs.length; i++){
+      var mr = /\b(cx|mvp)[ _-]?(\d{3,6})\b/i.exec(String((refs[i] && refs[i].texto) || ""));
+      if(mr) return mr[1].toLowerCase() + mr[2];
+    }
+  }
+  return "";
+}
+function _slugBaseOpcionWeb(m, o, listaOps){
+  var oid = m && m.opc_id ? String(m.opc_id).toLowerCase().replace(/[^a-z0-9]+/g, "") : "";
+  var txt = String((o && o.texto) || "");
+  var rawExp = String((o && o.slug) || "");
+  if(!rawExp){
+    var ms = /(?:^|\s)\{([a-z0-9][a-z0-9-]{0,63})\}(?=\s|$)/i.exec(txt);
+    if(ms) rawExp = ms[1];
+  }
+  if(rawExp){
+    var val = _validarSlugWeb(rawExp, oid, txt);
+    if(val) return val;
+  }
+  var temaM = normTema((m && (m.filaTema || m.tema || m.tag)) || temaActivo() || "");
+  var vis = cajaVista(txt).texto || txt;
+  var refs = _refsOpcionesBrevesWeb(vis, o && o.letra, listaOps);
+  var tk = _ticketParaCajaWeb(m, o, refs);
+  var exclBase = tk ? (function(){ var e = {}; e[tk] = 1; return e; })() : null;
+  if(refs.length >= 2){
+    var wA = _palabraClaveOpcionWeb(refs[0].texto, temaM, exclBase);
+    var exclB = {};
+    if(tk) exclB[tk] = 1;
+    wA.forEach(function(w){ exclB[w] = 1; });
+    var wB = _palabraClaveOpcionWeb(refs[1].texto, temaM, exclB);
+    if(!wB.length) wB = _palabrasDescriptivasWeb(refs[1].texto, temaM, exclBase, 1);
+    var piezasC = (tk ? [tk] : []).concat(wA.slice(0, 1), (wA.length && wB.length ? ["y"] : []), wB.slice(0, 1));
+    if(!tk && piezasC.length <= 3){
+      var exP = {};
+      piezasC.forEach(function(p){ exP[p] = 1; });
+      var wB2 = _palabrasDescriptivasWeb(refs[1].texto, temaM, exP, 1);
+      if(wB2.length && piezasC.concat(wB2).join("-").length <= 36) piezasC = piezasC.concat(wB2);
+    }
+    var candC = _normSlugWeb(piezasC.join("-"));
+    if(candC && !_esSlugInvalidoWeb(candC, oid, "")) return candC;
+  }else if(refs.length === 1){
+    var extras = _palabrasDescriptivasWeb(vis, temaM, exclBase, 2);
+    var exclR = {};
+    if(tk) exclR[tk] = 1;
+    extras.forEach(function(w){ exclR[w] = 1; });
+    var baseR = _palabrasDescriptivasWeb(refs[0].texto, temaM, exclR, 2);
+    var cand1 = _normSlugWeb((tk ? [tk] : []).concat(baseR.slice(0, 2), extras.slice(0, 2)).join("-"));
+    if(cand1 && !_esSlugInvalidoWeb(cand1, oid, "")) return cand1;
+  }
+  var ws = _palabrasDescriptivasWeb(vis, temaM, exclBase, 3);
+  if(tk && ws.length){
+    var pTk = [tk].concat(ws.slice(0, 3));
+    while(pTk.join("-").length > 40 && pTk.length > 2) pTk.pop();
+    var cTk = _normSlugWeb(pTk.join("-"));
+    if(cTk && !_esSlugInvalidoWeb(cTk, oid, "")) return cTk;
+  }
+  if(ws.length){
+    var cWs = _normSlugWeb(ws.slice(0, 3).join("-"));
+    if(cWs && !_esSlugInvalidoWeb(cWs, oid, "")) return cWs;
+  }
+  var cuerpoMsg = String((m && m.texto) || "").replace(/^\s*(?:[-*]\s+)?\**OPCI[OÓ]N\s+[A-P]\b.*$/igm, " ");
+  var wsCtx = _palabrasDescriptivasWeb(cuerpoMsg, temaM, exclBase, 2);
+  var cCtx = _normSlugWeb((tk ? [tk] : []).concat(wsCtx).join("-"));
+  if(cCtx && !_esSlugInvalidoWeb(cCtx, oid, "")) return cCtx;
+  var baseTemaLim = _normSlugWeb(baseTema(temaM) || "flos") || "flos";
+  return _normSlugWeb((tk || baseTemaLim) + "-accion-" + String((o && o.letra) || "a").toLowerCase());
+}
 function slugCajaOrden(m, o){
-  var raw = String((o && o.slug) || "").replace(/^[`{\s]+|[`}\s]+$/g, "").toLowerCase()
-    .replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40).replace(/-+$/, "");
+  var listaOps = _opcionesDeMsgParaSlug(m);
+  var cand = _slugBaseOpcionWeb(m, o, listaOps);
+  var letU = String((o && o.letra) || "").toUpperCase();
+  if(!listaOps.length || !letU) return cand;
+  var usados = {};
+  for(var i = 0; i < listaOps.length; i++){
+    var opI = listaOps[i];
+    if(!opI || opI.escupir) continue;
+    var lI = String(opI.letra || "").toUpperCase();
+    if(lI === letU) break;
+    var slI = _slugBaseOpcionWeb(m, opI, listaOps);
+    if(slI) usados[slI] = 1;
+  }
+  if(!usados[cand]) return cand;
+  var excl = {};
+  cand.split("-").forEach(function(p){ excl[p] = 1; });
+  var temaM = normTema((m && (m.filaTema || m.tema || m.tag)) || temaActivo() || "");
+  var extras = _palabrasDescriptivasWeb((o && o.texto) || "", temaM, excl, 4);
+  for(var j = 0; j < extras.length; j++){
+    var prob = _normSlugWeb(cand + "-" + extras[j]);
+    if(prob && !usados[prob]) return prob;
+  }
+  var k = 2;
+  while(usados[cand + "-" + k]) k++;
+  return _normSlugWeb(cand + "-" + k);
+}
+function _slugCajaOrdenLegacy(m, o){
+  var raw = _normSlugWeb((o && o.slug) || "");
   if(/^[a-z0-9][a-z0-9-]{0,39}$/.test(raw)) return raw;
   var txt = String((o && o.texto) || "");
   var ms = /(?:^|\s)\{([a-z0-9][a-z0-9-]{0,63})\}(?=\s|$)/i.exec(txt);
@@ -5288,12 +5586,23 @@ function slugCajaOrden(m, o){
   if(/^[a-z0-9][a-z0-9-]{0,39}$/.test(base)) return base;
   return ("orden-" + (oid || "caja") + "-" + String((o && o.letra) || "a").toLowerCase()).slice(0, 40);
 }
+function _slugsCompatiblesCaja(m, o){
+  var out = [];
+  var add = function(s){
+    s = String(s || "").trim().toLowerCase();
+    if(s && out.indexOf(s) < 0) out.push(s);
+  };
+  add(slugCajaOrden(m, o));
+  if(o && o.slug) add(_normSlugWeb(o.slug));
+  add(_slugCajaOrdenLegacy(m, o));
+  return out;
+}
 function ordenCajaLinea(m, o, tema){
   var t = normTema(tema || (m && (m.tema || m.tag)) || temaActivo() || "flos");
   if(!t || t === AUTO) t = "flos";
   var pref = esClon(t) ? ("[pestana " + t + "] tema " + baseTema(t) + ": ") : ("tema " + t + ": ");
   var slug = slugCajaOrden(m, o);
-  if(o && slug && !o.slug) o.slug = slug;
+  if(o && slug) o._slugDesc = slug;
   var cuerpo = String((o && o.texto) || "").trim()
     .replace(/^\s*(?:\[pestana\s+[\w\/#-]+\]\s*)?tema\s+[\w\/#-]+\s*:\s*/i, "")
     .replace(/(?:^|\s+)\{[a-z0-9][a-z0-9-]{0,63}\}(?=\s|$)/i, " ")
@@ -5306,26 +5615,30 @@ function ordenCajaLinea(m, o, tema){
 }
 function idFrenarCajaOrden(m, o){
   var slug = slugCajaOrden(m, o);
+  var compat = _slugsCompatiblesCaja(m, o);
+  var letO = String((o && o.letra) || "").toUpperCase();
   var ag = (typeof widDatos !== "undefined" && widDatos && (widDatos.agente || widDatos.agent)) || null;
   var filas = ag ? (ag.tabla || []).concat(ag.corriendo || [], ag.programadas || []) : [];
   var temaM = (m && (m.filaTema || m.tema)) || temaActivo();
+  var vivas = [];
   for(var i = 0; i < filas.length; i++){
     var f = filas[i];
     if(!f || (f.estado !== "corriendo" && f.estado !== "cola" && f.estado !== "corre")) continue;
     if(!mismaPestana(pestanaDeFilaCola(f), temaM)) continue;
     var nom = String(f.nombre || f.slug || "").trim().toLowerCase();
-    if(nom && nom === slug && /^[a-z0-9][a-z0-9-]{0,39}$/.test(nom)) return nom;
+    var comp = String(f.completo || f.texto || "");
+    if(!nom || !/^[a-z0-9][a-z0-9-]{0,39}$/.test(nom)) continue;
+    var mLet = /facundo toc[oó] la caja ([A-P])\b/i.exec(comp);
+    if(letO && mLet && mLet[1].toUpperCase() !== letO) continue;
+    vivas.push({nom: nom, base: nom.replace(/-\d+$/, ""), comp: comp});
   }
-  // {corregir-estado-y-tablero}: fallback por texto entero normalizado (nunca primeros 60 chars) y solo si la caja no tiene slug propio
-  if(!(o && o.slug)){
-    for(var j = 0; j < filas.length; j++){
-      var f2 = filas[j];
-      if(!f2 || (f2.estado !== "corriendo" && f2.estado !== "cola" && f2.estado !== "corre")) continue;
-      if(!mismaPestana(pestanaDeFilaCola(f2), temaM)) continue;
-      var nom2 = String(f2.nombre || f2.slug || "").trim().toLowerCase();
-      var comp = String(f2.completo || f2.texto || "");
-      if(nom2 && /^[a-z0-9][a-z0-9-]{0,39}$/.test(nom2) && textoCajaIgual(comp, o && o.texto)) return nom2;
-    }
+  for(var p1 = 0; p1 < vivas.length; p1++) if(vivas[p1].nom === slug) return vivas[p1].nom;
+  for(var p2 = 0; p2 < vivas.length; p2++) if(vivas[p2].base === slug) return vivas[p2].nom;
+  for(var p3 = 0; p3 < vivas.length; p3++){
+    if(compat.indexOf(vivas[p3].nom) >= 0 || compat.indexOf(vivas[p3].base) >= 0) return vivas[p3].nom;
+  }
+  for(var p4 = 0; p4 < vivas.length; p4++){
+    if(textoCajaIgual(vivas[p4].comp, o && o.texto)) return vivas[p4].nom;
   }
   return slug;
 }
@@ -5634,13 +5947,15 @@ function _obtenerDedIdx(){
       for(var oi = 0; oi < o2.lista.length; oi++){
         var op2 = o2.lista[oi];
         if(!esCajaOrden(op2)) continue;
-        var sl2 = slugCajaOrden(mk, op2);
-        if(!sl2) continue;
+        var sls2 = _slugsCompatiblesCaja(mk, op2);
         if(!vistosSl) vistosSl = {};
-        if(vistosSl[sl2]) continue;
-        vistosSl[sl2] = 1;
-        if(!slugCajas[sl2]) slugCajas[sl2] = [];
-        slugCajas[sl2].push({idx: k, tema: mt, ts: mts});
+        for(var si2 = 0; si2 < sls2.length; si2++){
+          var sl2 = sls2[si2];
+          if(!sl2 || vistosSl[sl2]) continue;
+          vistosSl[sl2] = 1;
+          if(!slugCajas[sl2]) slugCajas[sl2] = [];
+          slugCajas[sl2].push({idx: k, tema: mt, ts: mts});
+        }
       }
       continue;
     }
@@ -5696,7 +6011,14 @@ function _obtenerDedIdx(){
                  mLet: /facundo toc[oó] la caja ([A-P])\b/i.exec(compF),
                  tsPed: fecha(f.pedida_ts || f.iniciada_ts || "")};
       if(nomF){
-        (colaPorSlug[nomF] || (colaPorSlug[nomF] = [])).push(row);
+        var keysF = [nomF];
+        var baseF = nomF.replace(/-\d+$/, "");
+        if(baseF && keysF.indexOf(baseF) < 0) keysF.push(baseF);
+        var sinSufF = _limpiarSufijoAleatorioWeb(baseF || nomF, "", compF);
+        if(sinSufF && keysF.indexOf(sinSufF) < 0) keysF.push(sinSufF);
+        for(var ki = 0; ki < keysF.length; ki++){
+          (colaPorSlug[keysF[ki]] || (colaPorSlug[keysF[ki]] = [])).push(row);
+        }
       }else if(compF){
         var lowC = compF.toLowerCase(), vistoF = {}, mf;
         reLlave.lastIndex = 0;
@@ -5807,11 +6129,21 @@ function estadoDeducido(m){
         var opsO = o.lista.filter(function(op){
           if(!esCajaOrden(op)) return false;
           if(mLetO && mLetO[1].toUpperCase() !== op.letra) return false;
-          var sl = slugCajaOrden(m, op);
-          if(sl && (oc.slug === sl || (oc.slugs && oc.slugs.indexOf(sl) >= 0))){
+          var sls = _slugsCompatiblesCaja(m, op);
+          var ocBase = oc.slug ? oc.slug.replace(/-\d+$/, "") : "";
+          var matchSl = null;
+          for(var si = 0; si < sls.length; si++){
+            var sl = sls[si];
+            if(!sl) continue;
+            if(oc.slug === sl || ocBase === sl || (oc.slugs && oc.slugs.some(function(x){ return x === sl || x.replace(/-\d+$/, "") === sl; }))){
+              matchSl = sl;
+              break;
+            }
+          }
+          if(matchSl){
             if(oc.tipo === "encolar"){
-              if(j < i && hayOtraCajaSlug(0, i, sl, tsO + 5000)) return false;
-              if(j > i && hayOtraCajaSlug(i + 1, j, sl, tsO + 5000)) return false;
+              if(j < i && hayOtraCajaSlug(0, i, matchSl, tsO + 5000)) return false;
+              if(j > i && hayOtraCajaSlug(i + 1, j, matchSl, tsO + 5000)) return false;
             }
             return true;
           }
@@ -5823,8 +6155,9 @@ function estadoDeducido(m){
             var qO = est.l;
             opsO.forEach(function(op){
               qO = qO.replace(new RegExp("[" + op.letra + "]", "g"), "");
-              var slF = slugCajaOrden(m, op);
-              if(slF) frenadasSlug[slF] = Math.max(frenadasSlug[slF] || 0, tsO);
+              _slugsCompatiblesCaja(m, op).forEach(function(slF){
+                if(slF) frenadasSlug[slF] = Math.max(frenadasSlug[slF] || 0, tsO);
+              });
             });
             est = {l: qO, ts: tsO, h: conHoras(est, qO, tsO)};
           } else {
@@ -5878,34 +6211,40 @@ function estadoDeducido(m){
   if(idx.agFilasLen > 0 && o.lista.some(esCajaOrden)){
     o.lista.forEach(function(op){
       if(!esCajaOrden(op) || (est.l || "").indexOf(op.letra) >= 0) return;
-      var sl = slugCajaOrden(m, op);
-      if(!sl) return;
-      var rows = idx.colaPorSlug[sl];
-      if(!rows || !rows.length) return;
-      var tProxMismoSlug = 0;
-      var arrS = idx.slugCajas[sl];
-      if(arrS && arrS.length){
-        for(var ks = 0; ks < arrS.length; ks++){
-          var eS = arrS[ks];
-          if(eS.idx <= i) continue;
-          if(!mismaPestana(eS.tema, tema)) continue;
-          tProxMismoSlug = eS.ts || 1;
+      var sls = _slugsCompatiblesCaja(m, op);
+      for(var si = 0; si < sls.length; si++){
+        var sl = sls[si];
+        if(!sl) continue;
+        var rows = idx.colaPorSlug[sl];
+        if(!rows || !rows.length) continue;
+        var tProxMismoSlug = 0;
+        var arrS = idx.slugCajas[sl];
+        if(arrS && arrS.length){
+          for(var ks = 0; ks < arrS.length; ks++){
+            var eS = arrS[ks];
+            if(eS.idx <= i) continue;
+            if(!mismaPestana(eS.tema, tema)) continue;
+            tProxMismoSlug = eS.ts || 1;
+            break;
+          }
+        }
+        var marcadoCola = false;
+        for(var fi = 0; fi < rows.length; fi++){
+          var r = rows[fi];
+          if(!mismaPestana(r.pestana, tema)) continue;
+          if(r.mLet && r.mLet[1].toUpperCase() !== op.letra) continue;
+          var tsPed = r.tsPed;
+          if(tsM && tsPed && tsPed < tsM - 30000) continue;
+          if(tsM && tsPed && tsPed < tsM + 5000 && hayOtraCajaSlug(0, i, sl, tsPed + 5000)) continue;
+          if(tProxMismoSlug && (!tsPed || (tProxMismoSlug > 1 && tsPed >= tProxMismoSlug - 5000))) continue;
+          if(frenadasSlug[sl] && (!tsPed || frenadasSlug[sl] >= tsPed)) continue;
+          var lCola = letrasDe((est.l || "") + op.letra);
+          var tsCola = tsPed || tsM || 1;
+          est = {l: lCola, ts: Math.max(est.ts || 0, tsCola), h: conHoras(est, lCola, tsPed || tsM || 0)};
+          marcadoCola = true;
           break;
         }
-      }
-      for(var fi = 0; fi < rows.length; fi++){
-        var r = rows[fi];
-        if(!mismaPestana(r.pestana, tema)) continue;
-        if(r.mLet && r.mLet[1].toUpperCase() !== op.letra) continue;
-        var tsPed = r.tsPed;
-        if(tsM && tsPed && tsPed < tsM - 30000) continue;
-        if(tsM && tsPed && tsPed < tsM + 5000 && hayOtraCajaSlug(0, i, sl, tsPed + 5000)) continue;
-        if(tProxMismoSlug && (!tsPed || (tProxMismoSlug > 1 && tsPed >= tProxMismoSlug - 5000))) continue;
-        if(frenadasSlug[sl] && (!tsPed || frenadasSlug[sl] >= tsPed)) continue;
-        var lCola = letrasDe((est.l || "") + op.letra);
-        var tsCola = tsPed || tsM || 1;
-        est = {l: lCola, ts: Math.max(est.ts || 0, tsCola), h: conHoras(est, lCola, tsPed || tsM || 0)};
-        break;
+        if(marcadoCola) break;
       }
     });
   }
@@ -6241,10 +6580,11 @@ function nodoCajas(m, lista_){
     var modTxt = vista.meta || (o.escupir ? "pase previo al comandante · arma la orden antes de encolar" : (o.orden ? "orden ejecutable · encola al tocar" : ""));
     b.querySelector(".mod").textContent = modTxt;
     if(lista_.length > 1) b.dataset.varias = "1";
-    if(o.slug) b.dataset.slug = o.slug;
+    var slVis = esCajaOrden(o) ? slugCajaOrden(m, o) : (o.slug || "");
+    if(slVis) b.dataset.slug = slVis;
     b.title = o.escupir
       ? (o.cmd || vista.texto)
-      : ((o.slug ? "{" + o.slug + "} " : "") + (o.cmd || (lista_.length > 1 ? o.letra + ": " + o.texto : o.texto)));
+      : ((slVis ? "{" + slVis + "} " : "") + (o.cmd || (lista_.length > 1 ? o.letra + ": " + o.texto : o.texto)));
     if(o.orden) marcaOrden(b);   // 2026-10-06 (harness2 {cajas}): esta caja dispara una orden: borde y rotulo
     else if(o.escupir) marcaEscupir(b);   // 2026-10-14 (orden 3685): caja escupir pasa al comandante
     else marcaLetra(b);                   // 2026-10-15 (orden 3752): la comun, con su letra arriba al centro
@@ -21327,6 +21667,7 @@ window.__agente = {
   codigoCaja: codigoCaja, esCodigoCaja: esCodigoCaja, cajaCod: cajaCod,
   // 3868 {orden-directa-cola}: el envio directo de una caja `orden` a la cola y su revertir con `frenar {<slug>}`
   esCajaOrden: esCajaOrden, slugCajaOrden: slugCajaOrden, ordenCajaLinea: ordenCajaLinea,
+  idFrenarCajaOrden: idFrenarCajaOrden, slugsCompatiblesCaja: _slugsCompatiblesCaja,
   frenarCajaLinea: frenarCajaLinea, ordenCajaMsg: ordenCajaMsg, esMensajeCaja: esMensajeCaja,
   esCajaEscupir: esCajaEscupir, esMensajeEscupir: esMensajeEscupir,
   partesCierreTarea: partesCierreTarea, esCierreTarea: esCierreTarea, temaCierreTarea: temaCierreTarea,
