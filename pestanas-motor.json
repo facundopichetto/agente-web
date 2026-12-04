@@ -2529,7 +2529,43 @@
         "xhigh"
       ]
     },
+    "microtarea": {
+      "motor": "agy",
+      "modelo": "gemini-4-hydrogen",
+      "effort": "low",
+      "rol": "fast",
+      "flags": [
+        "--model",
+        "gemini-4-hydrogen-low",
+        "--effort",
+        "low"
+      ]
+    },
     "rescate": {
+      "motor": "agy",
+      "modelo": "gemini-4-hydrogen",
+      "effort": "low",
+      "rol": "fast",
+      "flags": [
+        "--model",
+        "gemini-4-hydrogen-low",
+        "--effort",
+        "low"
+      ]
+    },
+    "consejero": {
+      "motor": "agy",
+      "modelo": "gemini-4-neon",
+      "effort": "xhigh",
+      "rol": "pro",
+      "flags": [
+        "--model",
+        "gemini-4-neon-xhigh",
+        "--effort",
+        "xhigh"
+      ]
+    },
+    "ig_genero": {
       "motor": "agy",
       "modelo": "gemini-4-hydrogen",
       "effort": "low",
@@ -2563,6 +2599,18 @@
         "gemini-4-neon-high",
         "--effort",
         "high"
+      ]
+    },
+    "awtomic_cola": {
+      "motor": "claude",
+      "modelo": "sonnet",
+      "effort": "medium",
+      "cuenta": "awtomic",
+      "flags": [
+        "--model",
+        "sonnet",
+        "--effort",
+        "medium"
       ]
     }
   },
