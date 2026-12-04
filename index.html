@@ -13,8 +13,8 @@
 <meta http-equiv="expires" content="0">
 <meta name="referrer" content="no-referrer">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="agente-web-version" content="4.689">
-<link rel="manifest" href="manifest.json?v=4.689">
+<meta name="agente-web-version" content="4.690">
+<link rel="manifest" href="manifest.json?v=4.690">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -27,7 +27,7 @@
      el texto del chat va en la paleta fluo (resaltar()): **negrita** amarilla, `code` cian, ## magenta,
      tablas con cabecera y filas alternadas, --- verde tenue, [tag] verde, ORDEN:/PROPUESTA: amarillo.
      lo chequea `python3 -m recetas.prueba_web_color` (va adentro de prueba_web). -->
-<link id="cssppal" rel="stylesheet" href="estilos.css?v=4.689">
+<link id="cssppal" rel="stylesheet" href="estilos.css?v=4.690">
 <link id="csstema" rel="stylesheet" href="tema-facu.css?v=4.682">
 <link id="cssstreamv2" rel="stylesheet" href="stream-v2.css?v=5">
 <style id="css-dock-mac">
@@ -5438,6 +5438,7 @@ function _palabrasDescriptivasWeb(txt, tema, excluir, maxP){
   s = s.replace(/https?:\/\/\S+/ig, " ");
   s = s.replace(/\{[^{}\n]{1,80}\}/g, " ");
   s = s.replace(/\[[^\[\]]*\]/g, " ");
+  s = s.trim().replace(_RE_ARRANQUE_CX_WEB, " ");
   s = s.replace(/`([^`\n]+)`/g, function(_, inner){
     inner = String(inner || "").trim();
     if(!inner || inner.length > 48 || /[\/\\(){}=:@$<>]|--|\.\w{1,5}\b/.test(inner)) return " ";
