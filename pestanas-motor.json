@@ -2323,8 +2323,9 @@
       "effort": "high"
     },
     "flos": {
-      "motor": "claude",
-      "modelo": "cadena"
+      "motor": "agy",
+      "modelo": "gemini-4-hydrogen",
+      "effort": "low"
     },
     "flos#2": {
       "motor": "agy",
