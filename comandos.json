@@ -397,6 +397,12 @@
      "offline": "cola"
     },
     {
+     "cmd": "reiniciar",
+     "que": "pide reinicio diferido del daemon cuando no quede nada corriendo",
+     "escribe": null,
+     "offline": "cola"
+    },
+    {
      "cmd": "nodos",
      "que": "server, cloud y mac: quién está y quién tiene la guardia",
      "escribe": null,
@@ -553,23 +559,6 @@
      "cmd": "eco: texto",
      "que": "contesta un modelo de respaldo, solo propone",
      "escribe": "eco: ",
-     "offline": "cola"
-    }
-   ]
-  },
-  {
-   "grupo": "nuevos",
-   "comandos": [
-    {
-     "cmd": "reinicia",
-     "que": "sin descripción todavía",
-     "escribe": null,
-     "offline": "cola"
-    },
-    {
-     "cmd": "reiniciar",
-     "que": "sin descripción todavía",
-     "escribe": null,
      "offline": "cola"
     }
    ]
