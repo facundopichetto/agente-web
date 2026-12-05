@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#090c10">
-<title>Flos Pantalla Remota</title>
+<title>Flos Verificación Interactiva</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <style>
   * { box-sizing: border-box; }
@@ -13,19 +13,20 @@
     background: #090c10; color: #e6edf3;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
   }
-  body { display: flex; flex-direction: column; min-height: 100dvh; }
+  body { display: flex; flex-direction: column; height: 100dvh; overflow: hidden; }
   .topbar {
-    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
-    padding: 8px 12px;
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+    padding: 7px 10px;
     background: #0d1117;
     border-bottom: 1px solid #21262d;
+    flex: 0 0 auto;
   }
-  .brand { font-weight: 700; font-size: 13.5px; color: #f0f6fc; }
+  .brand { font-weight: 700; font-size: 13px; color: #f0f6fc; }
   .pill {
     font-size: 11px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     padding: 3px 8px; border-radius: 999px;
     border: 1px solid #30363d; background: #161b22; color: #8b949e;
-    display: inline-flex; align-items: center; gap: 6px;
+    display: inline-flex; align-items: center; gap: 5px;
   }
   .pill .dot { width: 7px; height: 7px; border-radius: 50%; background: #6e7681; }
   .pill.ok { border-color: #238636; color: #3fb950; }
@@ -38,18 +39,25 @@
   .btn {
     appearance: none; background: #161b22; color: #c9d1d9;
     border: 1px solid #30363d; border-radius: 7px;
-    padding: 5px 10px; font-size: 12px; cursor: pointer;
+    padding: 5px 9px; font-size: 12px; cursor: pointer;
     text-decoration: none; white-space: nowrap;
   }
   .btn:hover { border-color: #58a6ff; color: #f0f6fc; }
   .btn.active { border-color: #58a6ff; background: #1f334d; color: #f0f6fc; }
   .btn.primary { background: #1f6feb; border-color: #388bfd; color: #fff; font-weight: 600; }
   .btn.success { background: #238636; border-color: #2ea043; color: #fff; font-weight: 600; }
-  .btn.danger { background: #3c1618; border-color: #da3633; color: #ffa198; }
   .panel {
     background: #0d1117; border-bottom: 1px solid #21262d;
-    padding: 8px 12px; display: flex; flex-direction: column; gap: 8px;
+    padding: 7px 10px; display: flex; flex-direction: column; gap: 6px;
+    flex: 0 0 auto; max-height: 28dvh; overflow-y: auto;
   }
+  .done-banner {
+    display: none; background: #112a19; border: 1px solid #2ea043;
+    color: #7ee787; border-radius: 8px; padding: 8px 10px;
+    font-size: 12.5px; line-height: 1.4;
+    align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+  }
+  .done-banner.show { display: flex; }
   .strip {
     display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px;
     -webkit-overflow-scrolling: touch;
@@ -57,21 +65,22 @@
   .tab-chip {
     appearance: none; background: #161b22; color: #c9d1d9;
     border: 1px solid #30363d; border-radius: 8px;
-    padding: 6px 10px; font-size: 12px; cursor: pointer;
-    white-space: nowrap; display: inline-flex; align-items: center; gap: 6px;
+    padding: 5px 9px; font-size: 12px; cursor: pointer;
+    white-space: nowrap; display: inline-flex; align-items: center; gap: 5px;
   }
   .tab-chip.sel { border-color: #58a6ff; background: #13233a; color: #f0f6fc; }
   .sol-card {
     background: #161b22; border: 1px solid #30363d; border-radius: 8px;
-    padding: 8px 10px; font-size: 12.5px; line-height: 1.4;
-    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    padding: 7px 9px; font-size: 12px; line-height: 1.38;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 7px;
   }
-  .sol-card .sol-txt { flex: 1 1 240px; color: #c9d1d9; }
+  .sol-card.focus { border-color: #58a6ff; }
+  .sol-card .sol-txt { flex: 1 1 220px; color: #c9d1d9; }
   .sol-card .sol-meta { font-size: 11px; color: #8b949e; font-family: ui-monospace, monospace; }
   .stage-wrap {
     flex: 1 1 auto; overflow: auto; background: #05070a;
     display: flex; align-items: flex-start; justify-content: center;
-    padding: 8px; position: relative;
+    padding: 6px; position: relative;
     -webkit-overflow-scrolling: touch;
   }
   .stage {
@@ -79,17 +88,17 @@
     border: 1px solid #30363d; border-radius: 6px; overflow: hidden;
     background: #0d1117; max-width: 100%;
   }
-  .stage.zoom100 { max-width: none; }
+  .stage.zoomed { max-width: none; }
   .stage img {
     display: block; width: 100%; height: auto;
     user-select: none; -webkit-user-drag: none; cursor: crosshair;
+    touch-action: pan-x pan-y;
   }
-  .stage.zoom100 img { width: 1280px; max-width: none; }
   .ripple {
     position: absolute; width: 26px; height: 26px;
     margin-left: -13px; margin-top: -13px;
     border-radius: 50%; border: 2px solid #58a6ff;
-    background: rgba(88, 166, 255, 0.25);
+    background: rgba(88, 166, 255, 0.28);
     pointer-events: none; animation: rip 0.45s ease-out forwards;
   }
   @keyframes rip {
@@ -98,15 +107,16 @@
   }
   .controls {
     background: #0d1117; border-top: 1px solid #21262d;
-    padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px)) 12px;
-    display: flex; flex-direction: column; gap: 8px;
+    padding: 7px 10px calc(7px + env(safe-area-inset-bottom, 0px)) 10px;
+    display: flex; flex-direction: column; gap: 6px;
+    flex: 0 0 auto;
   }
-  .row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .row { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
   .row input[type="text"], .row input[type="password"] {
-    flex: 1 1 180px; min-width: 0;
+    flex: 1 1 160px; min-width: 0;
     background: #161b22; color: #e6edf3;
     border: 1px solid #30363d; border-radius: 7px;
-    padding: 7px 10px; font-size: 14px; outline: none;
+    padding: 7px 9px; font-size: 14px; outline: none;
   }
   .row input:focus { border-color: #58a6ff; }
   .auth-box {
@@ -119,7 +129,7 @@
     border-radius: 7px; padding: 8px 10px; font-family: ui-monospace, monospace; font-size: 13px;
   }
   .toast {
-    position: fixed; right: 12px; bottom: 88px;
+    position: fixed; right: 12px; bottom: 92px;
     background: #161b22; color: #f0f6fc; border: 1px solid #388bfd;
     border-radius: 8px; padding: 7px 11px; font-size: 12px;
     opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 50;
@@ -129,37 +139,42 @@
 </head>
 <body>
   <div class="topbar">
-    <span class="brand">🖥 Flos Pantalla</span>
+    <span class="brand">🌐 Verificación FLOS</span>
     <span id="statusPill" class="pill warn"><span class="dot"></span><span id="statusTxt">conectando…</span></span>
     <span class="spacer"></span>
-    <button id="zoomBtn" class="btn" type="button" title="Cambiar entre ajustar a pantalla y tamaño real">Zoom 100%</button>
+    <button id="zoomBtn" class="btn" type="button" title="Cambiar zoom para tocar controles chicos">Zoom 1x</button>
     <button id="liveBtn" class="btn active" type="button">En vivo</button>
     <button id="refreshBtn" class="btn" type="button">↻</button>
-    <a class="btn" href="./">← Board</a>
+    <a id="backBtn" class="btn" href="./">← Board</a>
+    <button id="closeBtn" class="btn" type="button" style="display:none">✕ Cerrar</button>
   </div>
 
   <div id="authBox" class="auth-box">
-    <div style="font-weight:600">Token de acceso FLOS</div>
-    <div style="font-size:12.5px;color:#8b949e">No encontré <code>agente_token</code> en este navegador. Abrí el board de FLOS una vez o pegá tu token acá:</div>
+    <div style="font-weight:600">Sesión de FLOS</div>
+    <div style="font-size:12.5px;color:#8b949e">Abrí el board de FLOS una vez en este navegador para compartir la sesión automáticamente, o pegá tu token:</div>
     <input id="tokInp" type="password" placeholder="Bearer token">
-    <button id="tokSave" class="btn primary" type="button" style="align-self:flex-start">Guardar y conectar</button>
+    <button id="tokSave" class="btn primary" type="button" style="align-self:flex-start">Conectar</button>
   </div>
 
   <div id="panel" class="panel" style="display:none">
+    <div id="doneBanner" class="done-banner">
+      <span id="doneTxt">✓ Verificación completada — sesión guardada y tarea reanudada.</span>
+      <button id="doneCloseBtn" class="btn success" type="button">Volver al chat</button>
+    </div>
     <div id="solWrap"></div>
     <div id="tabsStrip" class="strip"></div>
   </div>
 
   <div id="stageWrap" class="stage-wrap" style="display:none">
     <div id="stage" class="stage">
-      <img id="screenImg" alt="Pantalla Chrome :99">
+      <img id="screenImg" alt="Navegador remoto FLOS">
     </div>
   </div>
 
   <div id="controls" class="controls" style="display:none">
     <form id="typeForm" class="row">
-      <input id="typeInp" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Escribir en el campo enfocado…">
-      <button id="maskBtn" class="btn" type="button" title="Ocultar texto mientras escribís (ej. contraseña)">👁</button>
+      <input id="typeInp" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Escribir texto o contraseña en el campo enfocado…">
+      <button id="maskBtn" class="btn" type="button" title="Ocultar texto mientras escribís">👁</button>
       <button id="sendTxtBtn" class="btn primary" type="submit">Escribir</button>
       <button id="sendEnterBtn" class="btn" type="button">+ Enter</button>
     </form>
@@ -186,6 +201,7 @@
   var targetSol = (params.get("solicitud") || "").trim();
   var targetTid = (params.get("tid") || "").trim();
   var paramBase = (params.get("base") || "").trim().replace(/\/+$/, "");
+  var embedMode = params.get("embed") === "1" || (window.self !== window.top);
 
   var statusPill = document.getElementById("statusPill");
   var statusTxt = document.getElementById("statusTxt");
@@ -193,6 +209,9 @@
   var tokInp = document.getElementById("tokInp");
   var tokSave = document.getElementById("tokSave");
   var panel = document.getElementById("panel");
+  var doneBanner = document.getElementById("doneBanner");
+  var doneTxt = document.getElementById("doneTxt");
+  var doneCloseBtn = document.getElementById("doneCloseBtn");
   var solWrap = document.getElementById("solWrap");
   var tabsStrip = document.getElementById("tabsStrip");
   var stageWrap = document.getElementById("stageWrap");
@@ -202,6 +221,8 @@
   var zoomBtn = document.getElementById("zoomBtn");
   var liveBtn = document.getElementById("liveBtn");
   var refreshBtn = document.getElementById("refreshBtn");
+  var backBtn = document.getElementById("backBtn");
+  var closeBtn = document.getElementById("closeBtn");
   var dblBtn = document.getElementById("dblBtn");
   var typeForm = document.getElementById("typeForm");
   var typeInp = document.getElementById("typeInp");
@@ -209,24 +230,33 @@
   var sendEnterBtn = document.getElementById("sendEnterBtn");
   var toastEl = document.getElementById("toast");
 
+  if (embedMode) {
+    backBtn.style.display = "none";
+    closeBtn.style.display = "inline-block";
+  }
+
+  var injectedToken = "";
   var apiBase = "";
   var screenW = 1280;
   var screenH = 1024;
   var liveOn = true;
   var dobleClick = false;
-  var zoom100 = false;
+  var zoomModes = [0, 1.0, 1.55];  // 0 = ajustar al ancho, 1.0 = 1280px, 1.55 = 1984px (ideal celu)
+  var zoomIdx = 0;
   var inflightFrame = false;
   var lastObjUrl = "";
   var frameTimer = null;
   var stateTimer = null;
+  var fastUntil = 0;
   var initialActivated = false;
   var toastTimer = null;
+  var downPt = null;
 
   function toast(msg) {
     toastEl.textContent = String(msg || "");
     toastEl.classList.add("show");
     if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { toastEl.classList.remove("show"); }, 2200);
+    toastTimer = setTimeout(function () { toastEl.classList.remove("show"); }, 2600);
   }
 
   function setStatus(kind, txt) {
@@ -235,7 +265,16 @@
   }
 
   function getToken() {
+    if (injectedToken) return injectedToken;
     try { return localStorage.getItem("agente_token") || ""; } catch (e) { return ""; }
+  }
+
+  function notifyParent(payload) {
+    try {
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage(payload, "*");
+      }
+    } catch (e) {}
   }
 
   function candidateBases() {
@@ -304,10 +343,25 @@
     });
   }
 
+  function applyZoom() {
+    var mult = zoomModes[zoomIdx];
+    if (mult === 0) {
+      stage.classList.remove("zoomed");
+      screenImg.style.width = "100%";
+      zoomBtn.textContent = "Zoom 1x";
+      zoomBtn.classList.remove("active");
+    } else {
+      stage.classList.add("zoomed");
+      screenImg.style.width = Math.round(screenW * mult) + "px";
+      zoomBtn.textContent = mult === 1.0 ? "Zoom 100%" : "Zoom 155%";
+      zoomBtn.classList.add("active");
+    }
+  }
+
   function pullFrame() {
     if (!apiBase || inflightFrame || document.hidden) return;
     inflightFrame = true;
-    var q = zoom100 ? 78 : 68;
+    var q = zoomIdx > 0 ? 78 : 68;
     fetch(apiBase + "/pantalla/frame?q=" + q + "&t=" + Date.now(), {
       headers: authHeaders(),
       cache: "no-store"
@@ -331,19 +385,30 @@
           try { URL.revokeObjectURL(lastObjUrl); } catch (e) {}
         }
         lastObjUrl = url;
-        setStatus("ok", "conectado · " + screenW + "×" + screenH);
+        setStatus("ok", "en vivo · " + screenW + "×" + screenH);
       })
       .catch(function (e) {
         if (e && e.message !== "auth") {
-          setStatus("warn", "reintentando frame…");
+          setStatus("warn", "reconectando…");
         }
       })
       .then(function () { inflightFrame = false; });
   }
 
+  function scheduleNextFrame() {
+    if (frameTimer) clearTimeout(frameTimer);
+    var delay = Date.now() < fastUntil ? 450 : 1100;
+    frameTimer = setTimeout(function () {
+      if (liveOn && !document.hidden) pullFrame();
+      scheduleNextFrame();
+    }, delay);
+  }
+
   function burstRefresh() {
-    setTimeout(pullFrame, 220);
-    setTimeout(pullFrame, 750);
+    fastUntil = Date.now() + 4500;
+    setTimeout(pullFrame, 180);
+    setTimeout(pullFrame, 600);
+    setTimeout(pullEstado, 1100);
   }
 
   function escHtml(s) {
@@ -352,10 +417,24 @@
       .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   }
 
+  function marcarResuelta(item) {
+    var msg = "✓ Verificación completada en " + (item.servicio || "web");
+    if (item.sesion_guardada) msg += " · sesión guardada";
+    if (item.tarea_reanudada) msg += " · tarea reanudada automáticamente";
+    doneTxt.textContent = msg;
+    doneBanner.classList.add("show");
+    toast(msg);
+    notifyParent({ type: "flos-intervencion-resuelta", solicitud_id: item.solicitud_id, detalle: item });
+  }
+
   function renderEstado(st) {
     if (!st || !st.ok) return;
     if (st.ancho) screenW = st.ancho;
     if (st.alto) screenH = st.alto;
+
+    if (Array.isArray(st.recien_resueltas) && st.recien_resueltas.length) {
+      st.recien_resueltas.forEach(marcarResuelta);
+    }
 
     var tabs = Array.isArray(st.pestanas) ? st.pestanas : [];
     var tabById = {};
@@ -367,9 +446,10 @@
       sols.forEach(function (s) {
         var mins = Math.max(0, Math.round((s.ttl_restante_s || 0) / 60));
         var abierto = !!(s.target_id && tabById[s.target_id]);
-        html += '<div class="sol-card">';
+        var foc = (targetSol && s.solicitud_id === targetSol) ? " focus" : "";
+        html += '<div class="sol-card' + foc + '">';
         html += '<div class="sol-txt">';
-        html += '<div><strong>' + escHtml(s.servicio || "web") + '</strong> · <span class="sol-meta">' + escHtml(s.solicitud_id) + ' · queda ' + mins + ' min</span></div>';
+        html += '<div><strong>' + escHtml(s.servicio || "web") + '</strong> · <span class="sol-meta">' + escHtml(s.pestana_chat || "personal") + ' · ' + escHtml(s.solicitud_id) + ' · ' + mins + ' min</span></div>';
         html += '<div>' + escHtml(s.detalle || s.url || "") + '</div>';
         html += '</div>';
         if (abierto) {
@@ -388,10 +468,10 @@
     var th = "";
     tabs.forEach(function (t) {
       var sel = (targetTid && t.id === targetTid) ? " sel" : "";
-      var label = (t.titulo || t.url || t.id).slice(0, 34);
+      var label = (t.titulo || t.url || t.id).slice(0, 32);
       th += '<button class="tab-chip' + sel + '" type="button" data-act-tid="' + escHtml(t.id) + '" title="' + escHtml(t.url) + '">' + escHtml(label) + '</button>';
     });
-    tabsStrip.innerHTML = th || '<span style="font-size:12px;color:#8b949e">Sin pestañas abiertas en Chrome :99</span>';
+    tabsStrip.innerHTML = th || '<span style="font-size:12px;color:#8b949e">Sin pestañas abiertas</span>';
 
     if (!initialActivated) {
       initialActivated = true;
@@ -405,6 +485,7 @@
         }
       }
       if (tidAuto && tabById[tidAuto]) {
+        targetTid = tidAuto;
         apiPost("/pantalla/activar", { target_id: tidAuto }).then(burstRefresh);
       }
     }
@@ -412,7 +493,7 @@
 
   function pullEstado() {
     if (!apiBase || document.hidden) return;
-    fetch(apiBase + "/pantalla/estado", { headers: authHeaders(), cache: "no-store" })
+    fetch(apiBase + "/pantalla/estado?verificar=1", { headers: authHeaders(), cache: "no-store" })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (j) { if (j) renderEstado(j); })
       .catch(function () {});
@@ -423,7 +504,7 @@
     panel.style.display = "none";
     stageWrap.style.display = "none";
     controls.style.display = "none";
-    setStatus("err", "falta token");
+    setStatus("err", "falta sesión");
   }
 
   function start() {
@@ -439,12 +520,12 @@
 
     resolveBase()
       .then(function () {
+        applyZoom();
         pullEstado();
         pullFrame();
-        if (frameTimer) clearInterval(frameTimer);
+        scheduleNextFrame();
         if (stateTimer) clearInterval(stateTimer);
-        frameTimer = setInterval(function () { if (liveOn) pullFrame(); }, 950);
-        stateTimer = setInterval(pullEstado, 5000);
+        stateTimer = setInterval(pullEstado, 2800);
       })
       .catch(function (e) {
         if (e && e.auth) {
@@ -465,8 +546,17 @@
     setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 500);
   }
 
-  screenImg.addEventListener("click", function (ev) {
-    if (!apiBase) return;
+  screenImg.addEventListener("pointerdown", function (ev) {
+    downPt = { x: ev.clientX, y: ev.clientY, t: Date.now() };
+  });
+
+  screenImg.addEventListener("pointerup", function (ev) {
+    if (!apiBase || !downPt) return;
+    var dx = Math.abs(ev.clientX - downPt.x);
+    var dy = Math.abs(ev.clientY - downPt.y);
+    downPt = null;
+    // Umbral de 8px para que deslizar/scrollear en el celular no dispare clicks accidentales
+    if (dx > 8 || dy > 8) return;
     var rect = screenImg.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
     var rx = (ev.clientX - rect.left) / rect.width;
@@ -502,7 +592,7 @@
       apiPost("/pantalla/activar", { url: openUrl }).then(function (r) {
         if (r && r.ok) {
           targetTid = r.target_id || "";
-          toast("Pestaña abierta en Chrome :99");
+          toast("Pestaña abierta");
           pullEstado();
           burstRefresh();
         } else {
@@ -513,9 +603,14 @@
     }
     var sid = btn.getAttribute("data-confirm-sol");
     if (sid) {
+      toast("Verificando avance…");
       apiPost("/pantalla/confirmar", { solicitud_id: sid, accion: "listo" }).then(function (r) {
-        toast(r && r.ok ? "Confirmado `listo` para " + sid : ((r && r.error) || "no pude confirmar"));
-        pullEstado();
+        if (r && r.ok && r.superado) {
+          marcarResuelta(r);
+          pullEstado();
+        } else {
+          toast((r && (r.motivo_pendiente || r.error)) || "La verificación todavía sigue visible en pantalla");
+        }
       });
     }
   });
@@ -569,10 +664,8 @@
   });
 
   zoomBtn.addEventListener("click", function () {
-    zoom100 = !zoom100;
-    stage.classList.toggle("zoom100", zoom100);
-    zoomBtn.classList.toggle("active", zoom100);
-    zoomBtn.textContent = zoom100 ? "Ajustar" : "Zoom 100%";
+    zoomIdx = (zoomIdx + 1) % zoomModes.length;
+    applyZoom();
   });
 
   liveBtn.addEventListener("click", function () {
@@ -587,12 +680,34 @@
     pullFrame();
   });
 
+  closeBtn.addEventListener("click", function () {
+    notifyParent({ type: "flos-pantalla-cerrar" });
+  });
+
+  doneCloseBtn.addEventListener("click", function () {
+    if (embedMode) {
+      notifyParent({ type: "flos-pantalla-cerrar" });
+    } else {
+      window.location.href = "./";
+    }
+  });
+
   tokSave.addEventListener("click", function () {
     var v = (tokInp.value || "").trim();
     if (!v) return;
     try { localStorage.setItem("agente_token", v); } catch (e) {}
     tokInp.value = "";
     start();
+  });
+
+  window.addEventListener("message", function (ev) {
+    var d = ev && ev.data;
+    if (!d || typeof d !== "object") return;
+    if (d.type === "flos-pantalla-config") {
+      if (d.token) injectedToken = String(d.token);
+      if (d.base) paramBase = String(d.base).replace(/\/+$/, "");
+      if (!apiBase && getToken()) start();
+    }
   });
 
   document.addEventListener("visibilitychange", function () {
