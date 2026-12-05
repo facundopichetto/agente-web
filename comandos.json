@@ -303,6 +303,12 @@
      "offline": "cola"
     },
     {
+     "cmd": "/clear",
+     "que": "oculta la charla previa y reinicia el contexto y resumen de esta pestaña",
+     "escribe": null,
+     "offline": "local"
+    },
+    {
      "cmd": "en espera",
      "que": "lo que escribiste sin conexión y todavía no salió",
      "escribe": null,

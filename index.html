@@ -13,8 +13,8 @@
 <meta http-equiv="expires" content="0">
 <meta name="referrer" content="no-referrer">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="agente-web-version" content="4.691">
-<link rel="manifest" href="manifest.json?v=4.691">
+<meta name="agente-web-version" content="4.692">
+<link rel="manifest" href="manifest.json?v=4.692">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -27,7 +27,7 @@
      el texto del chat va en la paleta fluo (resaltar()): **negrita** amarilla, `code` cian, ## magenta,
      tablas con cabecera y filas alternadas, --- verde tenue, [tag] verde, ORDEN:/PROPUESTA: amarillo.
      lo chequea `python3 -m recetas.prueba_web_color` (va adentro de prueba_web). -->
-<link id="cssppal" rel="stylesheet" href="estilos.css?v=4.691">
+<link id="cssppal" rel="stylesheet" href="estilos.css?v=4.692">
 <link id="csstema" rel="stylesheet" href="tema-facu.css?v=4.682">
 <link id="cssstreamv2" rel="stylesheet" href="stream-v2.css?v=5">
 <style id="css-dock-mac">
@@ -3903,6 +3903,10 @@ function mezclar(){
   // lo que ya esta en el historial no se pinta de nuevo cuando vuelve por el poll de comentarios
   var sueltos = msgsCom.filter(function(m){
     var ts = fecha(m.iso);
+    var mTema = normTema(m.tag || m.tema || "");
+    if(esCmdClearWeb(m.texto)) return false;
+    var cMs = mTema ? chatClearMs(mTema) : 0;
+    if(cMs > 0 && ts > 0 && ts <= cMs) return false;
     if(consumirDup(porClave[claveMsg(m)], ts, m, false)) return false;
     var kc = claveCierreMsg(m);
     if(kc && consumirDup(porClave[kc], ts, m, true)) return false;
@@ -8060,6 +8064,12 @@ function novedadesAplicar(j){
   (j.msgs || []).forEach(function(m){
     if(!m || !m.lid || lanMsgs[m.lid] || lidsPropios[m.lid]) return;   // lo mande yo, o ya lo trajo el buzon
     lanMsgs[m.lid] = true;                                              // y el comentario del buzon no lo repite
+    var mc = /^<!--clear:([^:>]+):([^>]+)-->$/.exec(String(m.body || "").trim());
+    if(mc){
+      aplicarCorteClearLocal(mc[1], mc[2], Number(m.t || 0), true);
+      nuevos++;
+      return;
+    }
     agregar({id: "lan-" + m.lid, body: m.body, created_at: m.iso}, false);
     nuevos++;
   });
@@ -8446,6 +8456,110 @@ function chatCacheArmar(solo){
   });
   return out;
 }
+var CHAT_CLEAR_LS = "agente_chat_clear", chatClearMap = {};
+try{ chatClearMap = JSON.parse(localStorage.getItem(CHAT_CLEAR_LS) || "{}") || {}; }catch(x){ chatClearMap = {}; }
+function guardarChatClearMap(){
+  try{ localStorage.setItem(CHAT_CLEAR_LS, JSON.stringify(chatClearMap)); }catch(x){}
+}
+function esCmdClearWeb(texto){
+  var s = String(texto || "").replace(/<!--[\s\S]*?-->/g, "").trim();
+  s = s.replace(/^\s*(?:orden\s*:\s*)?(?:\[pestana\s+[\w\/#~-]+\]\s*)?(?:tema\s+[\w\/#~-]+\s*:\s*)?/i, "").trim().toLowerCase();
+  return s === "/clear" || s === "clear" || s === "/reset" || s === "reset";
+}
+function fmtTsLocalClear(ms){
+  var d = new Date(ms || Date.now());
+  function p2(n){ return (n < 10 ? "0" : "") + n; }
+  return d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate()) + " " +
+         p2(d.getHours()) + ":" + p2(d.getMinutes()) + ":" + p2(d.getSeconds());
+}
+function chatClearInfo(tema){
+  var t = normTema(tema || AUTO);
+  return (chatClearMap && chatClearMap[t]) || null;
+}
+function chatClearMs(tema){
+  var inf = chatClearInfo(tema);
+  if(!inf) return 0;
+  var ms = Number(inf.ms || 0);
+  if(!ms && inf.epoch) ms = Math.round(Number(inf.epoch) * 1000);
+  if(!ms && inf.ts) ms = fecha(inf.ts) || 0;
+  return ms > 0 ? ms : 0;
+}
+function sincronizarCorteClear(tema, tsStr, epochSec){
+  var t = normTema(tema || AUTO);
+  var ts = String(tsStr || "").trim();
+  var ep = Number(epochSec || 0);
+  var ms = ep > 0 ? Math.round(ep * 1000) : (ts ? (fecha(ts) || 0) : 0);
+  if(!ts && !ms) return false;
+  var prev = chatClearMap[t];
+  var prevTs = prev && prev.ts ? String(prev.ts) : "";
+  var prevMs = prev && prev.ms ? Number(prev.ms) : 0;
+  if(prev && ((ts && prevTs && ts < prevTs) || (!ts && ms <= prevMs))) return false;
+  chatClearMap[t] = {ts: ts || prevTs || fmtTsLocalClear(ms), epoch: ep || (ms ? ms / 1000 : 0), ms: Math.max(ms, prevMs)};
+  guardarChatClearMap();
+  return true;
+}
+function aplicarCorteClearLocal(tema, tsStr, epochSec, sinRender){
+  var t = normTema(tema || temaActivo() || AUTO);
+  var ahoraMs = epochSec ? Math.round(Number(epochSec) * 1000) : (tsStr ? (fecha(tsStr) || Date.now()) : Date.now());
+  var ts = String(tsStr || fmtTsLocalClear(ahoraMs)).trim();
+  var ep = Number(epochSec || (ahoraMs / 1000));
+  sincronizarCorteClear(t, ts, ep);
+  msgsHist[t] = [];
+  delete chatPed[t];
+  delete chatIndexTema[t];
+  delete chat404[t];
+  delete chatTabUltFetch[t];
+  delete etagChat[archivoChat(t)];
+  delete etagChat[dirChat(t) + "/index.json"];
+  delete etagChat[CHAT_INDEX];
+  if(chatIndex && chatIndex[t]){
+    chatIndex[t] = Object.assign({}, chatIndex[t], {n: 0, clear_ts: ts});
+  }
+  msgsCom = msgsCom.filter(function(m){
+    var mt = normTema(m.tag || m.tema || AUTO);
+    if(t === AUTO) return mt !== AUTO;
+    return !(deEstaTab(mt, t) || deEstaTab(t, mt));
+  });
+  if(Array.isArray(msgsVivos)){
+    msgsVivos = msgsVivos.filter(function(m){
+      var mt = normTema((m && (m.tag || m.tema)) || AUTO);
+      if(t === AUTO) return mt !== AUTO;
+      return !(deEstaTab(mt, t) || deEstaTab(t, mt));
+    });
+  }
+  vueloTerminar(t);
+  try{
+    if(window.FlosStreamV2 && window.FlosStreamV2.integracion && typeof window.FlosStreamV2.integracion.limpiarTab === "function"){
+      window.FlosStreamV2.integracion.limpiarTab(t, ep);
+    }
+  }catch(x){}
+  _invalidarDedIdx();
+  chatSello++;
+  chatCacheGuardar();
+  if(!sinRender){
+    mezclar();
+    render();
+  }
+  return {ok: true, pestana: t, clear_ts: ts, clear_epoch: ep};
+}
+function limpiarPestana(tema){
+  var t = normTema(tema || temaActivo() || AUTO);
+  var ahoraMs = Date.now();
+  var loc = aplicarCorteClearLocal(t, fmtTsLocalClear(ahoraMs), ahoraMs / 1000, false);
+  if(lan && lan.base && token && !sinRed()){
+    lanFetch(lan.base + "/chat/clear", {
+      method: "POST",
+      cache: "no-store",
+      headers: {"authorization": "Bearer " + token, "content-type": "application/json"},
+      body: JSON.stringify({pestana: t})
+    }).then(function(r){ return r.ok ? r.json() : null; }).then(function(j){
+      if(j && (j.clear_ts || j.clear_epoch)){
+        sincronizarCorteClear(t, j.clear_ts, j.clear_epoch);
+      }
+    }).catch(function(){});
+  }
+  return loc;
+}
 function chatCacheGuardar(){
   chatCacheTimer = null;
   var intento = [false, true];
@@ -8552,6 +8666,8 @@ function conservarFuera(previas, out, filas){
 function recibirChat(tema, d){
   chatSello++;
   var t = normTema(tema), filas = ((d && d.filas) || []).slice(), out = [], resp = {};
+  if(d && (d.clear_ts || d.clear_epoch)) sincronizarCorteClear(t, d.clear_ts, d.clear_epoch);
+  var infoCl = chatClearInfo(t), cTs = (infoCl && infoCl.ts) ? String(infoCl.ts) : "", cMs = chatClearMs(t);
   if(t === "flos/sos" || t === "flos"){
     filas = filas.filter(function(f){
       if(!f) return false;
@@ -8563,6 +8679,20 @@ function recibirChat(tema, d){
   }
   // por la hora de ENVIO (1191): el daemon ya las publica ordenadas asi, esto cubre los archivos viejos
   filas.sort(function(a, b){ return fecha(a.ts) - fecha(b.ts); });
+  var filasPostClear = [];
+  filas.forEach(function(f){
+    if(!f) return;
+    if(esCmdClearWeb(f.pregunta)){
+      filasPostClear = [];
+      if(f.ts && String(f.ts) > cTs){ cTs = String(f.ts); cMs = Math.max(cMs, fecha(f.ts) || 0); sincronizarCorteClear(t, cTs, 0); }
+      return;
+    }
+    var fTs = String(f.ts || "");
+    if(cTs && fTs && fTs <= cTs) return;
+    if(!fTs && cMs > 0 && fecha(f.ts_llegada || "") <= cMs) return;
+    filasPostClear.push(f);
+  });
+  filas = filasPostClear;
   filas.forEach(function(f, i){
     // {pestanas-sin-vaiven}: el `id` sale de la identidad de la fila (`filaId`), nunca de su posicion: con la posicion, la misma
     // fila tenia otro `id` en cada ventana de la charla (lan 300 / buzon 20) y el reproductor abierto o el nodo del DOM se perdian
@@ -8623,7 +8753,16 @@ function recibirChat(tema, d){
                 tardes: Array.isArray(f.tardes) && f.tardes.length ? f.tardes : null});   // 2563: los `entendí` de despues del corte
     }
   });
-  out = conservarFuera(msgsHist[t], out, filas);
+  var previasHist = msgsHist[t] || [];
+  if(cTs || cMs > 0){
+    previasHist = previasHist.filter(function(m){
+      var mTs = String((m && (m.ts_envio || m.iso)) || "");
+      if(cTs && /^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d/.test(mTs) && mTs <= cTs) return false;
+      if(cMs > 0 && fecha(m && (m.ts_envio || m.iso)) <= cMs) return false;
+      return true;
+    });
+  }
+  out = conservarFuera(previasHist, out, filas);
   msgsHist[t] = out;
   if(t === temaActivo() && $("tab-motor-fila")) refrescarUltimoCorrido(t);
   if(notiPush) setTimeout(refrescarNotiPush, 0);   // 1350: llego la fila de la tarea del modal abierto
@@ -8726,11 +8865,22 @@ function cargarChatTema(tema){
   return crudo(idx, etagChat[idx]).then(function(r){
     if(reqSeq !== chatReqSeq[t]) return (msgsHist[t] || []).length;
     var index = r.json || (chatIndexTema[t] || null);
+    if(index && (index.clear_ts || index.clear_epoch)) sincronizarCorteClear(t, index.clear_ts, index.clear_epoch);
     if(r.status === 304){
       if(!index || !index.pedazos || !index.pedazos.length) return (msgsHist[t] || []).length;
       // 6956: incluso ante un 304, si una corrida anterior fue desplazada antes de bajar sus días faltantes, completarlos
       var q304 = pedazosFaltan(t, index);
       if(!q304.falta.length && chatPed[t] && msgsHist[t]){ _marcarChatTabFetch(t); return msgsHist[t].length; }
+    }
+    if(index && index.clear_ts && (!index.pedazos || !index.pedazos.length)){
+      if(r.json && r.etag) etagChat[idx] = r.etag;
+      chatIndexTema[t] = index;
+      chatPed[t] = {};
+      delete chat404[t];
+      _marcarChatTabFetch(t);
+      var vacioCl = recibirChat(t, {filas: [], clear_ts: index.clear_ts, clear_epoch: index.clear_epoch});
+      chatCacheGuardarPronto();
+      return vacioCl;
     }
     if(!index || !index.pedazos || !index.pedazos.length) return cargarChatViejo(t, reqSeq);
     var etagPend = r.json ? r.etag : null;
@@ -15346,6 +15496,8 @@ function cmdCargar(){
 }
 // los que resuelve la web sola: andan sin conexion
 var CMD_LOCALES = {
+  "clear": function(){ limpiarPestana(temaActivo()); },
+  "reset": function(){ limpiarPestana(temaActivo()); },
   "en espera": function(){
     if(!salida.length){ sistema("no hay nada en espera: todo lo que escribiste salió."); return; }
     sistema(salida.length + " en espera (salen solos al volver la conexión):\n" + salida.map(function(m){
@@ -21829,6 +21981,7 @@ window.__agente = {
   refrescarUltimoCorrido: refrescarUltimoCorrido,
   // 1631: glifo `/` de comandos (`prueba_web_comandos`)
   cmdAbrir: cmdAbrir, cmdLocal: cmdLocal, cmdCargar: cmdCargar,
+  limpiarPestana: limpiarPestana, chatClearInfo: chatClearInfo,
   cmdPoner: function(l){ cmdLista = l; }, cmdAbierto: function(){ return !!(cmdModal && cmdModal.abierto); },
   salidaEstado: function(){ return salida.map(function(m){ return {texto: m.texto, tema: m.tema}; }); },
   vaciarSalida: vaciarSalida,
@@ -22705,6 +22858,7 @@ window.__agente = {
   chatIndexPoner: function(idx){ chatIndex = idx || {}; pintarTabs(); return chatIndex; },
   esperaTabs: esperaTabs, esperaTab: esperaTab, esperaApagar: esperaApagar,
   limpiarChat: function(){ _hidratarCancelar(); _invalidarDedIdx(); chatTabUltFetch = {};
+                           chatClearMap = {}; try{ localStorage.removeItem(CHAT_CLEAR_LS); }catch(x){}
                            msgsHist = {}; msgsCom = []; msgsVivos = []; chatIndex = null; etagChat = {}; chatReqSeq = {};
                            msgs = []; nodoCache = {}; vuelos = {}; vuelosHidratando = {}; vueloTerminar(); render(); },
   // 2149 {pestana}: los contadores del board (ms del ultimo render y del ultimo cambio de pestaña, nodos

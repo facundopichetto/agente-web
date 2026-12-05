@@ -982,6 +982,7 @@
       }
 
       var sessionsByTab = {};
+      var clearedAtByTab = {};
       var currentSessionTab = null;
       var stopTimer = null;
       var sseUnsupported = false;
@@ -1167,6 +1168,8 @@
         if (evSeq > 0 && sess.lastSeq > 0 && evSeq <= sess.lastSeq) return false;
         if (sess.minSeq !== null && sess.minSeq > 0 && evSeq > 0 && evSeq <= sess.minSeq) return false;
         if (sess.minServerTs !== null && ev.ts != null && Number(ev.ts) < sess.minServerTs) return false;
+        var clearSec = clearedAtByTab[tab] || 0;
+        if (clearSec > 0 && ev.ts != null && Number(ev.ts) <= clearSec) return false;
         return true;
       }
 
@@ -1177,6 +1180,9 @@
         if (!base || !tok) return;
         var resumeSeq = sess.lastSeq > 0 ? sess.lastSeq : 0;
         var tab = sess.tab;
+        var clearRefSec = clearedAtByTab[tab] || 0;
+        var baseDesdeTs = sess.vueloRefSec > 0 ? (sess.vueloRefSec - 5) : 0;
+        if (clearRefSec > baseDesdeTs) baseDesdeTs = clearRefSec;
         var connRef = null;
         connRef = connectSSE({
           base: base,
@@ -1184,7 +1190,7 @@
           pestana: tab,
           desde: resumeSeq,
           modo: resumeSeq === 0 ? "activo" : "",
-          desdeTs: sess.vueloRefSec > 0 ? (sess.vueloRefSec - 5) : 0,
+          desdeTs: baseDesdeTs,
           snapshot: true,
           onStatus: function (st) {
             if (sessionsByTab[tab] !== sess || (sess.conn && sess.conn !== connRef)) return;
@@ -1530,6 +1536,20 @@
             return "";
           }
           try { return s.renderer.getVisibleText(); } catch (e) { return ""; }
+        },
+        limpiarTab: function (tab, epochSec) {
+          var nt = normTab(tab || activeTab());
+          if (!nt) return false;
+          var sec = Number(epochSec || (Date.now() / 1000));
+          if (sec > 0 && sec >= (clearedAtByTab[nt] || 0)) {
+            clearedAtByTab[nt] = sec;
+          }
+          destroySession(nt);
+          return true;
+        },
+        corteTab: function (tab) {
+          var nt = normTab(tab || activeTab());
+          return nt ? (clearedAtByTab[nt] || 0) : 0;
         },
         destruir: function () {
           if (syncTimer) { clearTimeout(syncTimer); syncTimer = null; }
