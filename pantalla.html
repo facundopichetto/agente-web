@@ -1,0 +1,609 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#090c10">
+<title>Flos Pantalla Remota</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; min-height: 100%;
+    background: #090c10; color: #e6edf3;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+  }
+  body { display: flex; flex-direction: column; min-height: 100dvh; }
+  .topbar {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    padding: 8px 12px;
+    background: #0d1117;
+    border-bottom: 1px solid #21262d;
+  }
+  .brand { font-weight: 700; font-size: 13.5px; color: #f0f6fc; }
+  .pill {
+    font-size: 11px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    padding: 3px 8px; border-radius: 999px;
+    border: 1px solid #30363d; background: #161b22; color: #8b949e;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .pill .dot { width: 7px; height: 7px; border-radius: 50%; background: #6e7681; }
+  .pill.ok { border-color: #238636; color: #3fb950; }
+  .pill.ok .dot { background: #3fb950; }
+  .pill.warn { border-color: #9e6a03; color: #d29922; }
+  .pill.warn .dot { background: #d29922; }
+  .pill.err { border-color: #da3633; color: #f85149; }
+  .pill.err .dot { background: #f85149; }
+  .spacer { flex: 1 1 auto; }
+  .btn {
+    appearance: none; background: #161b22; color: #c9d1d9;
+    border: 1px solid #30363d; border-radius: 7px;
+    padding: 5px 10px; font-size: 12px; cursor: pointer;
+    text-decoration: none; white-space: nowrap;
+  }
+  .btn:hover { border-color: #58a6ff; color: #f0f6fc; }
+  .btn.active { border-color: #58a6ff; background: #1f334d; color: #f0f6fc; }
+  .btn.primary { background: #1f6feb; border-color: #388bfd; color: #fff; font-weight: 600; }
+  .btn.success { background: #238636; border-color: #2ea043; color: #fff; font-weight: 600; }
+  .btn.danger { background: #3c1618; border-color: #da3633; color: #ffa198; }
+  .panel {
+    background: #0d1117; border-bottom: 1px solid #21262d;
+    padding: 8px 12px; display: flex; flex-direction: column; gap: 8px;
+  }
+  .strip {
+    display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .tab-chip {
+    appearance: none; background: #161b22; color: #c9d1d9;
+    border: 1px solid #30363d; border-radius: 8px;
+    padding: 6px 10px; font-size: 12px; cursor: pointer;
+    white-space: nowrap; display: inline-flex; align-items: center; gap: 6px;
+  }
+  .tab-chip.sel { border-color: #58a6ff; background: #13233a; color: #f0f6fc; }
+  .sol-card {
+    background: #161b22; border: 1px solid #30363d; border-radius: 8px;
+    padding: 8px 10px; font-size: 12.5px; line-height: 1.4;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  }
+  .sol-card .sol-txt { flex: 1 1 240px; color: #c9d1d9; }
+  .sol-card .sol-meta { font-size: 11px; color: #8b949e; font-family: ui-monospace, monospace; }
+  .stage-wrap {
+    flex: 1 1 auto; overflow: auto; background: #05070a;
+    display: flex; align-items: flex-start; justify-content: center;
+    padding: 8px; position: relative;
+    -webkit-overflow-scrolling: touch;
+  }
+  .stage {
+    position: relative; display: inline-block; line-height: 0;
+    border: 1px solid #30363d; border-radius: 6px; overflow: hidden;
+    background: #0d1117; max-width: 100%;
+  }
+  .stage.zoom100 { max-width: none; }
+  .stage img {
+    display: block; width: 100%; height: auto;
+    user-select: none; -webkit-user-drag: none; cursor: crosshair;
+  }
+  .stage.zoom100 img { width: 1280px; max-width: none; }
+  .ripple {
+    position: absolute; width: 26px; height: 26px;
+    margin-left: -13px; margin-top: -13px;
+    border-radius: 50%; border: 2px solid #58a6ff;
+    background: rgba(88, 166, 255, 0.25);
+    pointer-events: none; animation: rip 0.45s ease-out forwards;
+  }
+  @keyframes rip {
+    from { transform: scale(0.4); opacity: 1; }
+    to { transform: scale(1.6); opacity: 0; }
+  }
+  .controls {
+    background: #0d1117; border-top: 1px solid #21262d;
+    padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px)) 12px;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .row input[type="text"], .row input[type="password"] {
+    flex: 1 1 180px; min-width: 0;
+    background: #161b22; color: #e6edf3;
+    border: 1px solid #30363d; border-radius: 7px;
+    padding: 7px 10px; font-size: 14px; outline: none;
+  }
+  .row input:focus { border-color: #58a6ff; }
+  .auth-box {
+    max-width: 440px; margin: 36px auto;
+    background: #0d1117; border: 1px solid #30363d; border-radius: 10px;
+    padding: 16px; display: none; flex-direction: column; gap: 10px;
+  }
+  .auth-box input {
+    background: #161b22; color: #e6edf3; border: 1px solid #30363d;
+    border-radius: 7px; padding: 8px 10px; font-family: ui-monospace, monospace; font-size: 13px;
+  }
+  .toast {
+    position: fixed; right: 12px; bottom: 88px;
+    background: #161b22; color: #f0f6fc; border: 1px solid #388bfd;
+    border-radius: 8px; padding: 7px 11px; font-size: 12px;
+    opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 50;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <span class="brand">🖥 Flos Pantalla</span>
+    <span id="statusPill" class="pill warn"><span class="dot"></span><span id="statusTxt">conectando…</span></span>
+    <span class="spacer"></span>
+    <button id="zoomBtn" class="btn" type="button" title="Cambiar entre ajustar a pantalla y tamaño real">Zoom 100%</button>
+    <button id="liveBtn" class="btn active" type="button">En vivo</button>
+    <button id="refreshBtn" class="btn" type="button">↻</button>
+    <a class="btn" href="./">← Board</a>
+  </div>
+
+  <div id="authBox" class="auth-box">
+    <div style="font-weight:600">Token de acceso FLOS</div>
+    <div style="font-size:12.5px;color:#8b949e">No encontré <code>agente_token</code> en este navegador. Abrí el board de FLOS una vez o pegá tu token acá:</div>
+    <input id="tokInp" type="password" placeholder="Bearer token">
+    <button id="tokSave" class="btn primary" type="button" style="align-self:flex-start">Guardar y conectar</button>
+  </div>
+
+  <div id="panel" class="panel" style="display:none">
+    <div id="solWrap"></div>
+    <div id="tabsStrip" class="strip"></div>
+  </div>
+
+  <div id="stageWrap" class="stage-wrap" style="display:none">
+    <div id="stage" class="stage">
+      <img id="screenImg" alt="Pantalla Chrome :99">
+    </div>
+  </div>
+
+  <div id="controls" class="controls" style="display:none">
+    <form id="typeForm" class="row">
+      <input id="typeInp" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Escribir en el campo enfocado…">
+      <button id="maskBtn" class="btn" type="button" title="Ocultar texto mientras escribís (ej. contraseña)">👁</button>
+      <button id="sendTxtBtn" class="btn primary" type="submit">Escribir</button>
+      <button id="sendEnterBtn" class="btn" type="button">+ Enter</button>
+    </form>
+    <div class="row">
+      <button id="dblBtn" class="btn" type="button">2x Click</button>
+      <button class="btn" type="button" data-scroll="-320">▲ Subir</button>
+      <button class="btn" type="button" data-scroll="320">▼ Bajar</button>
+      <button class="btn" type="button" data-key="Return">Enter</button>
+      <button class="btn" type="button" data-key="Tab">Tab</button>
+      <button class="btn" type="button" data-key="BackSpace">⌫</button>
+      <button class="btn" type="button" data-key="Escape">Esc</button>
+      <button class="btn" type="button" data-key="ctrl+a">Ctrl+A</button>
+      <button class="btn" type="button" data-key="ctrl+r">Recargar</button>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  var params = new URLSearchParams(window.location.search || "");
+  var targetSol = (params.get("solicitud") || "").trim();
+  var targetTid = (params.get("tid") || "").trim();
+  var paramBase = (params.get("base") || "").trim().replace(/\/+$/, "");
+
+  var statusPill = document.getElementById("statusPill");
+  var statusTxt = document.getElementById("statusTxt");
+  var authBox = document.getElementById("authBox");
+  var tokInp = document.getElementById("tokInp");
+  var tokSave = document.getElementById("tokSave");
+  var panel = document.getElementById("panel");
+  var solWrap = document.getElementById("solWrap");
+  var tabsStrip = document.getElementById("tabsStrip");
+  var stageWrap = document.getElementById("stageWrap");
+  var stage = document.getElementById("stage");
+  var screenImg = document.getElementById("screenImg");
+  var controls = document.getElementById("controls");
+  var zoomBtn = document.getElementById("zoomBtn");
+  var liveBtn = document.getElementById("liveBtn");
+  var refreshBtn = document.getElementById("refreshBtn");
+  var dblBtn = document.getElementById("dblBtn");
+  var typeForm = document.getElementById("typeForm");
+  var typeInp = document.getElementById("typeInp");
+  var maskBtn = document.getElementById("maskBtn");
+  var sendEnterBtn = document.getElementById("sendEnterBtn");
+  var toastEl = document.getElementById("toast");
+
+  var apiBase = "";
+  var screenW = 1280;
+  var screenH = 1024;
+  var liveOn = true;
+  var dobleClick = false;
+  var zoom100 = false;
+  var inflightFrame = false;
+  var lastObjUrl = "";
+  var frameTimer = null;
+  var stateTimer = null;
+  var initialActivated = false;
+  var toastTimer = null;
+
+  function toast(msg) {
+    toastEl.textContent = String(msg || "");
+    toastEl.classList.add("show");
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove("show"); }, 2200);
+  }
+
+  function setStatus(kind, txt) {
+    statusPill.className = "pill " + kind;
+    statusTxt.textContent = txt;
+  }
+
+  function getToken() {
+    try { return localStorage.getItem("agente_token") || ""; } catch (e) { return ""; }
+  }
+
+  function candidateBases() {
+    var list = [];
+    function add(u) {
+      var s = String(u || "").trim().replace(/\/+$/, "");
+      if (!s) return;
+      if (window.location.protocol === "https:" && /^http:/i.test(s)) return;
+      if (list.indexOf(s) < 0) list.push(s);
+    }
+    if (paramBase) add(paramBase);
+    if (window.location.hostname.indexOf("github.io") < 0 && /^https?:/i.test(window.location.origin)) {
+      add(window.location.origin);
+    }
+    try {
+      var eps = JSON.parse(localStorage.getItem("agente_lan") || "[]") || [];
+      for (var i = 0; i < eps.length; i++) {
+        if (eps[i] && eps[i].url) add(eps[i].url);
+      }
+    } catch (e) {}
+    add("https://138-201-172-113.sslip.io");
+    add("https://claudio.taile8a6a7.ts.net");
+    return list;
+  }
+
+  function authHeaders(extra) {
+    var h = { "Authorization": "Bearer " + getToken() };
+    if (extra) {
+      Object.keys(extra).forEach(function (k) { h[k] = extra[k]; });
+    }
+    return h;
+  }
+
+  function resolveBase() {
+    var cands = candidateBases();
+    var idx = 0;
+    function tryNext() {
+      if (idx >= cands.length) return Promise.reject(new Error("sin conexión al server"));
+      var cand = cands[idx++];
+      return fetch(cand + "/ping", { headers: authHeaders(), cache: "no-store" })
+        .then(function (r) {
+          if (r.status === 401 || r.status === 403) {
+            var err = new Error("auth");
+            err.auth = true;
+            throw err;
+          }
+          if (!r.ok) return tryNext();
+          apiBase = cand;
+          return cand;
+        })
+        .catch(function (e) {
+          if (e && e.auth) throw e;
+          return tryNext();
+        });
+    }
+    return tryNext();
+  }
+
+  function apiPost(path, body) {
+    return fetch(apiBase + path, {
+      method: "POST",
+      headers: authHeaders({ "Content-Type": "application/json" }),
+      body: JSON.stringify(body || {})
+    }).then(function (r) {
+      return r.json().catch(function () { return { ok: r.ok }; });
+    });
+  }
+
+  function pullFrame() {
+    if (!apiBase || inflightFrame || document.hidden) return;
+    inflightFrame = true;
+    var q = zoom100 ? 78 : 68;
+    fetch(apiBase + "/pantalla/frame?q=" + q + "&t=" + Date.now(), {
+      headers: authHeaders(),
+      cache: "no-store"
+    })
+      .then(function (r) {
+        if (r.status === 401 || r.status === 403) {
+          showAuth();
+          throw new Error("auth");
+        }
+        if (!r.ok) throw new Error("http " + r.status);
+        var sw = parseInt(r.headers.get("x-screen-width") || "0", 10);
+        var sh = parseInt(r.headers.get("x-screen-height") || "0", 10);
+        if (sw > 0) screenW = sw;
+        if (sh > 0) screenH = sh;
+        return r.blob();
+      })
+      .then(function (blob) {
+        var url = URL.createObjectURL(blob);
+        screenImg.src = url;
+        if (lastObjUrl) {
+          try { URL.revokeObjectURL(lastObjUrl); } catch (e) {}
+        }
+        lastObjUrl = url;
+        setStatus("ok", "conectado · " + screenW + "×" + screenH);
+      })
+      .catch(function (e) {
+        if (e && e.message !== "auth") {
+          setStatus("warn", "reintentando frame…");
+        }
+      })
+      .then(function () { inflightFrame = false; });
+  }
+
+  function burstRefresh() {
+    setTimeout(pullFrame, 220);
+    setTimeout(pullFrame, 750);
+  }
+
+  function escHtml(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  function renderEstado(st) {
+    if (!st || !st.ok) return;
+    if (st.ancho) screenW = st.ancho;
+    if (st.alto) screenH = st.alto;
+
+    var tabs = Array.isArray(st.pestanas) ? st.pestanas : [];
+    var tabById = {};
+    tabs.forEach(function (t) { tabById[t.id] = t; });
+
+    var sols = Array.isArray(st.solicitudes) ? st.solicitudes : [];
+    if (sols.length) {
+      var html = "";
+      sols.forEach(function (s) {
+        var mins = Math.max(0, Math.round((s.ttl_restante_s || 0) / 60));
+        var abierto = !!(s.target_id && tabById[s.target_id]);
+        html += '<div class="sol-card">';
+        html += '<div class="sol-txt">';
+        html += '<div><strong>' + escHtml(s.servicio || "web") + '</strong> · <span class="sol-meta">' + escHtml(s.solicitud_id) + ' · queda ' + mins + ' min</span></div>';
+        html += '<div>' + escHtml(s.detalle || s.url || "") + '</div>';
+        html += '</div>';
+        if (abierto) {
+          html += '<button class="btn primary" type="button" data-act-tid="' + escHtml(s.target_id) + '">Ver pestaña</button>';
+        } else if (s.url) {
+          html += '<button class="btn primary" type="button" data-open-url="' + escHtml(s.url) + '">Abrir pestaña</button>';
+        }
+        html += '<button class="btn success" type="button" data-confirm-sol="' + escHtml(s.solicitud_id) + '">✓ Listo</button>';
+        html += '</div>';
+      });
+      solWrap.innerHTML = html;
+    } else {
+      solWrap.innerHTML = "";
+    }
+
+    var th = "";
+    tabs.forEach(function (t) {
+      var sel = (targetTid && t.id === targetTid) ? " sel" : "";
+      var label = (t.titulo || t.url || t.id).slice(0, 34);
+      th += '<button class="tab-chip' + sel + '" type="button" data-act-tid="' + escHtml(t.id) + '" title="' + escHtml(t.url) + '">' + escHtml(label) + '</button>';
+    });
+    tabsStrip.innerHTML = th || '<span style="font-size:12px;color:#8b949e">Sin pestañas abiertas en Chrome :99</span>';
+
+    if (!initialActivated) {
+      initialActivated = true;
+      var tidAuto = targetTid;
+      if (!tidAuto && targetSol) {
+        for (var i = 0; i < sols.length; i++) {
+          if (sols[i].solicitud_id === targetSol && sols[i].target_id) {
+            tidAuto = sols[i].target_id;
+            break;
+          }
+        }
+      }
+      if (tidAuto && tabById[tidAuto]) {
+        apiPost("/pantalla/activar", { target_id: tidAuto }).then(burstRefresh);
+      }
+    }
+  }
+
+  function pullEstado() {
+    if (!apiBase || document.hidden) return;
+    fetch(apiBase + "/pantalla/estado", { headers: authHeaders(), cache: "no-store" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) { if (j) renderEstado(j); })
+      .catch(function () {});
+  }
+
+  function showAuth() {
+    authBox.style.display = "flex";
+    panel.style.display = "none";
+    stageWrap.style.display = "none";
+    controls.style.display = "none";
+    setStatus("err", "falta token");
+  }
+
+  function start() {
+    if (!getToken()) {
+      showAuth();
+      return;
+    }
+    authBox.style.display = "none";
+    panel.style.display = "flex";
+    stageWrap.style.display = "flex";
+    controls.style.display = "flex";
+    setStatus("warn", "conectando…");
+
+    resolveBase()
+      .then(function () {
+        pullEstado();
+        pullFrame();
+        if (frameTimer) clearInterval(frameTimer);
+        if (stateTimer) clearInterval(stateTimer);
+        frameTimer = setInterval(function () { if (liveOn) pullFrame(); }, 950);
+        stateTimer = setInterval(pullEstado, 5000);
+      })
+      .catch(function (e) {
+        if (e && e.auth) {
+          showAuth();
+        } else {
+          setStatus("err", "sin conexión");
+          toast("No pude conectar con el server FLOS");
+        }
+      });
+  }
+
+  function showRipple(px, py) {
+    var d = document.createElement("div");
+    d.className = "ripple";
+    d.style.left = px + "px";
+    d.style.top = py + "px";
+    stage.appendChild(d);
+    setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 500);
+  }
+
+  screenImg.addEventListener("click", function (ev) {
+    if (!apiBase) return;
+    var rect = screenImg.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    var rx = (ev.clientX - rect.left) / rect.width;
+    var ry = (ev.clientY - rect.top) / rect.height;
+    var x = Math.round(rx * screenW);
+    var y = Math.round(ry * screenH);
+    showRipple(ev.clientX - rect.left, ev.clientY - rect.top);
+    apiPost("/pantalla/click", { x: x, y: y, boton: 1, doble: dobleClick })
+      .then(function (r) {
+        if (r && r.ok) {
+          burstRefresh();
+        } else {
+          toast((r && r.error) || "click falló");
+        }
+      });
+  });
+
+  panel.addEventListener("click", function (ev) {
+    var btn = ev.target.closest("button");
+    if (!btn) return;
+    var tid = btn.getAttribute("data-act-tid");
+    if (tid) {
+      targetTid = tid;
+      apiPost("/pantalla/activar", { target_id: tid }).then(function () {
+        toast("Pestaña enfocada");
+        pullEstado();
+        burstRefresh();
+      });
+      return;
+    }
+    var openUrl = btn.getAttribute("data-open-url");
+    if (openUrl) {
+      apiPost("/pantalla/activar", { url: openUrl }).then(function (r) {
+        if (r && r.ok) {
+          targetTid = r.target_id || "";
+          toast("Pestaña abierta en Chrome :99");
+          pullEstado();
+          burstRefresh();
+        } else {
+          toast((r && r.error) || "no pude abrir URL");
+        }
+      });
+      return;
+    }
+    var sid = btn.getAttribute("data-confirm-sol");
+    if (sid) {
+      apiPost("/pantalla/confirmar", { solicitud_id: sid, accion: "listo" }).then(function (r) {
+        toast(r && r.ok ? "Confirmado `listo` para " + sid : ((r && r.error) || "no pude confirmar"));
+        pullEstado();
+      });
+    }
+  });
+
+  function enviarTexto(conEnter) {
+    var txt = typeInp.value;
+    if (!txt) return;
+    apiPost("/pantalla/tecla", { texto: txt, enter: !!conEnter }).then(function (r) {
+      if (r && r.ok) {
+        typeInp.value = "";
+        burstRefresh();
+      } else {
+        toast((r && r.error) || "error al escribir");
+      }
+    });
+  }
+
+  typeForm.addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    enviarTexto(false);
+  });
+
+  sendEnterBtn.addEventListener("click", function () {
+    enviarTexto(true);
+  });
+
+  maskBtn.addEventListener("click", function () {
+    var isPw = typeInp.type === "password";
+    typeInp.type = isPw ? "text" : "password";
+    maskBtn.classList.toggle("active", !isPw);
+  });
+
+  controls.addEventListener("click", function (ev) {
+    var btn = ev.target.closest("button");
+    if (!btn) return;
+    var key = btn.getAttribute("data-key");
+    if (key) {
+      apiPost("/pantalla/tecla", { tecla: key }).then(function () { burstRefresh(); });
+      return;
+    }
+    var sc = btn.getAttribute("data-scroll");
+    if (sc) {
+      apiPost("/pantalla/scroll", { x: Math.round(screenW / 2), y: Math.round(screenH / 2), delta_y: Number(sc) })
+        .then(function () { burstRefresh(); });
+    }
+  });
+
+  dblBtn.addEventListener("click", function () {
+    dobleClick = !dobleClick;
+    dblBtn.classList.toggle("active", dobleClick);
+  });
+
+  zoomBtn.addEventListener("click", function () {
+    zoom100 = !zoom100;
+    stage.classList.toggle("zoom100", zoom100);
+    zoomBtn.classList.toggle("active", zoom100);
+    zoomBtn.textContent = zoom100 ? "Ajustar" : "Zoom 100%";
+  });
+
+  liveBtn.addEventListener("click", function () {
+    liveOn = !liveOn;
+    liveBtn.classList.toggle("active", liveOn);
+    liveBtn.textContent = liveOn ? "En vivo" : "Pausado";
+    if (liveOn) pullFrame();
+  });
+
+  refreshBtn.addEventListener("click", function () {
+    pullEstado();
+    pullFrame();
+  });
+
+  tokSave.addEventListener("click", function () {
+    var v = (tokInp.value || "").trim();
+    if (!v) return;
+    try { localStorage.setItem("agente_token", v); } catch (e) {}
+    tokInp.value = "";
+    start();
+  });
+
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden && liveOn) {
+      pullEstado();
+      pullFrame();
+    }
+  });
+
+  start();
+})();
+</script>
+</body>
+</html>
