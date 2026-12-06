@@ -111,7 +111,7 @@
   <div class="topbar">
     <span class="brand">⚡ Flos Stream</span>
     <select id="tabSel" class="tabs-sel" title="Pestaña a monitorear">
-      <option value="flos/sos">flos/sos</option>
+      <option value="direct">direct</option>
       <option value="flos">flos</option>
     </select>
     <span id="statusPill" class="pill"><span class="sdot"></span><span id="statusTxt">conectando…</span></span>
@@ -129,7 +129,7 @@
     </div>
     <div id="feed" class="feed">
       <div id="empty" class="empty">
-        Escuchando eventos SSE en vivo para <code id="emptyTab">flos/sos</code>…<br><br>
+        Escuchando eventos SSE en vivo para <code id="emptyTab">direct</code>…<br><br>
         Mandá un mensaje abajo o desde Flos para ver pensamiento, herramientas y texto en tiempo real.
       </div>
     </div>
@@ -137,17 +137,18 @@
 
   <div class="composer-wrap">
     <form id="form" class="composer">
-      <textarea id="inp" rows="1" placeholder="Escribir a flos/sos… (Enter envía, Shift+Enter salto de línea)"></textarea>
+      <textarea id="inp" rows="1" placeholder="Escribir a direct… (Enter envía, Shift+Enter salto de línea)"></textarea>
       <button id="sendBtn" type="submit">Enviar</button>
     </form>
   </div>
 
-<script src="stream-v2.js?v=5"></script>
+<script src="stream-v2.js?v=6"></script>
 <script>
 (function () {
   "use strict";
   var params = new URLSearchParams(window.location.search || "");
-  var tab = (params.get("pestana") || "flos/sos").trim().toLowerCase();
+  var rawTab = (params.get("pestana") || "direct").trim().toLowerCase();
+  var tab = (window.FlosStreamV2 && window.FlosStreamV2.normTab) ? window.FlosStreamV2.normTab(rawTab) : rawTab;
   var base = (params.get("base") || "").trim().replace(/\/+$/, "");
   if (!base) {
     if (window.location.hostname.indexOf("github.io") < 0 && /^https?:/i.test(window.location.origin)) {

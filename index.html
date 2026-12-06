@@ -13,8 +13,8 @@
 <meta http-equiv="expires" content="0">
 <meta name="referrer" content="no-referrer">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="agente-web-version" content="4.696">
-<link rel="manifest" href="manifest.json?v=4.696">
+<meta name="agente-web-version" content="4.697">
+<link rel="manifest" href="manifest.json?v=4.697">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -27,7 +27,7 @@
      el texto del chat va en la paleta fluo (resaltar()): **negrita** amarilla, `code` cian, ## magenta,
      tablas con cabecera y filas alternadas, --- verde tenue, [tag] verde, ORDEN:/PROPUESTA: amarillo.
      lo chequea `python3 -m recetas.prueba_web_color` (va adentro de prueba_web). -->
-<link id="cssppal" rel="stylesheet" href="estilos.css?v=4.696">
+<link id="cssppal" rel="stylesheet" href="estilos.css?v=4.697">
 <link id="csstema" rel="stylesheet" href="tema-facu.css?v=4.682">
 <link id="cssstreamv2" rel="stylesheet" href="stream-v2.css?v=5">
 <style id="css-dock-mac">
@@ -377,7 +377,7 @@ body.arrastrando-liscaja #sellistas {
   </div>
 </div>
 
-<script src="modulos/clones.js?v=2"></script>
+<script src="modulos/clones.js?v=3"></script>
 <script>
 (function(){
 "use strict";
@@ -627,12 +627,12 @@ var alfinal = $("alfinal"), envoltorio = $("envoltorio");
 // una copia GENERADA de esa receta: se actualiza con `python3 -m recetas.clasificar_tema --sync-web`
 // y `recetas/prueba_web` falla si quedo vieja. no editarla a mano.
 /* TEMAS-JS: generado por `python3 -m recetas.clasificar_tema --sync-web`, no editar a mano */
-var TEMAS = ["flos", "flos/sos", "awtomic", "awtomic/qa", "flabs", "fuzzer", "juegos", "plata", "server", "personal", "podcast", "mesa", "flaudio", "tinder", "board", "modelos", "claude", "gemini", "groq", "groq-tandas"];
+var TEMAS = ["flos", "direct", "awtomic", "awtomic/qa", "flabs", "fuzzer", "juegos", "plata", "server", "personal", "podcast", "mesa", "flaudio", "tinder", "board", "modelos", "claude", "gemini", "groq", "groq-tandas"];
 var PRIORIDAD = ["awtomic/qa", "flabs", "podcast", "mesa", "tinder", "board", "modelos", "server", "juegos", "plata", "fuzzer", "awtomic", "flaudio", "flos"];
 var MODOS_TAB = [];
 var PROVEEDORES_TAB = ["gemini", "groq", "groq-tandas"];
-var PESTANAS_TAB = [["awtomic", "awtomic"], ["awtomic/qa", "awtomic/qa"], ["board", "board"], ["claude", "claude"], ["flabs", "flabs"], ["flaudio", "flaudio"], ["flos", "flos"], ["flos/sos", "flos/sos"], ["fuzzer", "fuzzer"], ["gemini", "gemini"], ["juegos", "juegos"], ["mesa", "mesa"], ["modelos", "modelos"], ["personal", "personal"], ["plata", "plata"], ["podcast", "podcast"], ["server", "server"], ["tinder", "tinder"]];
-var ALIAS = {"awtomic-qa": "awtomic/qa", "claudio": "flaudio", "consejo": "mesa", "flos-sos": "flos/sos", "tools-sos": "flos/sos", "tools/sos": "flos/sos", "tools": "flos"};
+var PESTANAS_TAB = [["awtomic", "awtomic"], ["awtomic/qa", "awtomic/qa"], ["board", "board"], ["claude", "claude"], ["direct", "direct"], ["flabs", "flabs"], ["flaudio", "flaudio"], ["flos", "flos"], ["fuzzer", "fuzzer"], ["gemini", "gemini"], ["juegos", "juegos"], ["mesa", "mesa"], ["modelos", "modelos"], ["personal", "personal"], ["plata", "plata"], ["podcast", "podcast"], ["server", "server"], ["tinder", "tinder"]];
+var ALIAS = {"awtomic-qa": "awtomic/qa", "claudio": "flaudio", "consejo": "mesa", "flos/sos": "direct", "flos-sos": "direct", "tools-sos": "direct", "tools/sos": "direct", "tools": "flos"};
 var RE_CORTE_SRC = "(\\n+)|([.;!?]\\s+)|(^|[\\s,;:])(?:y\\s+otra\\s+cosa|otra\\s+cosa|aparte|adem[a\u00e1]s|tambi[e\u00e9]n)(?!\\w)";
 var PALABRAS = {
   "awtomic/qa": ["verificador", "awtomic[- ]?qa", "qa", "tanda de tickets", "revisor de tanda", "loop verificador", "capturas del ticket"],
@@ -751,6 +751,11 @@ function esProveedorTab(t){
 function clonable(t){
   return t && t !== AUTO && !esClon(t) && TEMAS.indexOf(normTema(t)) >= 0
          && !esProveedorTab(t) && !esModo(t);
+}
+// 7033 {renombrar-sos-a-direct}: True para `direct`, sus clones `direct#N` y los alias legados (`flos/sos`).
+function esDirectTab(t){
+  var b = baseTema(t);
+  return b === "direct";
 }
 // 1959 {audio}: un **modo** es una pestaña que existe pero no clasifica nada (`MODOS_TAB`, generado con
 // el resto del bloque). 2044 {audiotodas}: `audio` dejo de ser pestaña y tema (facundo, 2026-09-18), la
@@ -1446,10 +1451,11 @@ function guardarBorrador(tema, texto, ya){
 function recibirBorradores(rem){
   var cambio = false;
   Object.keys(rem || {}).forEach(function(t){
+    var tk = t === AUTO ? AUTO : normTema(t);
     var r = rem[t];
-    if(!r || typeof r.texto !== "string") return;
-    if((+r.ts || 0) > (+(borradores[t] || {}).ts || 0)){
-      borradores[t] = {texto: r.texto.slice(0, BORRA_TOPE), ts: +r.ts || 0};
+    if(!tk || !r || typeof r.texto !== "string") return;
+    if((+r.ts || 0) > (+(borradores[tk] || {}).ts || 0)){
+      borradores[tk] = {texto: r.texto.slice(0, BORRA_TOPE), ts: +r.ts || 0};
       cambio = true;
     }
   });
@@ -1673,10 +1679,11 @@ function aplicarVista(){
 function recibirVistas(rem){
   var cambio = false;
   Object.keys(rem || {}).forEach(function(t){
+    var tk = t === AUTO ? AUTO : normTema(t);
     var r = rem[t];
-    if(!r || typeof r !== "object") return;
-    if((+r.ts || 0) > (+(vistas[t] || {}).ts || 0)){
-      vistas[t] = {ancla: r.ancla || null, abajo: !!r.abajo, ts: +r.ts || 0};
+    if(!tk || !r || typeof r !== "object") return;
+    if((+r.ts || 0) > (+(vistas[tk] || {}).ts || 0)){
+      vistas[tk] = {ancla: r.ancla || null, abajo: !!r.abajo, ts: +r.ts || 0};
       cambio = true;
     }
   });
@@ -2040,7 +2047,7 @@ function temaActivo(){ return activo; }
 function deEstaTab(tm, tab){
   var nTm = typeof normTema === "function" ? normTema(tm) : tm;
   var nTab = typeof normTema === "function" ? normTema(tab) : tab;
-  if(nTm === "flos/sos" || nTab === "flos/sos") return nTm === nTab;
+  if(esDirectTab(nTm) || esDirectTab(nTab)) return nTm === nTab;
   if(nTab === AUTO) return nTm === AUTO || (tabs.indexOf(nTm) < 0 && tabs.indexOf(padreTema(nTm)) < 0);
   return nTm === nTab || padreTema(nTm) === nTab;
 }
@@ -2196,14 +2203,18 @@ function filaDeTab(tAct){
   var _modelosAgyVivos = (cfgMotor && cfgMotor.modelos_agy)
     ? (Array.isArray(cfgMotor.modelos_agy) ? cfgMotor.modelos_agy.slice() : Object.keys(cfgMotor.modelos_agy))
     : [];
-  var _perfilSos = (cfgMotor && cfgMotor.perfiles && cfgMotor.perfiles.sos) || {};
+  var _perfilSos = (cfgMotor && cfgMotor.perfiles && (cfgMotor.perfiles.direct || cfgMotor.perfiles.sos)) || {};
   var _perfilChat = (cfgMotor && cfgMotor.perfiles && cfgMotor.perfiles.chat) || {};
   var _modSosDef = _perfilSos.modelo || _modeloVivoDeRol("pro") || _modelosAgyVivos[0] || "pro";
   var _effSosDef = _perfilSos.effort || "xhigh";
   var _effChatDef = _perfilChat.effort || "low";
 
-  if(act === "flos/sos"){
-    if(cfgMotor && cfgMotor.filas && cfgMotor.filas["flos/sos"]) return cfgMotor.filas["flos/sos"];
+  if(esDirectTab(act)){
+    if(cfgMotor && cfgMotor.filas){
+      if(cfgMotor.filas[act]) return cfgMotor.filas[act];
+      if(cfgMotor.filas["direct"]) return cfgMotor.filas["direct"];
+      if(cfgMotor.filas["flos/sos"]) return cfgMotor.filas["flos/sos"];
+    }
     return {
       modelos: (_modelosAgyVivos.length ? _modelosAgyVivos : ["pro", "mid", "fast"]).concat(["opus", "sonnet", "claude", "cadena"]),
       modelo_default: _modSosDef,
@@ -2228,10 +2239,16 @@ function elegidoDeTab(tAct){
   if(!tAct) return null;
   var act = (typeof normTema === "function" ? normTema(tAct) : tAct).toLowerCase();
   var base = act.split(/[#/]/)[0];
-  if(act === "flos/sos"){
-    if(cfgMotor && cfgMotor.elegidos && cfgMotor.elegidos["flos/sos"]) return cfgMotor.elegidos["flos/sos"];
-    if(cfgMotor && cfgMotor.resueltos && cfgMotor.resueltos["flos/sos"]) return cfgMotor.resueltos["flos/sos"];
-    var pSos = (cfgMotor && cfgMotor.perfiles && cfgMotor.perfiles.sos) || {};
+  if(esDirectTab(act)){
+    if(cfgMotor && cfgMotor.elegidos){
+      if(cfgMotor.elegidos[act]) return cfgMotor.elegidos[act];
+      if(act === "direct" && cfgMotor.elegidos["flos/sos"]) return cfgMotor.elegidos["flos/sos"];
+    }
+    if(cfgMotor && cfgMotor.resueltos){
+      if(cfgMotor.resueltos[act]) return cfgMotor.resueltos[act];
+      if(act === "direct" && cfgMotor.resueltos["flos/sos"]) return cfgMotor.resueltos["flos/sos"];
+    }
+    var pSos = (cfgMotor && cfgMotor.perfiles && (cfgMotor.perfiles.direct || cfgMotor.perfiles.sos)) || {};
     return {motor: pSos.motor || "agy", modelo: pSos.modelo || _modeloVivoDeRol("pro") || "pro", effort: pSos.effort || "xhigh"};
   }
   if(cfgMotor && cfgMotor.elegidos){
@@ -2249,8 +2266,8 @@ function elegidoDeTab(tAct){
 // guardarla). sin dato no se completa con lo elegido ni con un default: eso es lo pedido, no lo corrido
 function ultimoCorridoDeTab(tAct){
   if(!tAct) return null;
-  var act = tAct.toLowerCase();
-  var list = msgsHist[act] || (temaActivo() === act ? msgs : []);
+  var act = (typeof normTema === "function" ? normTema(tAct) : tAct).toLowerCase();
+  var list = msgsHist[act] || (normTema(temaActivo()) === act ? msgs.filter(function(m){ return m && m.tema && deEstaTab(m.tema, act); }) : []);
   for(var i = (list || []).length - 1; i >= 0; i--){
     var m = list[i];
     if(m && m.clase === "agente"){
@@ -2291,22 +2308,25 @@ function pintarFilaMotor(){
     return;
   }
   var actNorm = (typeof normTema === "function" ? normTema(tAct) : tAct).toLowerCase();
-  var esSos = (actNorm === "flos/sos");
-  // 3801 {chat-cadena-fija} + 6614 {sos-argon-con-selector}: oculto en pestañas comunes, visible en flos/sos
+  var esSos = esDirectTab(actNorm);
+  // 3801 {chat-cadena-fija} + 7033 {renombrar-sos-a-direct}: oculto en pestañas comunes, visible en direct y cada direct#N
   filaMotor.innerHTML = "";
   if(esSos){
     filaMotor.className = "tab-motor-fila";
-    filaMotor.style.display = "flex";
+    filaMotor.hidden = false;
+    filaMotor.removeAttribute("hidden");
+    filaMotor.style.setProperty("display", "flex", "important");
     filaMotor.removeAttribute("aria-hidden");
   } else {
     filaMotor.className = "tab-motor-fila oculta";
-    filaMotor.style.display = "none";
+    filaMotor.hidden = true;
+    filaMotor.style.setProperty("display", "none", "important");
     filaMotor.setAttribute("aria-hidden", "true");
   }
 
   var controles = document.createElement("div");
   controles.className = "tab-motor-controles";
-  controles.style.display = esSos ? "flex" : "none";
+  controles.style.setProperty("display", esSos ? "flex" : "none", "important");
   filaMotor.appendChild(controles);
 
   var fil = filaDeTab(tAct);
@@ -2320,7 +2340,9 @@ function pintarFilaMotor(){
 
   // 3341: lo guardado en el server manda; lo que recuerda el navegador es solo para cuando el server no llego
   var motGuardado = (el && el.motor) || null;
-  if(!motGuardado && !cfgMotor && typeof localStorage !== "undefined") motGuardado = localStorage.getItem("flos_motor_motor_" + tAct);
+  if(!motGuardado && !cfgMotor && typeof localStorage !== "undefined"){
+    motGuardado = localStorage.getItem("flos_motor_motor_" + actNorm) || (actNorm === "direct" ? localStorage.getItem("flos_motor_motor_flos/sos") : null);
+  }
   if(!motGuardado && el && el.modelo){
     if(el.modelo === "cadena") motGuardado = "cadena";
     else if(el.modelo === "agy" || el.modelo === "fast" || el.modelo === "mid" || el.modelo === "pro" || el.modelo.indexOf("gemini") >= 0) motGuardado = "agy";
@@ -2383,7 +2405,7 @@ function pintarFilaMotor(){
   }
 
   function defaultModeloDe(mot){
-    var pSos = (cfgMotor && cfgMotor.perfiles && cfgMotor.perfiles.sos) || {};
+    var pSos = (cfgMotor && cfgMotor.perfiles && (cfgMotor.perfiles.direct || cfgMotor.perfiles.sos)) || {};
     var pChat = (cfgMotor && cfgMotor.perfiles && cfgMotor.perfiles.chat) || {};
     if(esSos) return mot === "claude" ? "opus" : (pSos.modelo || _modeloVivoDeRol("pro") || "pro");
     if(mot === "cadena") return "cadena";
@@ -2416,7 +2438,7 @@ function pintarFilaMotor(){
   }
 
   function defaultEffortDe(mot){
-    var pSos = (cfgMotor && cfgMotor.perfiles && cfgMotor.perfiles.sos) || {};
+    var pSos = (cfgMotor && cfgMotor.perfiles && (cfgMotor.perfiles.direct || cfgMotor.perfiles.sos)) || {};
     var pChat = (cfgMotor && cfgMotor.perfiles && cfgMotor.perfiles.chat) || {};
     var disp = effortsDisponibles(mot);
     if(esSos){
@@ -2435,11 +2457,13 @@ function pintarFilaMotor(){
     var listaMods = modelosDisponibles(mot);
     var defMod = defaultModeloDe(mot);
     var modGuardado = forzarDefPorMotor ? null : ((el && el.modelo) || null);
-    if(!modGuardado && !forzarDefPorMotor && !cfgMotor && typeof localStorage !== "undefined") modGuardado = localStorage.getItem("flos_motor_modelo_" + tAct);
+    if(!modGuardado && !forzarDefPorMotor && !cfgMotor && typeof localStorage !== "undefined"){
+      modGuardado = localStorage.getItem("flos_motor_modelo_" + actNorm) || (actNorm === "direct" ? localStorage.getItem("flos_motor_modelo_flos/sos") : null);
+    }
     if(mot === "cadena") modGuardado = "cadena";
     else if(!modGuardado || modGuardado === "agy" || modGuardado === "cadena" || listaMods.indexOf(modGuardado) < 0) modGuardado = defMod;
     if(esSos && forzarDefPorMotor){
-      var pSos2 = (cfgMotor && cfgMotor.perfiles && cfgMotor.perfiles.sos) || {};
+      var pSos2 = (cfgMotor && cfgMotor.perfiles && (cfgMotor.perfiles.direct || cfgMotor.perfiles.sos)) || {};
       modGuardado = (mot === "claude") ? "opus" : (pSos2.modelo || defMod);
     }
     selMod.innerHTML = "";
@@ -2456,7 +2480,9 @@ function pintarFilaMotor(){
     var listaEffs = effortsDisponibles(mot);
     var defEff = defaultEffortDe(mot);
     var effGuardado = (el && el.effort) || null;
-    if(!effGuardado && !cfgMotor && typeof localStorage !== "undefined") effGuardado = localStorage.getItem("flos_motor_effort_" + tAct);
+    if(!effGuardado && !cfgMotor && typeof localStorage !== "undefined"){
+      effGuardado = localStorage.getItem("flos_motor_effort_" + actNorm) || (actNorm === "direct" ? localStorage.getItem("flos_motor_effort_flos/sos") : null);
+    }
     if(!effGuardado || effGuardado === "standard" || listaEffs.indexOf(effGuardado) < 0) effGuardado = defEff;
     selEff.innerHTML = "";
     listaEffs.forEach(function(ef){
@@ -2472,16 +2498,16 @@ function pintarFilaMotor(){
 
   var ultimoDiv = document.createElement("div");
   ultimoDiv.className = "tab-motor-ultimo";
-  ultimoDiv.style.display = esSos ? "" : "none";
+  ultimoDiv.style.setProperty("display", esSos ? "block" : "none", "important");
   ultimoDiv.title = "lo que corrio en la ultima respuesta";
   ultimoDiv.textContent = textoCorrido(ultimoCorridoDeTab(tAct));
   filaMotor.appendChild(ultimoDiv);
 
   function guardarElegidoLocal(motVal, modVal, effVal){
     if(typeof localStorage !== "undefined"){
-      localStorage.setItem("flos_motor_motor_" + tAct, motVal);
-      localStorage.setItem("flos_motor_modelo_" + tAct, modVal);
-      localStorage.setItem("flos_motor_effort_" + tAct, effVal);
+      localStorage.setItem("flos_motor_motor_" + actNorm, motVal);
+      localStorage.setItem("flos_motor_modelo_" + actNorm, modVal);
+      localStorage.setItem("flos_motor_effort_" + actNorm, effVal);
     }
     if(cfgMotor){
       if(!cfgMotor.elegidos) cfgMotor.elegidos = {};
@@ -2497,8 +2523,8 @@ function pintarFilaMotor(){
     guardarElegidoLocal(selMot.value, selMod.value, selEff.value);
     mandarAparte = true;
     try{
-      mandar("motor " + tAct + " " + selMot.value + " " + selMod.value, tAct, false);
-      mandar("effort " + tAct + " " + selEff.value, tAct, false);   // la lista de efforts cambia con el motor
+      mandar("motor " + actNorm + " " + selMot.value + " " + selMod.value, actNorm, false);
+      mandar("effort " + actNorm + " " + selEff.value, actNorm, false);   // la lista de efforts cambia con el motor
     }finally{ mandarAparte = false; }
   };
 
@@ -2515,12 +2541,12 @@ function pintarFilaMotor(){
     mandarAparte = true;
     try{
       if(esSos){
-        mandar("motor " + tAct + " " + selMot.value + " " + selMod.value, tAct, false);
-        mandar("effort " + tAct + " " + selEff.value, tAct, false);
+        mandar("motor " + actNorm + " " + selMot.value + " " + selMod.value, actNorm, false);
+        mandar("effort " + actNorm + " " + selEff.value, actNorm, false);
       } else {
-        mandar("motor " + tAct + " " + selMod.value, tAct, false);
+        mandar("motor " + actNorm + " " + selMod.value, actNorm, false);
         if(selMot.value === "agy" || selMot.value === "cadena"){
-          mandar("effort " + tAct + " " + selEff.value, tAct, false);
+          mandar("effort " + actNorm + " " + selEff.value, actNorm, false);
         }
       }
     }finally{ mandarAparte = false; }
@@ -2530,7 +2556,7 @@ function pintarFilaMotor(){
     guardarElegidoLocal(selMot.value, selMod.value, selEff.value);
     mandarAparte = true;
     try{
-      mandar("effort " + tAct + " " + selEff.value, tAct, false);
+      mandar("effort " + actNorm + " " + selEff.value, actNorm, false);
     }finally{ mandarAparte = false; }
   };
   notificarStream("motor");
@@ -8668,13 +8694,24 @@ function recibirChat(tema, d){
   var t = normTema(tema), filas = ((d && d.filas) || []).slice(), out = [], resp = {};
   if(d && (d.clear_ts || d.clear_epoch)) sincronizarCorteClear(t, d.clear_ts, d.clear_epoch);
   var infoCl = chatClearInfo(t), cTs = (infoCl && infoCl.ts) ? String(infoCl.ts) : "", cMs = chatClearMs(t);
-  if(t === "flos/sos" || t === "flos"){
+  if(esDirectTab(t) || t === "flos"){
+    var esClonDir = esDirectTab(t) && esClon(t);
     filas = filas.filter(function(f){
       if(!f) return false;
       var ft = f.tema ? normTema(f.tema) : "";
       var rLow = String(f.respuesta || "").trim().toLowerCase();
-      var esFilaSos = (ft === "flos/sos" || String(f.motor || "").toLowerCase() === "sos" || rLow.indexOf("[flos/sos]") === 0 || rLow.indexOf("[flos-sos]") === 0);
-      return t === "flos/sos" ? esFilaSos : !esFilaSos;
+      var mTagDir = /^\[(?:direct|flos\/sos|flos-sos)(#\d+)?\]/.exec(rLow);
+      var esFilaDir = (esDirectTab(ft) || String(f.motor || "").toLowerCase() === "sos" || !!mTagDir);
+      if(t === "flos") return !esFilaDir;
+      if(esClonDir){
+        if(!ft && !mTagDir) return true;
+        if(!esFilaDir) return false;
+        var ftClon = esDirectTab(ft) ? ft : ("direct" + ((mTagDir && mTagDir[1]) || ""));
+        return ftClon === t;
+      }
+      if(!esFilaDir) return false;
+      var ftBase = esDirectTab(ft) ? ft : ("direct" + ((mTagDir && mTagDir[1]) || ""));
+      return ftBase === "direct";
     });
   }
   // por la hora de ENVIO (1191): el daemon ya las publica ordenadas asi, esto cubre los archivos viejos
@@ -21634,6 +21671,14 @@ $("tabs").addEventListener("dblclick", function(e){
   if(!n) return;
   if(tabEditar(n.dataset.tema)){ e.preventDefault(); e.stopPropagation(); }
 });
+$("tabs").addEventListener("contextmenu", function(e){
+  var n = tabDeTarget(e.target);
+  if(!n || !n.dataset.tema || n.dataset.tema === AUTO) return;
+  if(clonesMod && typeof clonesMod.tabMenu === "function" && clonesMod.tabMenu(n.dataset.tema)){
+    e.preventDefault();
+    e.stopPropagation();
+  }
+});
 $("tabs").addEventListener("touchend", function(e){
   if(arrT) return;                                  // lo que se esta arrastrando no se edita
   if(e.target.closest && e.target.closest("[data-cerrar],[data-clonar]")) return;
@@ -22337,9 +22382,10 @@ window.__agente = {
   clonVisPoner: function(m, inf){ return clonVisPoner(m, inf); },
   visibleTab: visibleTab, tabEditar: tabEditar, clonRenombrar: clonRenombrar,
   tabEditando: function(){ return clonesMod.tabEditando(); },
-  esClon: esClon, baseTema: baseTema, clonable: clonable, esTema: esTema, padreTema: padreTema,
+  esClon: esClon, baseTema: baseTema, clonable: clonable, esTema: esTema, padreTema: padreTema, esDirectTab: esDirectTab,
   migradas: function(){ return JSON.parse(JSON.stringify(TEMAS_MIGRADAS || {})); },
   clonar: function(t){ return clonCrear(t); }, clonBorrar: clonBorrar, cerrarOClon: cerrarOClon,
+  tabMenu: function(t){ return clonesMod && clonesMod.tabMenu ? clonesMod.tabMenu(t) : false; },
   // 2220 {ticket}: las subs de awtomic por ticket (crear/abrir, archivar, el `+` que pide el ticket)
   clonTicket: clonTicket, clonArchivar: clonArchivar, clonMas: clonMas, tabTicketNuevo: tabTicketNuevo,
   ticketNorm: ticketNorm, esSubTicket: esSubTicket,
@@ -22926,7 +22972,7 @@ window.__agente = {
 
 })();
 </script>
-<script src="stream-v2.js?v=11" defer></script>
+<script src="stream-v2.js?v=12" defer></script>
 <script src="modulos/intervencion.js?v=1" defer></script>
 </body>
 </html>

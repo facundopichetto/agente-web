@@ -229,6 +229,7 @@
     }
 
     function clonCrear(tema, dePend) {
+      tema = ctx.normTema(tema);
       return clonPedir(CLONES_RUTA, {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -250,6 +251,7 @@
     }
 
     function clonBorrar(tema, forzar, dePend) {
+      tema = ctx.normTema(tema);
       return clonPedir(CLONES_RUTA, {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -303,6 +305,7 @@
     }
 
     function clonRenombrar(tema, nombre, sacar, dePend) {
+      tema = ctx.normTema(tema);
       return clonPedir(CLONES_RUTA, {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -365,6 +368,7 @@
     }
 
     function clonArchivar(tema, dePend) {
+      tema = ctx.normTema(tema);
       if (!dePend && ctx.getTabs().indexOf(tema) >= 0) cerrarTab(tema);
       return clonPedir(CLONES_RUTA, {
         method: "POST",
@@ -471,9 +475,31 @@
     }
 
     function cerrarOClon(tema) {
+      tema = ctx.normTema(tema);
       if (!ctx.esClon(tema)) return cerrarTab(tema);
       if (esSubTicket(tema)) return clonArchivar(tema);
       return cerrarTab(tema);
+    }
+
+    function tabMenu(tema) {
+      var t = ctx.normTema(tema);
+      if (!t || t === AUTO) return false;
+      var ops = [["renombrar", "renombrar"]];
+      if (ctx.esClon(t)) {
+        ops.push(["archivar (guarda la charla)", "archivar"]);
+        ops.push(["borrar pestaña", "borrar"]);
+      } else if (ctx.clonable(t)) {
+        ops.push(["nueva pestaña de " + ctx.visibleTab(t), "clonar"]);
+      }
+      if (ctx.getTabs().length > 1) ops.push(["cerrar de la barra", "cerrar"]);
+      ctx.dd("pestaña " + ctx.visibleTab(t), ops, function (accion) {
+        if (accion === "renombrar") tabEditar(t);
+        else if (accion === "archivar") clonArchivar(t);
+        else if (accion === "borrar") clonBorrar(t, false);
+        else if (accion === "clonar") clonMas(t);
+        else if (accion === "cerrar") cerrarTab(t);
+      });
+      return true;
     }
 
     function renombrarTab(viejo, nuevo) {
@@ -587,6 +613,7 @@
       tabTicketNuevo: tabTicketNuevo,
       clonMas: clonMas,
       cerrarOClon: cerrarOClon,
+      tabMenu: tabMenu,
       renombrarTab: renombrarTab,
       cerrarTab: cerrarTab,
       nuevaTab: nuevaTab

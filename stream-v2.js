@@ -11,10 +11,19 @@
 
   function normTab(tab) {
     var t = String(tab || "").trim().toLowerCase().replace(/~/g, "#");
-    if (t === "flos-sos" || t === "tools/sos" || t === "tools-sos") return "flos/sos";
-    if (t === "tools") return "flos";
-    if (t.indexOf("tools#") === 0) return "flos" + t.slice(5);
+    var m = /^(.+?)(#\d+)$/.exec(t);
+    var b = m ? m[1] : t;
+    var suf = m ? m[2] : "";
+    if (b === "direct" || b === "flos/sos" || b === "flos-sos" || b === "tools/sos" || b === "tools-sos") {
+      return "direct" + suf;
+    }
+    if (b === "tools") return "flos" + suf;
     return t;
+  }
+
+  function esDirectTab(tab) {
+    var n = normTab(tab);
+    return n === "direct" || n.indexOf("direct#") === 0;
   }
 
   function fmtDur(sec) {
@@ -763,7 +772,7 @@
   function connectSSE(opts) {
     var base = String(opts.base || "").replace(/\/+$/, "");
     var token = String(opts.token || "");
-    var pestana = String(opts.pestana || "flos/sos");
+    var pestana = normTab(opts.pestana || "direct");
     var desde = Number(opts.desde || 0);
     var modo = String(opts.modo || "");
     var desdeTs = Number(opts.desdeTs || 0);
@@ -902,6 +911,8 @@
   window.FlosStreamV2 = {
     StreamRenderer: StreamRenderer,
     connectSSE: connectSSE,
+    normTab: normTab,
+    esDirectTab: esDirectTab,
     fmtDur: fmtDur,
     fmtUsage: fmtUsage
   };
@@ -1280,21 +1291,26 @@
       }
 
       function ensureSosButtons() {
-        var tab = activeTab();
-        if (tab !== "flos/sos" || filaMotor.classList.contains("oculta")) return;
-        if (filaMotor.querySelector(".sv2-bar-wrap")) return;
+        var tab = normTab(activeTab());
+        if (!esDirectTab(tab) || filaMotor.classList.contains("oculta")) return;
+        var prevWrap = filaMotor.querySelector(".sv2-bar-wrap");
+        if (prevWrap) {
+          if (prevWrap.dataset && prevWrap.dataset.tab === tab) return;
+          if (prevWrap.parentNode) prevWrap.parentNode.removeChild(prevWrap);
+        }
 
         var wrap = document.createElement("div");
         wrap.className = "sv2-bar-wrap";
+        wrap.dataset.tab = tab;
 
-        var on = isEnabledForTab("flos/sos");
+        var on = isEnabledForTab(tab);
         var btn = document.createElement("button");
         btn.type = "button";
         btn.className = "sv2-bar-btn" + (on ? " sv2-on" : "");
         btn.textContent = on ? "⚡ stream v2" : "stream v2";
         btn.title = "Alternar stream en vivo estilo Antigravity";
         btn.addEventListener("click", function () {
-          var next = !isEnabledForTab("flos/sos");
+          var next = !isEnabledForTab(tab);
           setEnabled(next);
           btn.className = "sv2-bar-btn" + (next ? " sv2-on" : "");
           btn.textContent = next ? "⚡ stream v2" : "stream v2";
@@ -1309,11 +1325,11 @@
         var pop = document.createElement("a");
         pop.className = "sv2-bar-btn";
         var bUrl = getBase();
-        pop.href = "stream.html?pestana=flos/sos" + (bUrl ? ("&base=" + encodeURIComponent(bUrl)) : "");
+        pop.href = "stream.html?pestana=" + encodeURIComponent(tab) + (bUrl ? ("&base=" + encodeURIComponent(bUrl)) : "");
         pop.target = "_blank";
         pop.rel = "noopener";
         pop.textContent = "↗ consola";
-        pop.title = "Abrir consola completa del stream en vivo";
+        pop.title = "Abrir consola completa del stream en vivo para " + tab;
 
         wrap.appendChild(btn);
         wrap.appendChild(pop);

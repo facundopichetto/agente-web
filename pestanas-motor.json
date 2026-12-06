@@ -1,6 +1,6 @@
 {
   "filas": {
-    "flos/sos": {
+    "direct": {
       "modelos": [
         "gemini-4-neon",
         "gemini-4-carbon",
@@ -281,7 +281,7 @@
       "modelo": "cadena",
       "effort": "medium"
     },
-    "flos/sos": {
+    "direct": {
       "motor": "agy",
       "modelo": "gemini-4-neon",
       "effort": "xhigh"
@@ -1120,6 +1120,28 @@
         }
       ]
     },
+    "direct": {
+      "pestana": "direct",
+      "tema": null,
+      "fila": "direct",
+      "motor": "agy",
+      "modelo": "gemini-4-neon",
+      "effort": "xhigh",
+      "cuenta": "personal",
+      "origen_motor": "del_modelo",
+      "origen_modelo": "selector_exacto",
+      "origen_effort": "selector_exacto",
+      "flags": [
+        "--model",
+        "gemini-4-neon",
+        "--effort",
+        "xhigh"
+      ],
+      "flags_effort": [
+        "--effort",
+        "xhigh"
+      ]
+    },
     "flos": {
       "pestana": "flos",
       "tema": null,
@@ -1326,28 +1348,6 @@
           "modelo": "gemini",
           "effort": "low"
         }
-      ]
-    },
-    "flos/sos": {
-      "pestana": "flos/sos",
-      "tema": null,
-      "fila": "flos/sos",
-      "motor": "agy",
-      "modelo": "gemini-4-neon",
-      "effort": "xhigh",
-      "cuenta": "personal",
-      "origen_motor": "del_modelo",
-      "origen_modelo": "selector_exacto",
-      "origen_effort": "selector_exacto",
-      "flags": [
-        "--model",
-        "gemini-4-neon",
-        "--effort",
-        "xhigh"
-      ],
-      "flags_effort": [
-        "--effort",
-        "xhigh"
       ]
     },
     "juegos": {
@@ -2322,17 +2322,17 @@
       "modelo": "sonnet",
       "effort": "high"
     },
+    "direct": {
+      "motor": "gemini-4-neon",
+      "modelo": "gemini-4-neon"
+    },
     "flos": {
       "motor": "claude",
-      "modelo": "cadena"
+      "modelo": "fable"
     },
     "flos#2": {
       "motor": "agy",
       "modelo": "agy"
-    },
-    "flos/sos": {
-      "motor": "gemini-4-neon",
-      "modelo": "gemini-4-neon"
     },
     "juegos": {
       "motor": "agy",
@@ -2349,8 +2349,9 @@
       "effort": "low"
     },
     "personal": {
-      "motor": "claude",
-      "modelo": "sin modelo"
+      "motor": "agy",
+      "modelo": "gemini-4-hydrogen",
+      "effort": "low"
     },
     "plata": {
       "motor": "claude",
@@ -2480,6 +2481,18 @@
       ]
     },
     "sos": {
+      "motor": "agy",
+      "modelo": "gemini-4-neon",
+      "effort": "xhigh",
+      "rol": "pro",
+      "flags": [
+        "--model",
+        "gemini-4-neon-xhigh",
+        "--effort",
+        "xhigh"
+      ]
+    },
+    "direct": {
       "motor": "agy",
       "modelo": "gemini-4-neon",
       "effort": "xhigh",
