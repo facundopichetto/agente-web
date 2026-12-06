@@ -49,7 +49,7 @@
   .panel {
     background: #0d1117; border-bottom: 1px solid #21262d;
     padding: 7px 10px; display: flex; flex-direction: column; gap: 6px;
-    flex: 0 0 auto; max-height: 28dvh; overflow-y: auto;
+    flex: 0 0 auto; max-height: 36dvh; overflow-y: auto;
   }
   .done-banner {
     display: none; background: #112a19; border: 1px solid #2ea043;
@@ -75,8 +75,28 @@
     display: flex; flex-wrap: wrap; align-items: center; gap: 7px;
   }
   .sol-card.focus { border-color: #58a6ff; }
-  .sol-card .sol-txt { flex: 1 1 220px; color: #c9d1d9; }
+  .sol-card .sol-txt { flex: 1 1 240px; color: #c9d1d9; }
   .sol-card .sol-meta { font-size: 11px; color: #8b949e; font-family: ui-monospace, monospace; }
+  .sol-badges { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0; }
+  .badge {
+    font-size: 10.5px; padding: 2px 7px; border-radius: 999px;
+    border: 1px solid #30363d; background: #0d1117; color: #8b949e;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .badge.ok { border-color: #238636; background: #102617; color: #7ee787; }
+  .badge.warn { border-color: #9e6a03; background: #261c09; color: #e3b341; }
+  .badge.info { border-color: #1f6feb; background: #11223a; color: #79c0ff; }
+  .steps-list {
+    margin: 5px 0 2px 0; padding: 0; list-style: none;
+    display: flex; flex-direction: column; gap: 3px;
+  }
+  .steps-list li { font-size: 11.5px; color: #c9d1d9; display: flex; gap: 6px; align-items: baseline; }
+  .steps-list li.hecho { color: #7ee787; }
+  .steps-list li.actual { color: #f0f6fc; font-weight: 600; }
+  .steps-list li.auto { color: #79c0ff; }
+  .steps-list li.pendiente { color: #8b949e; }
+  .sol-actions { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+  .btn.accent { background: #1c2d4a; border-color: #388bfd; color: #79c0ff; font-weight: 600; }
   .stage-wrap {
     flex: 1 1 auto; overflow: auto; background: #05070a;
     display: flex; align-items: flex-start; justify-content: center;
@@ -447,17 +467,57 @@
         var mins = Math.max(0, Math.round((s.ttl_restante_s || 0) / 60));
         var abierto = !!(s.target_id && tabById[s.target_id]);
         var foc = (targetSol && s.solicitud_id === targetSol) ? " focus" : "";
+        var g = (s.guia && typeof s.guia === "object") ? s.guia : {};
+        var cred = (g.credencial && typeof g.credencial === "object") ? g.credencial : {};
         html += '<div class="sol-card' + foc + '">';
         html += '<div class="sol-txt">';
         html += '<div><strong>' + escHtml(s.servicio || "web") + '</strong> · <span class="sol-meta">' + escHtml(s.pestana_chat || "personal") + ' · ' + escHtml(s.solicitud_id) + ' · ' + mins + ' min</span></div>';
-        html += '<div>' + escHtml(s.detalle || s.url || "") + '</div>';
+        html += '<div class="sol-badges">';
+        if (cred.en_boveda) {
+          html += '<span class="badge ok">🔑 Clave en bóveda' + (cred.usuario ? ' (' + escHtml(cred.usuario) + ')' : '') + '</span>';
+        } else if (cred.en_chrome_sin_exportar) {
+          html += '<span class="badge warn">⚠ En Chrome orugote' + (cred.usuario_chrome ? ' (' + escHtml(cred.usuario_chrome) + ')' : '') + '</span>';
+        }
+        if (g.campos_listos) {
+          html += '<span class="badge ok">✓ Campos listos</span>';
+        }
+        if (g.captcha_presente) {
+          html += g.captcha_resuelto
+            ? '<span class="badge ok">✓ Tilde listo</span>'
+            : '<span class="badge warn">🤖 Solo falta tu tilde</span>';
+        }
+        if (g.auto_continuar_activo) {
+          html += '<span class="badge info">⚡ Auto-envío y sesión</span>';
+        }
         html += '</div>';
+        html += '<div>' + escHtml(g.resumen_inteligente || s.detalle || s.url || "") + '</div>';
+        if (Array.isArray(g.pasos) && g.pasos.length) {
+          html += '<ol class="steps-list">';
+          g.pasos.forEach(function (p) {
+            var stCls = escHtml(p.estado || "pendiente");
+            var ico = p.estado === "hecho" ? "✓" : (p.estado === "actual" ? "👉" : (p.estado === "auto" ? "⚡" : "•"));
+            html += '<li class="' + stCls + '"><span>' + ico + '</span><span>' + escHtml(p.texto || "") + '</span></li>';
+          });
+          html += '</ol>';
+        }
+        html += '</div>';
+        html += '<div class="sol-actions">';
+        if (abierto && g.puede_autocompletar) {
+          html += '<button class="btn accent" type="button" data-autofill-tid="' + escHtml(s.target_id) + '" data-autofill-sol="' + escHtml(s.solicitud_id) + '" data-autofill-svc="' + escHtml(s.servicio || "") + '">⚡ Autocompletar</button>';
+        }
+        if (abierto && g.captcha_presente && !g.captcha_resuelto) {
+          html += '<button class="btn" type="button" data-focus-tid="' + escHtml(s.target_id) + '">🎯 Enfocar</button>';
+        }
+        if (abierto && g.captcha_resuelto) {
+          html += '<button class="btn primary" type="button" data-continue-sol="' + escHtml(s.solicitud_id) + '">▶ Continuar</button>';
+        }
         if (abierto) {
           html += '<button class="btn primary" type="button" data-act-tid="' + escHtml(s.target_id) + '">Ver pestaña</button>';
         } else if (s.url) {
           html += '<button class="btn primary" type="button" data-open-url="' + escHtml(s.url) + '">Abrir pestaña</button>';
         }
         html += '<button class="btn success" type="button" data-confirm-sol="' + escHtml(s.solicitud_id) + '">✓ Listo</button>';
+        html += '</div>';
         html += '</div>';
       });
       solWrap.innerHTML = html;
@@ -597,6 +657,41 @@
           burstRefresh();
         } else {
           toast((r && r.error) || "no pude abrir URL");
+        }
+      });
+      return;
+    }
+    var afTid = btn.getAttribute("data-autofill-tid");
+    if (afTid) {
+      toast("Autocompletando desde bóveda…");
+      apiPost("/pantalla/autocompletar", {
+        target_id: afTid,
+        solicitud_id: btn.getAttribute("data-autofill-sol") || "",
+        servicio: btn.getAttribute("data-autofill-svc") || ""
+      }).then(function (r) {
+        toast((r && r.detalle) || (r && r.error) || "Autocompletado procesado");
+        pullEstado();
+        burstRefresh();
+      });
+      return;
+    }
+    var focTid = btn.getAttribute("data-focus-tid");
+    if (focTid) {
+      apiPost("/pantalla/enfocar", { target_id: focTid }).then(function (r) {
+        toast(r && r.encontrado ? "Verificación centrada en pantalla" : "Pestaña enfocada");
+        burstRefresh();
+      });
+      return;
+    }
+    var contSol = btn.getAttribute("data-continue-sol");
+    if (contSol) {
+      toast("Continuando envío y guardado de sesión…");
+      apiPost("/pantalla/continuar", { solicitud_id: contSol }).then(function (r) {
+        if (r && r.ok && r.superado) {
+          marcarResuelta(r);
+          pullEstado();
+        } else {
+          toast((r && (r.motivo_pendiente || r.error)) || "Esperando confirmación del sitio…");
         }
       });
       return;
