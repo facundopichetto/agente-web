@@ -13,8 +13,8 @@
 <meta http-equiv="expires" content="0">
 <meta name="referrer" content="no-referrer">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="agente-web-version" content="4.699">
-<link rel="manifest" href="manifest.json?v=4.699">
+<meta name="agente-web-version" content="4.700">
+<link rel="manifest" href="manifest.json?v=4.700">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -27,7 +27,7 @@
      el texto del chat va en la paleta fluo (resaltar()): **negrita** amarilla, `code` cian, ## magenta,
      tablas con cabecera y filas alternadas, --- verde tenue, [tag] verde, ORDEN:/PROPUESTA: amarillo.
      lo chequea `python3 -m recetas.prueba_web_color` (va adentro de prueba_web). -->
-<link id="cssppal" rel="stylesheet" href="estilos.css?v=4.699">
+<link id="cssppal" rel="stylesheet" href="estilos.css?v=4.700">
 <link id="csstema" rel="stylesheet" href="tema-facu.css?v=4.682">
 <link id="cssstreamv2" rel="stylesheet" href="stream-v2.css?v=5">
 <style id="css-dock-mac">
@@ -1887,7 +1887,7 @@ function cargarTabs(){
 }
 // llego un layout del buzon: gana el `ts` mas nuevo. si el mio es mas nuevo y lo escribio otro
 // dispositivo, fusiono las pestañas abiertas que no vi antes y publico el resultado. devuelve "remoto" | "mio" | "igual".
-function recibirTabs(L){
+function recibirTabs(L, desdePut){
   var ts = +L.ts || 0;
   recibirAbiertasCerradas(L.abiertas, L.cerradas);
   // los borradores no se resuelven por el `ts` del layout: uno por uno, el mas nuevo de cada tema
@@ -1949,12 +1949,13 @@ function recibirTabs(L){
     }
     layoutBaseTs = Math.max(layoutBaseTs, ts);
     asegurarPestanasEnCurso(true);
-    publicarTabs(true);
+    if(!desdePut) publicarTabs(true);
     return "mio";
   }
   layoutBaseTs = Math.max(layoutBaseTs, ts);
   asegurarPestanasEnCurso(true);
-  if(borr || vis || sp || ws || orw || avl === "mio" || lle === "mio" || opcR === "mio") publicarTabs();   // mezcle los dos lados: que el otro vea el resultado
+  // si este layout vino como eco del propio PUT a la lan (`desdePut`), no volver a publicar en bucle
+  if(!desdePut && (borr || vis || sp || ws || orw || avl === "mio" || lle === "mio" || opcR === "mio")) publicarTabs();   // mezcle los dos lados: que el otro vea el resultado
   return "igual";
 }
 // agrupa los cambios seguidos (abrir una pestaña, cambiar de pestaña, mover el separador) en una
@@ -1975,7 +1976,12 @@ function publicarTabs(ya, debounce){
 }
 function ponerTabs(reintento){
   if(!token || !tabsSync) return Promise.resolve();
-  if(Date.now() < frenoHasta){ publicarTabs(); return Promise.resolve(); }
+  var usaLan = !!(lan.base && !reintento);
+  // solo el PUT directo a github respeta frenoHasta; con el freno activo esperar hasta que venza (sin girar cada 150ms)
+  if(!usaLan && Date.now() < frenoHasta){
+    publicarTabs(false, Math.max(1000, frenoHasta - Date.now() + 500));
+    return Promise.resolve();
+  }
   tabsPub = Date.now();
   var L = layoutActual();
   L.v = 1; L.ts = layoutTs; L.visto_ts = layoutBaseTs || layoutTs; L.origen = DISPOSITIVO;
@@ -1997,7 +2003,7 @@ function ponerTabs(reintento){
   // con el endpoint del server vivo, las pestañas se guardan ahi (anda sin github; el daemon las sube despues).
   // si el endpoint no contesta, el PUT de siempre al buzon.
   var ruta = "/repos/" + REPO + "/contents/" + TABS_ARCHIVO;
-  if(lan.base && !reintento){
+  if(usaLan){
     return lanFetch(lan.base + ruta, {method: "PUT", cache: "no-store", keepalive: true,
       headers: {"authorization": "Bearer " + token, "content-type": "application/json"},
       body: JSON.stringify(cuerpo)
@@ -2006,7 +2012,7 @@ function ponerTabs(reintento){
       return r.json().then(function(j){
         shaTabs = ((j || {}).content || {}).sha || null;
         etagTabs = null;
-        if(j && j.layout && Array.isArray(j.layout.tabs)) recibirTabs(j.layout);
+        if(j && j.layout && Array.isArray(j.layout.tabs)) recibirTabs(j.layout, true);
       });
     }).catch(function(){ return ponerTabs(true); });
   }
@@ -4371,6 +4377,19 @@ function recibirOpcRemotas(rem){
       tengo = true;
     }
   });
+  // podar opcRemoto con el mismo criterio de opcRemotasLimpias() antes de comparar contra rem:
+  // si no, claves vencidas o arriba de OPC_REM_TOPE disparan "mio" en bucle infinito.
+  var ksOpc = Object.keys(opcRemoto).filter(function(k){
+    var v = opcRemoto[k];
+    var ok = v && typeof v === "object" && typeof v.l === "string" && /^[A-P]{0,16}$/.test(v.l)
+             && (+v.ts || 0) > 0 && ahora - (+v.g || +v.ts || 0) <= OPC_VIDA_MS;
+    if(!ok) delete opcRemoto[k];
+    return ok;
+  });
+  if(ksOpc.length > OPC_REM_TOPE){
+    ksOpc.sort(function(a, b){ return (+opcRemoto[b].ts || 0) - (+opcRemoto[a].ts || 0); });
+    ksOpc.slice(OPC_REM_TOPE).forEach(function(k){ delete opcRemoto[k]; });
+  }
   Object.keys(opcRemoto).forEach(function(k){ if(!(k in rem)) tengo = true; });
   if(tome){
     if(!opcLsActivo){
@@ -6082,6 +6101,13 @@ function recibirLlegadas(rem){
     if(!e || Math.abs(e[1] - r[1]) >= CERCA || +r[0] < e[0]){ llegadas[k] = [+r[0], +r[1]]; tome = true; }
     else if(e[0] < +r[0]) tengo = true;
   });
+  // podar llegadas al mismo LLEG_TOPE que llegadasLimpias() antes de comparar contra rem:
+  // si no, al superar 400 claves las excedentes quedan fuera del PUT pero siguen disparando "mio" en bucle.
+  var ksL = Object.keys(llegadas);
+  if(ksL.length > LLEG_TOPE){
+    ksL.sort(function(a, b){ return llegadas[b][0] - llegadas[a][0]; });
+    ksL.slice(LLEG_TOPE).forEach(function(k){ delete llegadas[k]; });
+  }
   Object.keys(llegadas).forEach(function(k){ if(!(k in rem)) tengo = true; });
   if(tome){ guardarCache(); if(typeof msgs !== "undefined" && msgs && msgs.length){ mezclar(); render(); } }
   return tengo ? "mio" : tome ? "remoto" : "igual";
@@ -19211,6 +19237,13 @@ function recibirLeidos(rem){
     var t = +rem[i] || 1;
     if(!avLeidos[i]){ avLeidos[i] = t; sume = true; }
   });
+  // podar avLeidos al mismo AVL_TOPE que leidosLimpios() antes de comparar contra rem:
+  // si no, al superar 400 avisos leidos las claves podadas disparan "mio" y publican tabs.json en bucle.
+  var ksA = Object.keys(avLeidos);
+  if(ksA.length > AVL_TOPE){
+    ksA.sort(function(a, b){ return (+avLeidos[b] || 0) - (+avLeidos[a] || 0); });
+    ksA.slice(AVL_TOPE).forEach(function(i){ delete avLeidos[i]; });
+  }
   Object.keys(avLeidos).forEach(function(i){ if(!(i in rem)) tengo = true; });
   if(sume){ guardarCache(); pintarAvisos(); }
   return tengo ? "mio" : sume ? "remoto" : "igual";   // con alguna mia de mas se publica: los dos quedan con la suma

@@ -1142,6 +1142,28 @@
         "xhigh"
       ]
     },
+    "direct#2": {
+      "pestana": "direct#2",
+      "tema": null,
+      "fila": "direct",
+      "motor": "agy",
+      "modelo": "gemini-4-neon",
+      "effort": "xhigh",
+      "cuenta": "personal",
+      "origen_motor": "del_modelo",
+      "origen_modelo": "default_fila",
+      "origen_effort": "default_fila",
+      "flags": [
+        "--model",
+        "gemini-4-neon",
+        "--effort",
+        "xhigh"
+      ],
+      "flags_effort": [
+        "--effort",
+        "xhigh"
+      ]
+    },
     "flos": {
       "pestana": "flos",
       "tema": null,
@@ -2326,6 +2348,10 @@
       "motor": "gemini-4-neon",
       "modelo": "gemini-4-neon"
     },
+    "direct#2": {
+      "motor": "gemini-4-neon",
+      "modelo": "gemini-4-neon"
+    },
     "flos": {
       "motor": "claude",
       "modelo": "fable"
@@ -2350,8 +2376,7 @@
     },
     "personal": {
       "motor": "agy",
-      "modelo": "gemini-4-carbon",
-      "effort": "medium"
+      "modelo": "agy"
     },
     "plata": {
       "motor": "claude",
