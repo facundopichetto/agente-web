@@ -13,8 +13,8 @@
 <meta http-equiv="expires" content="0">
 <meta name="referrer" content="no-referrer">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="agente-web-version" content="4.700">
-<link rel="manifest" href="manifest.json?v=4.700">
+<meta name="agente-web-version" content="4.701">
+<link rel="manifest" href="manifest.json?v=4.701">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -27,7 +27,7 @@
      el texto del chat va en la paleta fluo (resaltar()): **negrita** amarilla, `code` cian, ## magenta,
      tablas con cabecera y filas alternadas, --- verde tenue, [tag] verde, ORDEN:/PROPUESTA: amarillo.
      lo chequea `python3 -m recetas.prueba_web_color` (va adentro de prueba_web). -->
-<link id="cssppal" rel="stylesheet" href="estilos.css?v=4.700">
+<link id="cssppal" rel="stylesheet" href="estilos.css?v=4.701">
 <link id="csstema" rel="stylesheet" href="tema-facu.css?v=4.682">
 <link id="cssstreamv2" rel="stylesheet" href="stream-v2.css?v=5">
 <style id="css-dock-mac">
@@ -2039,7 +2039,7 @@ function ponerTabs(reintento){
       .then(function(j){
         var msg = (j && j.message) || ("http " + r.status);
         var lim = limiteGithub(r.status, r.headers, msg);
-        if(lim){ frenar(lim.seg + 5, r.status + " al guardar las pestañas"); return; }   // no es permiso
+        if(lim){ frenar(lim.seg + 5, r.status + " " + (lim.secundario ? "límite secundario" : "sin cuota") + " al guardar las pestañas", false, !lim.secundario); return; }   // no es permiso
         sinSync(msg);
       });
   }).catch(function(){});                                 // sin red: queda el cache y se reintenta solo
@@ -7979,13 +7979,18 @@ function limiteGithub(status, headers, msg){
           : 60;
   return {seg: seg, secundario: secundario || resta !== "0"};
 }
-function frenar(seg, motivo, callado){   // callado: el que llama avisa (el envio dice "quedó guardado")
+var frenoMotivo = "", frenoPrimario = false;
+function frenar(seg, motivo, callado, esPrimario){   // callado: el que llama avisa (el envio dice "quedó guardado")
   seg = Math.max(20, Math.min(Math.round(seg), 900));
   frenoHasta = Date.now() + seg * 1000;
+  frenoMotivo = motivo || "";
+  frenoPrimario = esPrimario !== undefined ? !!esPrimario : /sin cuota/i.test(frenoMotivo);
   if(!callado && Date.now() - avisoFreno > 60000){
     avisoFreno = Date.now();
-    sistema("github frenó las escrituras de este token (" + motivo + "): muchas escrituras seguidas al buzón. " +
-            "vuelvo a intentar en " + fmtTiempo(seg) +
+    var cabF = frenoPrimario
+      ? "github agotó la cuota por hora de este token (" + (frenoMotivo || "403 sin cuota") + "). "
+      : "github frenó las escrituras de este token (" + (frenoMotivo || "límite secundario") + "): muchas escrituras seguidas al buzón. ";
+    sistema(cabF + "vuelvo a intentar en " + fmtTiempo(seg) +
             (salida.length ? "; tu mensaje quedó guardado y se manda solo." : "."), "error");
   }
   reprogramar();
@@ -8319,7 +8324,7 @@ function api(metodo, ruta, cuerpo, etag, accept){
         var lim = limiteGithub(r.status, r.headers, msg);
         if(lim){
           frenar(lim.seg + 5, r.status + " " + (lim.secundario ? "límite secundario" : "sin cuota"),
-                 metodo === "POST" && /\/comments$/.test(ruta));
+                 metodo === "POST" && /\/comments$/.test(ruta), !lim.secundario);
           throw new Error("freno");
         }
         pedirToken("el token no tiene permiso sobre " + REPO + " (403): " + msg);
@@ -15491,8 +15496,10 @@ function guardarSalida(texto, tema, cuerpo, motivo){
     return;
   }
   var seg = Math.max(1, Math.round((frenoHasta - Date.now()) / 1000));
-  sistema("github frenó las escrituras de este token (límite secundario: muchas escrituras seguidas al buzón). " +
-          "tu mensaje quedó guardado y se manda solo en " + fmtTiempo(seg) +
+  var cabGs = frenoPrimario
+    ? "github agotó la cuota por hora de este token (" + (frenoMotivo || "403 sin cuota") + "). "
+    : "github frenó las escrituras de este token (" + (frenoMotivo || "límite secundario: muchas escrituras seguidas al buzón") + "). ";
+  sistema(cabGs + "tu mensaje quedó guardado y se manda solo en " + fmtTiempo(seg) +
           (salida.length > 1 ? " (" + salida.length + " en espera)." : "."), "error");
   avisoFreno = Date.now();
   reprogramar();
