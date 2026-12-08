@@ -878,7 +878,7 @@
   .tnum{font-size:.8em;opacity:.7}
   .drafts{margin:6px 0 2px 0}
   .drafts .draft{position:relative;margin:4px 0}
-  .drafts pre{margin:0;padding:6px 8px;background:#07222a;color:var(--cian);border:1px solid #1f3a44;border-radius:4px;
+  .drafts pre{margin:0;padding:6px 68px 6px 8px;background:#07222a;color:var(--cian);border:1px solid #1f3a44;border-radius:4px;
     white-space:pre-wrap;word-break:break-word;font:inherit;font-size:var(--texto-chat);user-select:text;-webkit-user-select:text}
   .drafts .copiar{position:absolute;top:3px;right:3px;background:#000;color:var(--gris);border:1px solid #1f3a44;
     border-radius:3px;font:inherit;font-size:13px;padding:1px 6px;cursor:pointer}

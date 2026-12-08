@@ -1425,10 +1425,12 @@ fallbacks. vale igual en desktop y en celu (el mismo panel ocupa toda la pantall
 - sin endpoint lan (la web hablando solo por el buzon) no hay por donde avisar: el reinicio no espera.
 - pruebas: `python3 -m recetas.prueba_web_audio` (graba de verdad con el microfono falso de chrome).
 
-## drafts copiables (1240, 2026-09-14)
-una respuesta del agente con bloques ``` (draft de comment de jira, slack, push o fix) los saca del cuerpo y los pinta
-abajo de las cajas a/b/c como `.drafts pre` con boton `copiar` (`draftsDe`, `nodoDrafts`). un `OPCION X:` dentro de un
-bloque no es caja (`opcionesDe` y `opciones_de` del daemon saltean lo cercado). prueba en `prueba_web_tabs`.
+## drafts copiables (1240, 2026-09-14; actualizado 2026-12-08 {textos-y-cajas-de-raiz})
+una respuesta del agente con bloques ``` (draft de comment de jira, slack, push o fix) los pinta como `.drafts pre` con
+boton `copiar` (`draftsDe`, `nodoDrafts`) en su orden natural **siempre arriba de las cajas `OPCION`** (las cajas van al
+final del mensaje; con dos textos alternativos `Texto A:` / `Texto B:` cada bloque queda debajo de su etiqueta y las dos
+cajas al final). un `OPCION X:` dentro de un bloque no es caja (`opcionesDe` y `opciones_de` del daemon saltean lo cercado).
+prueba en `prueba_web_tabs` y `prueba_guard_escritura`.
 
 ## boton copiar de un toque (1214, 2026-09-14)
 en las respuestas de claudio (`m.clase === "agente"`), `ponerCopiar(b)` pone un `.cp` chico al lado de: cada link (copia

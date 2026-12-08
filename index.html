@@ -13,8 +13,8 @@
 <meta http-equiv="expires" content="0">
 <meta name="referrer" content="no-referrer">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="agente-web-version" content="4.698">
-<link rel="manifest" href="manifest.json?v=4.698">
+<meta name="agente-web-version" content="4.699">
+<link rel="manifest" href="manifest.json?v=4.699">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -27,7 +27,7 @@
      el texto del chat va en la paleta fluo (resaltar()): **negrita** amarilla, `code` cian, ## magenta,
      tablas con cabecera y filas alternadas, --- verde tenue, [tag] verde, ORDEN:/PROPUESTA: amarillo.
      lo chequea `python3 -m recetas.prueba_web_color` (va adentro de prueba_web). -->
-<link id="cssppal" rel="stylesheet" href="estilos.css?v=4.698">
+<link id="cssppal" rel="stylesheet" href="estilos.css?v=4.699">
 <link id="csstema" rel="stylesheet" href="tema-facu.css?v=4.682">
 <link id="cssstreamv2" rel="stylesheet" href="stream-v2.css?v=5">
 <style id="css-dock-mac">
@@ -4198,29 +4198,54 @@ function nodoMsg(m){
       volcarGrupo();
     }
   }
-  var b = document.createElement("div");
-  b.className = "cuerpo";
-  var textoCuerpo1 = tieneDespuesDraft && !String(cuerpoTxt || "").trim() ? dr.despues : cuerpoTxt;
-  b.innerHTML = resaltar(auds.length ? sinMarcaAudio(textoCuerpo1) : textoCuerpo1);
-  // 2336 {cambios} + 3767 {audio} (facundo, 2026-10-15: "el audio al final de todo", "mover el audio después de las
-  // cajas y la comparación, y actualizar la regla 2336 y sus pruebas"): el orden de un mensaje es SIEMPRE
-  // texto -> cajas (`nodoAcciones` + `nodoCajas`) -> comparación (`despues-cajas`) -> tardes -> drafts -> audio.
-  // 6770 {no-borrar-bloques-texto-chat}: si despues del bloque ``` sigue la explicacion de los cambios (`dr.despues`),
-  // el bloque `.drafts` se pinta entero arriba de esa explicacion (`cuerpo` -> `drafts` -> `cuerpo despues-draft` -> `opciones`).
+  // 2336 {cambios} + 3767 {audio} + 6770 + 2026-12-08 {textos-y-cajas-de-raiz} (facundo: "la orden dice 'arriba' y la
+  // caja está arriba. las cajas tienen que ir al final"): el orden de un mensaje es SIEMPRE
+  // cabecera -> hilo -> contenido en orden natural (texto y bloques `.drafts` intercalados tal como fueron escritos,
+  // SIEMPRE arriba de las cajas) -> cajas (`nodoAcciones` + `nodoCajas`) -> comparación (`despues-cajas`) -> tardes -> audio.
   div.appendChild(cab); if(hilo) div.appendChild(hilo);
-  if(tieneDespuesDraft && !String(cuerpoTxt || "").trim()){
-    div.appendChild(nodoDrafts(dr.bloques));
-    div.appendChild(b);
-  } else {
-    div.appendChild(b);
-    if(tieneDespuesDraft){
-      div.appendChild(nodoDrafts(dr.bloques));
-      var bDesp = document.createElement("div");
-      bDesp.className = "cuerpo despues-draft";
-      bDesp.innerHTML = resaltar(auds.length ? sinMarcaAudio(dr.despues) : dr.despues);
-      div.appendChild(bDesp);
-      if(m.clase === "agente") ponerCopiar(bDesp);
+  var nodosCuerpo = [];
+  if(m.clase === "agente" && dr.bloques.length && dr.partes && dr.partes.length){
+    dr.partes.forEach(function(pt){
+      if(pt.tipo === "draft"){
+        div.appendChild(nodoDrafts(pt.bloques));
+      } else {
+        var txtPt = auds.length ? sinMarcaAudio(pt.texto) : pt.texto;
+        if(!String(txtPt || "").trim()) return;
+        var elC = document.createElement("div");
+        elC.className = "cuerpo" + (pt.despuesDraft ? " despues-draft" : "");
+        elC.innerHTML = resaltar(txtPt);
+        div.appendChild(elC);
+        nodosCuerpo.push(elC);
+      }
+    });
+    if(!nodosCuerpo.length){
+      var bVacio = document.createElement("div");
+      bVacio.className = "cuerpo";
+      div.appendChild(bVacio);
+      nodosCuerpo.push(bVacio);
     }
+  } else {
+    var b = document.createElement("div");
+    b.className = "cuerpo";
+    var textoCuerpo1 = tieneDespuesDraft && !String(cuerpoTxt || "").trim() ? dr.despues : cuerpoTxt;
+    b.innerHTML = resaltar(auds.length ? sinMarcaAudio(textoCuerpo1) : textoCuerpo1);
+    if(tieneDespuesDraft && !String(cuerpoTxt || "").trim()){
+      div.appendChild(nodoDrafts(dr.bloques));
+      div.appendChild(b);
+    } else {
+      div.appendChild(b);
+      if(m.clase === "agente" && dr.bloques.length){
+        div.appendChild(nodoDrafts(dr.bloques));
+        if(tieneDespuesDraft){
+          var bDesp = document.createElement("div");
+          bDesp.className = "cuerpo despues-draft";
+          bDesp.innerHTML = resaltar(auds.length ? sinMarcaAudio(dr.despues) : dr.despues);
+          div.appendChild(bDesp);
+          nodosCuerpo.push(bDesp);
+        }
+      }
+    }
+    nodosCuerpo.unshift(b);
   }
   // 2561 {hacerlo}: el pie `lo entendiste mal` (2417) ya no se pinta, y desde la 2566 tampoco la caja `ninguna,
   // entendieron mal`: el voto es el puntaje 0-5, y escribir cierra la ronda sin voto. `nodoAccMsg` queda para el revert.
@@ -4235,9 +4260,8 @@ function nodoMsg(m){
     if(m.clase === "agente") ponerCopiar(dpc);
   }
   if(m.clase === "agente" && m.tardes && m.tardes.length) div.appendChild(nodoTardes(m.tardes));
-  if(m.clase === "agente" && dr.bloques.length && !tieneDespuesDraft) div.appendChild(nodoDrafts(dr.bloques));
-  // el reproductor completo, uno por audio (2044: en todas las pestañas), al FINAL DE TODO: despues de las cajas,
-  // de la comparacion (`despues-cajas`) y de los drafts (2336 + 3767). 3779 {audio-cabecera}: en las respuestas de
+  // el reproductor completo, uno por audio (2044: en todas las pestañas), al FINAL DE TODO: despues de las cajas y
+  // de la comparacion (`despues-cajas`) (2336 + 3767). 3779 {audio-cabecera}: en las respuestas de
   // flaudio el reproductor va OCULTO (`display:none`) y lo despliega el `▶` de la cabecera (`.audtog`, junto al `mini`);
   // en los mensajes de facundo sigue visible y automatico.
   var plAgente = [];
@@ -4252,10 +4276,12 @@ function nodoMsg(m){
     cab.appendChild(tog);
   }
   div.__msg = m;          // el menu contextual (delegado) lee el mensaje del nodo
-  if(m.clase === "agente") ponerCopiar(b);   // 1214: `copiar` de un toque en links, claves y code
-  cargarImagenes(b);
-  cargarVideos(b);
-  cargarAudios(b);
+  nodosCuerpo.forEach(function(elC){
+    if(m.clase === "agente") ponerCopiar(elC);   // 1214: `copiar` de un toque en links, claves y code
+    cargarImagenes(elC);
+    cargarVideos(elC);
+    cargarAudios(elC);
+  });
   return div;
 }
 // 2563 {caja} (facundo, 2026-09-30: "los que llegan tarde, metelos en gris"): el `entendí` de un modelo que no
@@ -4398,8 +4424,8 @@ function purgarOpc(ahora){
   if(cambio) try{ localStorage.setItem("agente_opciones", JSON.stringify(opcHecho)); }catch(x){}
   return cambio;
 }
-// 1240: un draft de comment/slack/fix va en un bloque ```. lo de adentro no son cajas, y la web lo saca del
-// cuerpo y lo pinta abajo de las cajas como bloque copiable (`draftsDe`).
+// 1240 + 2026-12-08 {textos-y-cajas-de-raiz}: un draft de comment/slack/fix va en un bloque ```. lo de adentro no son
+// cajas, y la web lo pinta como bloque copiable (`draftsDe`) en su posición natural SIEMPRE arriba de las cajas.
 // 6473 + 6479 {solucion-integral-e-investigacion}: en pantalla se cortan de raiz los bloques ``` de rastro crudo de
 // comandos/salidas/verificacion ("la caja loca de python"), las cajas huerfanas `[escupir] rehacer el draft` cuando no
 // hay ningun draft en juego, los avisos `GUARD DE ESCRITURA:` sin draft, el texto/bloques colados abajo de `[escupir]`
@@ -5061,7 +5087,13 @@ function opcionesDe(texto, pregunta){
 function draftsDe(texto){
   var esInf = esInformeTareaWeb(texto);
   var saneado = sanearTextoAgenteWeb(texto);
-  var fuera = [], bloques = [], cur = null, curLang = "", curPrev = "", idxUltimoDraft = -1;
+  var fuera = [], bloques = [], partes = [], segTexto = [], vioDraft = false;
+  var cur = null, curLang = "", curPrev = "", idxUltimoDraft = -1;
+  function volcarTexto(){
+    var rawSeg = segTexto.join("\n").replace(/\n{3,}/g, "\n\n").replace(/^\s+|\s+$/g, "");
+    segTexto = [];
+    if(rawSeg) partes.push({tipo: "texto", texto: rawSeg, despuesDraft: vioDraft});
+  }
   String(saneado || "").split("\n").forEach(function(l){
     var m = RE_CERCO.exec(l);
     if(m){
@@ -5069,10 +5101,18 @@ function draftsDe(texto){
         var anunciaRastro = Boolean(curPrev && (RE_ANUNCIA_RASTRO_WEB.test(curPrev) || RE_INTRO_SOLO_RASTRO_WEB.test(curPrev)));
         var clase = clasificarBloqueInformeWeb(curLang, cur, _lineaAnunciaDraftWeb(curPrev), true, esInf, anunciaRastro);
         if(clase === "draft"){
-          bloques.push(cur.join("\n"));
+          var bTxt = cur.join("\n");
+          volcarTexto();
+          if(partes.length && partes[partes.length - 1].tipo === "draft"){
+            partes[partes.length - 1].bloques.push(bTxt);
+          } else {
+            partes.push({tipo: "draft", bloques: [bTxt]});
+          }
+          bloques.push(bTxt);
+          vioDraft = true;
           idxUltimoDraft = fuera.length;
         } else if(clase === "desenvolver"){
-          for(var k = 0; k < cur.length; k++) fuera.push(cur[k]);
+          for(var k = 0; k < cur.length; k++){ fuera.push(cur[k]); segTexto.push(cur[k]); }
         }
         cur = null; curLang = ""; curPrev = "";
       } else {
@@ -5084,12 +5124,13 @@ function draftsDe(texto){
       }
       return;
     }
-    if(cur !== null) cur.push(l); else fuera.push(l);
+    if(cur !== null) cur.push(l); else { fuera.push(l); segTexto.push(l); }
   });
   // 6533 {cierre-limpio-de-raiz}: lo que viene sin cercos cerrados NUNCA se mete en el bloque de draft.
   if(cur !== null){
-    for(var u = 0; u < cur.length; u++) fuera.push(cur[u]);
+    for(var u = 0; u < cur.length; u++){ fuera.push(cur[u]); segTexto.push(cur[u]); }
   }
+  volcarTexto();
   var cuerpo = fuera.join("\n").replace(/\n{3,}/g, "\n\n").replace(/\s+$/, "");
   var antes = null, despues = "";
   if(bloques.length && idxUltimoDraft >= 0 && idxUltimoDraft < fuera.length){
@@ -5100,7 +5141,7 @@ function draftsDe(texto){
       despues = despRaw.replace(/^\s+|\s+$/g, "");
     }
   }
-  return {cuerpo: cuerpo, bloques: bloques, antes: antes, despues: despues};
+  return {cuerpo: cuerpo, bloques: bloques, antes: antes, despues: despues, partes: partes};
 }
 function nodoDrafts(bloques){
   var w = document.createElement("div");
@@ -6889,7 +6930,7 @@ function cajaVista(texto){
   }
   var dep = /\[\s*depende de\s*\{?([^\]}]*)\}?\s*\]/i.exec(raw);
   if(/\[\s*paralelo\s*\]/i.test(raw)) meta.push("corre en paralelo");
-  else if(dep) meta.push("espera a " + dep[1].trim());
+  else if(dep && dep[1].trim()) meta.push("espera a " + dep[1].trim());
   var limpio = raw.replace(/\[\s*escupir(?:\s+[0-9a-f]{4,12})?\s*\]/ig, " ").replace(RE_TAG_MODELO, " ").replace(RE_TAGS_COLA, " ").replace(/[ \t]{2,}/g, " ").trim()
     .replace(/^\{[a-z0-9][a-z0-9-]{0,63}\}\s*/i, "")   // el `{slug}` del principio es de la cola, no de facundo
     .replace(/,?\s*verificando\s+el\s+resultado\s+en\s+vivo\s+y\s+bloqueando\s+en\s+salida\s+confirmaciones\s+vac[ií]as\s+o\s+cajas\s+abstractas\s+sin\s+acci[oó]n(?=\.?\s*(?:$|\b(?:Sale|Corre|Queda|Espera)\b))/i, "");
@@ -16153,17 +16194,30 @@ function pintarNotiPush(){
   var dr = draftsDe(o.lista.length && o.cuerpo !== null ? (o.despues ? o.antes : o.cuerpo) : c.texto);
   var cu = $("nmcuerpo");
   cu.innerHTML = "";
-  var tx = document.createElement("div");
-  tx.className = "nmtexto";
-  var tieneDespNm = Boolean(dr.bloques.length && dr.despues);
-  tx.innerHTML = resaltar(tieneDespNm ? (dr.antes || "") : dr.cuerpo);   // el mismo render del chat: negritas, `code`, tablas y links
-  if(!tieneDespNm || String(dr.antes || "").trim()) cu.appendChild(tx);
-  if(dr.bloques.length) cu.appendChild(nodoDrafts(dr.bloques));
-  if(tieneDespNm){
-    var txd = document.createElement("div");
-    txd.className = "nmtexto";
-    txd.innerHTML = resaltar(dr.despues);
-    cu.appendChild(txd);
+  if(dr.bloques.length && dr.partes && dr.partes.length){
+    dr.partes.forEach(function(pt){
+      if(pt.tipo === "draft"){
+        cu.appendChild(nodoDrafts(pt.bloques));
+      } else if(String(pt.texto || "").trim()){
+        var txp = document.createElement("div");
+        txp.className = "nmtexto";
+        txp.innerHTML = resaltar(pt.texto);
+        cu.appendChild(txp);
+      }
+    });
+  } else {
+    var tx = document.createElement("div");
+    tx.className = "nmtexto";
+    var tieneDespNm = Boolean(dr.bloques.length && dr.despues);
+    tx.innerHTML = resaltar(tieneDespNm ? (dr.antes || "") : dr.cuerpo);   // el mismo render del chat: negritas, `code`, tablas y links
+    if(!tieneDespNm || String(dr.antes || "").trim()) cu.appendChild(tx);
+    if(dr.bloques.length) cu.appendChild(nodoDrafts(dr.bloques));
+    if(tieneDespNm){
+      var txd = document.createElement("div");
+      txd.className = "nmtexto";
+      txd.innerHTML = resaltar(dr.despues);
+      cu.appendChild(txd);
+    }
   }
   if(o.lista.length){
     var w = document.createElement("div");

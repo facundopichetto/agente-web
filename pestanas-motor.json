@@ -2290,7 +2290,7 @@
   "ultimos": {
     "awtomic": {
       "motor": "claude",
-      "modelo": "sin modelo"
+      "modelo": "opus"
     },
     "awtomic#100": {
       "motor": "claude",
@@ -2350,7 +2350,8 @@
     },
     "personal": {
       "motor": "agy",
-      "modelo": "agy"
+      "modelo": "gemini-4-carbon",
+      "effort": "medium"
     },
     "plata": {
       "motor": "claude",
@@ -2453,6 +2454,18 @@
         "gemini-4-hydrogen-low",
         "--effort",
         "low"
+      ]
+    },
+    "chat_investigacion": {
+      "motor": "agy",
+      "modelo": "gemini-4-carbon",
+      "effort": "medium",
+      "rol": "mid",
+      "flags": [
+        "--model",
+        "gemini-4-carbon-medium",
+        "--effort",
+        "medium"
       ]
     },
     "comandante": {
