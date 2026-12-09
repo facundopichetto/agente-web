@@ -2345,12 +2345,12 @@
       "effort": "high"
     },
     "direct": {
-      "motor": "gemini-4-neon",
-      "modelo": "gemini-4-neon"
+      "motor": "claude",
+      "modelo": "sin modelo"
     },
     "direct#2": {
-      "motor": "gemini-4-neon",
-      "modelo": "gemini-4-neon"
+      "motor": "claude",
+      "modelo": "sin modelo"
     },
     "flos": {
       "motor": "claude",
@@ -2376,8 +2376,8 @@
     },
     "personal": {
       "motor": "agy",
-      "modelo": "gemini-4-hydrogen",
-      "effort": "low"
+      "modelo": "gemini-4-carbon",
+      "effort": "medium"
     },
     "plata": {
       "motor": "claude",
@@ -2394,7 +2394,7 @@
     },
     "server": {
       "motor": "claude",
-      "modelo": "fable"
+      "modelo": "sin modelo"
     },
     "tinder": {
       "motor": "agy",
