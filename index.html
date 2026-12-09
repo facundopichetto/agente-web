@@ -13,8 +13,8 @@
 <meta http-equiv="expires" content="0">
 <meta name="referrer" content="no-referrer">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="agente-web-version" content="4.704">
-<link rel="manifest" href="manifest.json?v=4.704">
+<meta name="agente-web-version" content="4.705">
+<link rel="manifest" href="manifest.json?v=4.705">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -27,7 +27,7 @@
      el texto del chat va en la paleta fluo (resaltar()): **negrita** amarilla, `code` cian, ## magenta,
      tablas con cabecera y filas alternadas, --- verde tenue, [tag] verde, ORDEN:/PROPUESTA: amarillo.
      lo chequea `python3 -m recetas.prueba_web_color` (va adentro de prueba_web). -->
-<link id="cssppal" rel="stylesheet" href="estilos.css?v=4.704">
+<link id="cssppal" rel="stylesheet" href="estilos.css?v=4.705">
 <link id="csstema" rel="stylesheet" href="tema-facu.css?v=4.682">
 <link id="cssstreamv2" rel="stylesheet" href="stream-v2.css?v=6">
 <style id="css-dock-mac">
@@ -15120,7 +15120,9 @@ function vueloExpirarSiCorresponde(v, ahora){
   }
   var esDirV = typeof esDirectTab === "function" && esDirectTab(v.tema);
   var techoMs = esDirV ? VUELO_TECHO_DIRECT_MS : VUELO_TECHO_MS;
-  var sinAct = (ahora - (v.ultAct || v.t)) > VUELO_MAX_MS;
+  var faseActivaSrv = !!(v.fase && v.fase !== "listo" && v.fase !== "sin claude");
+  var vivoPorSrv = !!(v.activoReal || (esDirV && faseActivaSrv));
+  var sinAct = !vivoPorSrv && (ahora - (v.ultAct || v.t)) > VUELO_MAX_MS;
   var pasoTecho = (ahora - v.t) > techoMs && !v.activoReal;
   if(sinAct || pasoTecho){
     // 6945 + 2026-12-09: jamás cerrar un vuelo vencido sin preservar primero la prosa visible y refrescar la charla
@@ -15300,8 +15302,10 @@ function mirarUnVuelo(v){
     if(!r) return;
     if(r.status === 304){
       // El server recalcula `aislar_estado_pestana` en cada GET: un 304 mientras `activoReal` es true
-      // confirma que el turno sigue vivo/encolado en el server y no debe expirar por silencio de 10 min.
-      if(v.activoReal && !v.listo) v.ultAct = Date.now();
+      // (o en `direct` con fase activa vía GitHub sin LAN) confirma que el turno sigue vivo y no expira a los 10 min.
+      var esDir304 = typeof esDirectTab === "function" && esDirectTab(v.tema);
+      var faseAct304 = !!(v.fase && v.fase !== "listo" && v.fase !== "sin claude");
+      if(!v.listo && (v.activoReal || (esDir304 && faseAct304))) v.ultAct = Date.now();
       return;
     }
     v.etag = r.etag;
@@ -15381,7 +15385,7 @@ function vueloHidratarSiFalta(tema){
       }
       var tiA = fecha(m.iso);
       if(tiA > ultAgenteSinEnvio) ultAgenteSinEnvio = tiA;
-      return Promise.resolve(false);
+      continue;
     }
     if(m.clase === "yo"){
       if(esMensajeCaja(m.texto) && ordenCajaMsg(m.texto)) continue;
