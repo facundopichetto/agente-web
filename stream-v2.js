@@ -764,11 +764,18 @@
         t.activeText = { el: txtEl, raw: "", streaming: true };
       }
       t.activeText.raw += String(ev.text || "");
-      var shown = this.inline ? cleanInlineProse(t.activeText.raw) : t.activeText.raw;
+      var rawTxt = t.activeText.raw;
+      var shown = this.inline ? cleanInlineProse(rawTxt) : rawTxt;
       if (shown) {
         this.hasVisibleContent = true;
-        this._setPhase(t, "escribiendo…");
+        if (this.inline && /\bOPCION\s+[A-Z]\s*:\s*\[escupir\]/i.test(rawTxt)) {
+          this._setPhase(t, "pasando al comandante…");
+        } else {
+          this._setPhase(t, "escribiendo…");
+        }
         t.activeText.el.innerHTML = renderMd(shown, true);
+      } else if (this.inline && /\bOPCION\s+[A-Z]\s*:\s*\[escupir\]/i.test(rawTxt)) {
+        this._setPhase(t, "pasando al comandante…");
       }
     } else if (type === "steps_update") {
       t.seeded = false;
@@ -798,8 +805,11 @@
           errBox.textContent = ev.error;
           t.stepsEl.appendChild(errBox);
         }
-      } else if (ev.usage) {
-        this._applyUsage(t, ev.usage, "done:" + (ev.turno_id || ""), false);
+      } else {
+        if (ev.usage) {
+          this._applyUsage(t, ev.usage, "done:" + (ev.turno_id || ""), false);
+        }
+        this._setPhase(t, "guardando respuesta…");
       }
     }
 
@@ -1208,6 +1218,23 @@
             sess.minSeq = srvSeq;
           }
         }
+        if (meta.turno_anterior_activo && !meta.activo) {
+          try {
+            var agAnt = window.__agente;
+            if (agAnt && typeof agAnt.vueloActividad === "function") {
+              agAnt.vueloActividad(sess.tab, false);
+            }
+          } catch (e) {}
+          if (sess.renderer && !sess.hasRealEvents) {
+            var modA = String(meta.turno_anterior_modelo || meta.modelo || "");
+            sess.renderer.ensureSeedTurn({
+              vueloId: sess.vueloId || "seed",
+              tStart: sess.vueloRefSec || (Date.now() / 1000),
+              phase: "atendiendo turno anterior" + (modA ? (" · " + modA) : "") + " (en cola)…",
+              model: modA
+            });
+          }
+        }
         return false;
       }
 
@@ -1587,10 +1614,7 @@
           var s = (nt && sessionsByTab[nt]) ? sessionsByTab[nt] : (currentSessionTab ? sessionsByTab[currentSessionTab] : null);
           if (!s || !s.renderer) return "";
           if (nt && s.tab && nt !== s.tab) return "";
-          var vid = String(vueloId || "");
-          if (vid && s.vueloId && vid !== s.vueloId && s.vueloId.indexOf("env:") !== 0 && vid.indexOf("env:") !== 0) {
-            return "";
-          }
+          // No descartar texto visible por cambio de vueloId (`env:` -> `lan-` -> id numérico de GitHub) en la misma pestaña
           try { return s.renderer.getVisibleText(); } catch (e) { return ""; }
         },
         limpiarTab: function (tab, epochSec) {
