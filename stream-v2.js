@@ -110,9 +110,41 @@
 
   function renderInlineMd(line) {
     var out = esc(line);
-    out = out.replace(/`([^`]+)`/g, "<code>$1</code>");
+    var slots = [];
+    function stash(html) {
+      var idx = slots.length;
+      slots.push(html);
+      return "\u0000SV2S" + idx + "\u0000";
+    }
+    // 1. Proteger código inline primero para no linkificar ni formatear lo que va entre backticks
+    out = out.replace(/`([^`]+)`/g, function (_, code) {
+      return stash("<code>" + code + "</code>");
+    });
+    // 2. Links markdown [texto](https://...) con validación estricta de protocolo http(s)
+    out = out.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, function (_, label, url) {
+      var lbl = label
+        .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+        .replace(/\*([^*]+)\*/g, "<em>$1</em>");
+      return stash('<a class="sv2-link" href="' + url + '" target="_blank" rel="noopener">' + lbl + "</a>");
+    });
+    // 3. URLs sueltas https://... (recortando puntuación final suelta)
+    out = out.replace(/(https?:\/\/[^\s<>"']+)/g, function (m) {
+      var url = m;
+      var trail = "";
+      while (url.length > 10 && /[.,;:!?)]$/.test(url)) {
+        if (url.charAt(url.length - 1) === ")" && (url.match(/\(/g) || []).length >= (url.match(/\)/g) || []).length) {
+          break;
+        }
+        trail = url.charAt(url.length - 1) + trail;
+        url = url.slice(0, -1);
+      }
+      return stash('<a class="sv2-link" href="' + url + '" target="_blank" rel="noopener">' + url + "</a>") + trail;
+    });
     out = out.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
     out = out.replace(/\*([^*]+)\*/g, "<em>$1</em>");
+    out = out.replace(/\u0000SV2S(\d+)\u0000/g, function (_, idx) {
+      return slots[Number(idx)] || "";
+    });
     return out;
   }
 
@@ -401,6 +433,7 @@
         activeThink: null,
         activeText: null,
         checklistEl: null,
+        lastTurnId: null,
         usageAcc: { input_tokens: 0, output_tokens: 0, thinking_tokens: 0 },
         usageSteps: {}
       };
@@ -563,12 +596,19 @@
 
     if (type === "turn_start") {
       t.seeded = false;
+      var newTid = ev.turno_id != null ? String(ev.turno_id) : "";
+      var esHandoff = !!(this.inline && t.lastTurnId && newTid && newTid !== t.lastTurnId);
+      if (newTid) t.lastTurnId = newTid;
       if (ev.model) {
         t.modelEl.textContent = ev.effort ? (ev.model + " (" + ev.effort + ")") : ev.model;
       }
       t.running = true;
       t.root.className = "sv2-turn sv2-running";
-      if (!this.hasVisibleContent) {
+      if (ev.phase) {
+        this._setPhase(t, ev.phase);
+      } else if (esHandoff || ev.comandante) {
+        this._setPhase(t, ev.comandante ? "consultando al comandante…" : "procesando…");
+      } else if (!this.hasVisibleContent) {
         this._setPhase(t, "iniciando…");
       }
       this._finishText(t);

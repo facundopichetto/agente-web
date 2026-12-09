@@ -255,15 +255,25 @@ details[open] > summary .sv2-chev { transform: rotate(90deg); }
   border-radius: 3px;
   font-size: 12.5px;
 }
+.sv2-text a.sv2-link {
+  color: #22d3ee;
+  text-decoration: underline;
+  text-decoration-color: rgba(34, 211, 238, 0.45);
+  text-underline-offset: 2px;
+}
+.sv2-text a.sv2-link:hover {
+  color: #67e8f9;
+  text-decoration-color: #67e8f9;
+}
 .sv2-text pre {
   margin: 6px 0;
-  padding: 8px 10px;
-  background: #090c10;
-  border: 1px solid #21262d;
+  padding: 9px 11px;
+  background: #051d24;
+  border: 1px solid #134e4a;
   border-radius: 5px;
   overflow-x: auto;
 }
-.sv2-text pre code { background: transparent; color: #e8e8e8; padding: 0; }
+.sv2-text pre code { background: transparent; color: #c7f0f7; padding: 0; }
 .sv2-text strong { color: #ffffff; font-weight: 700; }
 
 .sv2-caret {

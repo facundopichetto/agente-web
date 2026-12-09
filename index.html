@@ -13,8 +13,8 @@
 <meta http-equiv="expires" content="0">
 <meta name="referrer" content="no-referrer">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="agente-web-version" content="4.702">
-<link rel="manifest" href="manifest.json?v=4.702">
+<meta name="agente-web-version" content="4.703">
+<link rel="manifest" href="manifest.json?v=4.703">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -27,9 +27,9 @@
      el texto del chat va en la paleta fluo (resaltar()): **negrita** amarilla, `code` cian, ## magenta,
      tablas con cabecera y filas alternadas, --- verde tenue, [tag] verde, ORDEN:/PROPUESTA: amarillo.
      lo chequea `python3 -m recetas.prueba_web_color` (va adentro de prueba_web). -->
-<link id="cssppal" rel="stylesheet" href="estilos.css?v=4.702">
+<link id="cssppal" rel="stylesheet" href="estilos.css?v=4.703">
 <link id="csstema" rel="stylesheet" href="tema-facu.css?v=4.682">
-<link id="cssstreamv2" rel="stylesheet" href="stream-v2.css?v=5">
+<link id="cssstreamv2" rel="stylesheet" href="stream-v2.css?v=6">
 <style id="css-dock-mac">
 /* {board-dock-fullscreen} (facundo, 2026-11-16): en la mac a pantalla completa el dock asoma al empujar el puntero
    contra el borde de abajo; el pie del board llegaba hasta el ultimo pixel y el gesto se perdia. con puntero fino
@@ -8381,7 +8381,7 @@ function ruta(desdeIso){
 // op N X) contestan sin tag: caen en la pestaña del mensaje anterior, que es desde donde salieron.
 function agregar(c, arriba){
   vistos[c.id] = true;
-  var b = (c.body || "").replace(RE_LAN_MARCA, ""), m;
+  var b = (c.body || "").replace(RE_LAN_MARCA, "").replace(/\n?<!--tab-ticket:[^>]*-->/gi, ""), m;
   if(b.indexOf(MARCA) === 0){
     // `<!--nodo:cloud modelo:fable dur:12 cuello:modelo-->` va al header, no al cuerpo
     var lm = leerMeta(b.slice(MARCA.length).replace(/^\n/, "")), mm = lm.meta;
@@ -8391,6 +8391,7 @@ function agregar(c, arriba){
     // caja `orden` tampoco se pintan como burbuja del chat (la confirmación visual es el estado de la caja).
     if(/^aviso: /.test(cuerpo) || /^encolada$/i.test(cuerpo.trim())) return null;
     if(mt && esTema(mt[1])){ tag = normTema(mt[1]); cuerpo = cuerpo.slice(mt[0].length); }
+    else if(mm && mm.tema && esTema(mm.tema)){ tag = normTema(mm.tema); }
     var ultYo = null;
     for(var ui = msgsCom.length - 1; ui >= 0; ui--){ if(msgsCom[ui].clase === "yo"){ ultYo = msgsCom[ui]; break; } }
     if(!arriba && /^\[sin modelo\]\s+(frené|cancelé|no encontré|la \d+ ya )/i.test(cuerpo.trim())){
@@ -9466,9 +9467,14 @@ function cuerpoMsg(texto, tema, crudo, tsEnvio){
   }else{
     base = (crudo || ya || tema === AUTO) ? texto : "tema " + tema + ": " + texto;
   }
+  // Si la pestaña es un clon provisorio de ticket abierto sin LAN, adjuntar su ticket invisible
+  // para que el server lo registre en `pestanas_clon.json` apenas reciba el mensaje (aunque `/clones` no haya salido aun).
+  var tkPend = (typeof clonesMod !== "undefined" && clonesMod && clonesMod.ticketPendienteDe)
+    ? clonesMod.ticketPendienteDe(tema) : null;
+  var metaTk = (tkPend && !/<!--tab-ticket:/i.test(base)) ? ("\n<!--tab-ticket:" + tkPend + "-->") : "";
   // las dos marcas al final, `desde` ultima: el daemon las saca antes de mirar el texto.
   // `tsEnvio` lo pasa lo que tarda en salir (una foto, un audio que se sube): es cuando facundo mando.
-  return base + "\n" + marcaEnviado(tsEnvio) + "\n" + marcaDesde();
+  return base + metaTk + "\n" + marcaEnviado(tsEnvio) + "\n" + marcaDesde();
 }
 // dos enter muy rapidos mandaban el mismo mensaje dos veces (facundo, 2026-09-11): la caja se vaciaba
 // recien cuando volvia el POST, asi que el segundo enter leia el mismo texto. ahora `mandar()` es
@@ -23066,7 +23072,7 @@ window.__agente = {
 
 })();
 </script>
-<script src="stream-v2.js?v=12" defer></script>
+<script src="stream-v2.js?v=13" defer></script>
 <script src="modulos/intervencion.js?v=1" defer></script>
 </body>
 </html>

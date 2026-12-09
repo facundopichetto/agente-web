@@ -74,6 +74,19 @@
 
     // 3818 {destraba-pestanas-lan}: sin server el alta de una pestana (`crear` o `ticket`) abre YA un id provisorio
     // por encima del maximo conocido para nunca chocar con clones viejos archivados (CLON_VIS).
+    function ticketPendienteDe(tema) {
+      var t = ctx.normTema(tema);
+      if (!t || !esSubTicket(t)) return null;
+      var l = clonPendLeer();
+      for (var i = 0; i < l.length; i++) {
+        var it = l[i];
+        if (it && it.prov && ctx.normTema(it.prov) === t && it.cuerpo && it.cuerpo.ticket) {
+          return ticketNorm(it.cuerpo.ticket);
+        }
+      }
+      return null;
+    }
+
     function clonProvisorio(cuerpo) {
       if (!cuerpo || (!cuerpo.ticket && !cuerpo.tema)) return null;
       var base = cuerpo.ticket ? TEMA_TICKET : ctx.normTema(cuerpo.tema);
@@ -591,6 +604,7 @@
       clonPendLeer: clonPendLeer,
       clonPendGuardar: clonPendGuardar,
       clonPendProgramar: clonPendProgramar,
+      ticketPendienteDe: ticketPendienteDe,
       clonProvisorio: clonProvisorio,
       clonProvAbrir: clonProvAbrir,
       clonProvReconciliar: clonProvReconciliar,
