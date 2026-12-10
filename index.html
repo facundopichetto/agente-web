@@ -13,8 +13,8 @@
 <meta http-equiv="expires" content="0">
 <meta name="referrer" content="no-referrer">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="agente-web-version" content="4.708">
-<link rel="manifest" href="manifest.json?v=4.708">
+<meta name="agente-web-version" content="4.709">
+<link rel="manifest" href="manifest.json?v=4.709">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -27,7 +27,7 @@
      el texto del chat va en la paleta fluo (resaltar()): **negrita** amarilla, `code` cian, ## magenta,
      tablas con cabecera y filas alternadas, --- verde tenue, [tag] verde, ORDEN:/PROPUESTA: amarillo.
      lo chequea `python3 -m recetas.prueba_web_color` (va adentro de prueba_web). -->
-<link id="cssppal" rel="stylesheet" href="estilos.css?v=4.708">
+<link id="cssppal" rel="stylesheet" href="estilos.css?v=4.709">
 <link id="csstema" rel="stylesheet" href="tema-facu.css?v=4.682">
 <link id="cssstreamv2" rel="stylesheet" href="stream-v2.css?v=6">
 <style id="css-dock-mac">
@@ -4143,7 +4143,7 @@ function nodoMsg(m){
   var textoSinAcc = acc && acc.cuerpo !== null ? acc.cuerpo : m.texto;
   var ops = m.clase === "agente" ? (textoSinAcc === m.texto ? cajasDe(m) : cajasDe({texto: textoSinAcc, opciones: m.opciones, tramos: m.tramos, pregunta: m.pregunta})) : null;
   var cuerpoOps = ops && ops.cuerpo !== null ? (ops.despues ? ops.antes : ops.cuerpo) : null;   // 3752: sin la prosa de abajo
-  var dr = m.clase === "agente" ? draftsDe(cuerpoOps !== null ? cuerpoOps : textoSinAcc) : {cuerpo: "", bloques: [], antes: null, despues: ""};
+  var dr = m.clase === "agente" ? draftsDe(cuerpoOps !== null ? cuerpoOps : textoSinAcc, ops ? ops.lista : m.opciones, m.pregunta) : {cuerpo: "", bloques: [], antes: null, despues: ""};
   if(ops && ops.lista.length && ops.lista.every(esCajaEscupir) && !dr.bloques.length){
     var lnsEsc = String(dr.cuerpo || "").split("\n");
     if(!_hayDraftEnJuegoWeb(lnsEsc, _fueraDeBloquesWeb(lnsEsc), false, esInformeTareaWeb(textoSinAcc))) dr.bloques = [];
@@ -4454,16 +4454,21 @@ var RE_CIERRE_COMPLETAS_WEB = /^\s*(?:[-*•]\s*)?(?:\*\*|`)*(?:pediste|qued[oó
 var RE_SENAL_INFORME_CUERPO_WEB = /(?:^\s*(?:Ronda\s+hecha\s*:|Rele[ií]\s+hoy\s+en\s+Jira\b|Jira\s+le[ií]do\s+hoy\s+por\s+REST\b|Le[ií]\s+los\s+\d+\s+tickets\b|Borrad?o?r?\s+el\s+form\s+de\s+prueba\b|Cerr[eé]\s+el\s+bastion\b)|(?:\bdej[eé]\s+la\s+entrada\s+en\s+`?ESTADO\.md`?|\banot[eé]\s+la\s+corrida\s+en\s+`?ESTADO\.md`?))/im;
 var RE_TXT_REHACER_DRAFT_WEB = /^(?:\[escupir(?:\s+[0-9a-f]{8})?\]\s*)?(?:(?:CX|MVP|SD|SUP)-\d+\s*:\s*)?rehacer\s+el\s+draft\s+con\s+lo\s+que\s+marc[oó]\s+el\s+guard\b/i;
 var RE_CAJA_REHACER_LINEA_WEB = /^\s*(?:[-*]\s+)?\**OPCI[OÓ]N\s+[A-P]\**\s*[:)\.]\**\s*(?:\[escupir(?:\s+[0-9a-f]{8})?\]\s*)?(?:(?:CX|MVP|SD|SUP)-\d+\s*:\s*)?rehacer\s+el\s+draft\s+con\s+lo\s+que\s+marc[oó]\s+el\s+guard\b/i;
-var RE_OFRECE_DRAFT_WEB = /\b(?:postear|posteo|subir|publicar|mandar|enviar|responder|contestar)\b([^\n.;:!?]{0,55}?)\b(?:comment|comentario|mensaje|draft|borrador|slack|reply|respuesta)\b/gi;
+var RE_OFRECE_DRAFT_WEB = /\b(?:postear|posteo|subir|publicar|mandar|enviar|responder|contestar)\b([^\n.;:!?,]{0,55}?)\b(?:comment|comentario|mensaje|draft|borrador|slack|reply|respuesta|texto(?:\s+(?:exacto|en\s+ingl[eé]s|de\s+arriba|del\s+bloque|[ab]))?)\b/gi;
 var RE_NIEGA_DRAFT_WEB = /\b(?:sin|no|ni|nunca|jam[aá]s|tampoco|ning[uú]n|ningun[ao]s?|nada|evit(?:ar|ando|a|o|e)|antes\s+de|en\s+vez\s+de|en\s+lugar\s+de|salvo|excepto|cancelar|descartar|suspender|frenar|pendientes?\s+de|falta\s+de|filtro\s+de|regla\s+de|error\s+al|problema\s+al)\b/i;
-var RE_ANUNCIA_DRAFT_WEB = /(?:^\s*(?:el\s+|este\s+es\s+el\s+|esta\s+es\s+la\s+|ac[aá]\s+(?:va|est[aá]|ten[eé]s|queda)\s+(?:el\s+|la\s+|tu\s+)?|te\s+dejo\s+(?:el\s+|la\s+)?|borrador\s+del\s+|texto\s+del\s+)?(?:comment|comentario|draft(?:-[a-z0-9_-]+)?|borrador|mensaje\s+(?:de\s+slack|para\s+\w+)|reply|texto|respuesta|versi[oó]n|traducci[oó]n|correcci[oó]n)\b[^\n]{0,140}:\s*$|\b(?:comment|comentario|draft(?:-[a-z0-9_-]+)?|borrador|texto|respuesta|versi[oó]n|traducci[oó]n)\s+(?:qued[aó]|quedar[ií]a|ser[ií]a|dice|es(?:\s+este)?|listo|propuesto|corregid[oa]|traducid[oa]|entero(?:\s+ac[aá]\s+abajo)?(?:\s+para\s+copiarlo)?|para\s+(?:copiar(?:lo)?|postear(?:lo)?|mandar(?:lo)?|subir(?:lo)?))\b[^\n]{0,120}:\s*$|\b(?:abr[ií]\s+este\s+link)\b[^\n]{0,80}:\s*$)/i;
-var RE_ANUNCIA_TEXTO_COPIABLE_WEB = /(?:\b(?:texto|respuesta|versi[oó]n|p[aá]rrafo|mensaje|borrador|draft|traducci[oó]n|correcci[oó]n)\b[^\n]{0,160}?\b(?:corregid[oa]s?|traducid[oa]s?|entero|completo|listo|en\s+ingl[eé]s|en\s+espa[ñn]ol|en\s+castellano|para\s+copiar)\b|\b(?:ac[aá]\s+(?:va|ten[eé]s|est[aá]|queda|te\s+dejo)|te\s+dejo|este\s+es|esta\s+es)\s+(?:el\s+|la\s+|tu\s+)?(?:texto|respuesta|versi[oó]n|traducci[oó]n|correcci[oó]n|borrador|draft|comment|comentario|mensaje)\b)/i;
+var RE_ANUNCIA_DRAFT_WEB = /(?:^\s*(?:en\s+el\s+|el\s+|este\s+es\s+el\s+|esta\s+es\s+la\s+|listo,?\s+el\s+|ac[aá]\s+(?:va|est[aá]|ten[eé]s|queda)\s+(?:el\s+|la\s+|tu\s+)?|te\s+dejo\s+(?:el\s+|la\s+)?|propuesta\s+de\s+|borrador\s+del\s+|texto\s+del\s+)?(?:comment|comentario|draft(?:-[a-z0-9_-]+)?|borrador|mensaje(?:\s+de\s+slack|\s+para\s+\w+)?|reply|texto|respuesta|versi[oó]n|traducci[oó]n|correcci[oó]n)\b[^\n.:!?]{0,220}:\s*$|\b(?:comment|comentario|draft(?:-[a-z0-9_-]+)?|borrador|texto|respuesta|versi[oó]n|traducci[oó]n)\s+(?:qued[aó]|quedar[ií]a|ser[ií]a|dice|es(?:\s+este)?|listo|propuesto|corregid[oa]|traducid[oa]|entero(?:\s+ac[aá]\s+abajo)?(?:\s+para\s+copiarlo)?|para\s+(?:copiar(?:lo)?|postear(?:lo)?|mandar(?:lo)?|subir(?:lo)?))\b[^\n]{0,180}:\s*$|\b(?:abr[ií]\s+este\s+link)\b[^\n]{0,80}:\s*$)/i;
+var RE_ANUNCIA_TEXTO_COPIABLE_WEB = /(?:\b(?:texto|respuesta|versi[oó]n|p[aá]rrafo|mensaje|borrador|draft|traducci[oó]n|correcci[oó]n)\b[^\n]{0,160}?\b(?:corregid[oa]s?|traducid[oa]s?|actualizad[oa]s?|exact[oa]s?|textual(?:es)?|entero|completo|listo|en\s+ingl[eé]s|en\s+espa[ñn]ol|en\s+castellano|para\s+(?:copiar|mandar|enviar|postear|publicar|pegar))\b|\b(?:ac[aá]\s+(?:va|ten[eé]s|est[aá]|queda|te\s+dejo)|te\s+dejo|este\s+es|esta\s+es)\s+(?:el\s+|la\s+|tu\s+)?(?:texto|respuesta|versi[oó]n|traducci[oó]n|correcci[oó]n|borrador|draft|comment|comentario|mensaje)\b)/i;
+var RE_INICIO_MENSAJE_EXTERNO_WEB = /^\s*(?:\[flaudio\]\s+\S|(?:\[flaudio\]\s*)?(?:hola\b|buen(?:os|as)\s+(?:d[ií]as|tardes|noches)\b|buenas[,!\s]|estimad[oa]s?\b|querid[oa]s?\b)|(?:from|to|subject|asunto)\s*:)/i;
 var RE_MARCA_INFORME_TAREA_ES_WEB = /(?:ESTADO\.md|^\s*[-*•]\s*\*\*[^*\n]+\*\*|\b(?:necesita\s+password|campo\s+de\s+respaldo|esta\s+orden\s+ya|caja\s+ofrecida|prob[eé]|rele[ií]|corr[ií]|borr[eé]|cerr[eé]|anot[eé])\b)/im;
 var RE_NO_ANUNCIA_DRAFT_WEB = /(?:^|\s)(?:sin\s+verificar|sin\s+probar|pendientes?|faltan?\s+verificar|quedan?\s+\d+\s+tickets?|respuesta\s+nueva\s+de\s+un\s+dev|esto\s+lo\s+dej[eé])(?=\s|[.,;:!?)]|$)/i;
-var RE_ANUNCIA_RASTRO_WEB = /\bsalida\s+de\b|\bresultado\s+de\s+`?(?:python|sh\s|\.\/|scripts\/|curl|git)\b|\bcorrida\s+(?:real|en\s+vivo)\b|\bevidencia\s+(?:real|en\s+vivo)\b|\bcomandos?\s+(?:corridos?|ejecutados?)\b|\bse\s+evalu[oó]\s+con\b/i;
-var RE_INTRO_SOLO_RASTRO_WEB = /^\s*(?:[-*•]\s*)?(?:salida(?:\s+de\s+[^\n:]{1,100})?|evidencia(?:\s+(?:real|en\s+vivo))?|comandos?\s+(?:corridos?|ejecutados?)|transcripci[oó]n(?:\s+cruda)?|rastro(?:\s+crudo)?|lo\s+que\s+saldr[ií]a\s+si\s+eleg[ií]s\s+[a-p]|si\s+eleg[ií]s\s+[a-p],?\s+el\s+cambio\s+ser[ií]a|el\s+cambio\s+ser[ií]a)\s*:\s*$/i;
-var RE_LINEA_CMD_RASTRO_WEB = /^(?:\$\s+\S|(?:CLAUDE_CONFIG_DIR|PYTHONPATH|AGENTE_\w+|NODE_ENV|HOME|PATH|TABLE_NAME)=\S+\s+\S|(?:python3?\s+(?:-m\s+|[\w./-]+\.py\b)|node\s+[\w./-]+\.js\b|(?:\.\/|sh\s+|bash\s+)?scripts\/(?:verde|prueba_corta)\b|pytest\b|git\s+(?:status|diff|log|show|rev-parse|worktree)\b|curl\s+-|cd\s+[~\/\w.-]+\s*$))/;
-var RE_SALIDA_RASTRO_WEB = /(?:^|\n)(?:verde:\s+\d+\s+pruebas\b|VERDE:\s+\d+\s+fallas\b|[^\n]*\b--probar:\s*(?:ok|OK|\d+\s+fallas)\b|\s*(?:ok|ROJA)\s+prueba_\w+\s+rc=\d+|JUEZ_EVALUACION:|Traceback \(most recent call last\):|rc=\d+\s*$|\s*\{(?:\s*"[^"]+"\s*:){2,}.*\}\s*$|cuenta:\s+\S+\n\s*dir:\s+\/home\/|[^\n]*\ben cola del juez:\s*\d+|[^\n]*\bfaltan claves:\s*\w+)/;
+var RE_ANUNCIA_RASTRO_WEB = /(?:\bsalida\s+de\b|\bresultado\s+de\s+`?(?:python|sh\s|\.\/|scripts\/|curl|git)\b|\bcorrida\s+(?:real|en\s+vivo)\b|\bevidencia\s+(?:real|en\s+vivo)\b|\bcomandos?\s+(?:corridos?|ejecutados?)\b|\bse\s+evalu[oó]\s+con\b|\bcomando\s+listo\b|\bprueba\s+sobre\s+una\s+suscripci[oó]n\b|\bcambio\s+ser[ií]a\b|\bcambiar[ií]a\s+en\s+cada\b|\barreglar[ií]an\s+de\s+ra[ií]z\b)/i;
+var RE_INTRO_SOLO_RASTRO_WEB = /^\s*(?:[-*•]\s*)?(?:salida(?:\s+de\s+[^\n:]{1,100})?|evidencia(?:\s+(?:real|en\s+vivo))?|comandos?\s+(?:corridos?|ejecutados?)|transcripci[oó]n(?:\s+cruda)?|rastro(?:\s+crudo)?|lo\s+que\s+saldr[ií]a\s+si\s+eleg[ií]s\s+[a-p]|si\s+eleg[ií]s\s+[a-p],?\s+el\s+cambio\s+ser[ií]a|el\s+cambio\s+ser[ií]a|draft\s+exacto\s+de\s+la\s+prueba[^\n:]*|los\s+tres\s+cambios\s+que\s+lo\s+arreglar[ií]an[^\n:]*|esto\s+es\s+lo\s+que\s+cambiar[ií]a[^\n:]*|por\s+eso\s+el\s+cambio\s+ser[ií]a\s+esto)\s*:\s*$/i;
+var RE_NUM_REFERENCIA_HASH_WEB = /^#\d+(?:\b|[,.:;!?)\s]|$)/;
+var RE_CANAL_O_HASHTAG_WEB = /^#[A-Za-z][A-Za-z0-9_-]{1,40}(?:\s|$|[,.:;!?)])/;
+var RE_ENCABEZADO_MD_WEB = /^#{2,6}\s+\S/;
+var RE_COMENTARIO_PRAGMA_O_LOG_WEB = /^#(?:\!|\s*(?:tema\s+[\w\/#-]+:|[\w-]+,.*\brc=\d+\b|\{[\w-]+\}|(?:noqa|type:|pylint:|pragma:|TODO:|FIXME:|XXX:|NOTE:|-\*-\s*coding:)))/i;
+var RE_LINEA_CMD_RASTRO_WEB = /^(?:\$\s+\S|(?:CLAUDE_CONFIG_DIR|PYTHONPATH|AGENTE_\w+|NODE_ENV|HOME|PATH|TABLE_NAME)=\S+\s+\S|(?:python3?\s+(?:-[cm]\s+|-\s*<<|[\w.\/-]+\.py\b)|(?:\.\/|sh\s+|bash\s+)?scripts\/(?:verde|prueba_corta)\b|pytest\b|git\s+(?:status|diff|log|show|rev-parse|worktree|branch|checkout|pull|push)\b|curl\s+-|cd\s+[~\/\w.-]+|ssh\s+\S+|sudo\s+\S+|echo\s+['"]|cat\s+(?:[-\/~.]|[\w.\/-]+\.\w+\b)|grep\s+-|sed\s+-|systemctl\s+\S+|journalctl\s+\S+|docker\s+\S+|node\s+(?:-[a-z]|[\w.\/-]+\.(?:m?js|cjs|ts)\b)|npm\s+\S+|npx\s+\S+|shopify\s+(?:theme|app|auth|version|help|login|logout|switch|store|-)|gh\s+\S+|aws\s+(?:s3|ecs|ecr|logs|sts|lambda|dynamodb|ec2|iam|ssm|cloudwatch|route53|sqs|sns|secretsmanager|configure|-))|#\s+\d+\.\s+\S|~\/merchants\/\S+)/;
+var RE_SALIDA_RASTRO_WEB = /(?:^|\n)(?:verde:\s+\d+\s+pruebas\b|VERDE:\s+\d+\s+fallas\b|[^\n]*\b--probar:\s*(?:ok|OK|\d+\s+fallas)\b|\s*(?:ok|ROJA)\s+prueba_\w+\s+rc=\d+|JUEZ_EVALUACION:|Traceback \(most recent call last\):|rc=\d+\s*$|\s*\{(?:\s*['"][^'"]+['"]\s*:){2,}.*\}\s*$|cuenta:\s+\S+\n\s*dir:\s+\/home\/|guardia:\s+(?:SERVER|CLOUD|MAC)\b|\s*\*?\s*(?:SERVER|CLOUD|MAC|MBP)\s+(?:verde|amarillo|rojo|gris)\s*\(|\s*File:\s+\/\S+\n\s*Size:\s+\d+\s+Blocks:|\s*\{['"]message['"]\s*:|[^\n]*\ben cola del juez:\s*\d+|[^\n]*\bfaltan claves:\s*\w+)/;
 var RE_BLOQUE_SPEC_O_META_WEB = /^(?:sub:\s*gid:\/\/|contract:\s*gid:\/\/|line:\s*gid:\/\/|shopify\s+[\w.,\s]+:|dynamo\s+[\w.,\s]+:|store:\s*\S+.*theme\b|archivos?:\s*\S+|[\w.[\]-]+\s*:\s*\S+.*(?:->|\bsin\s+cambio\b|\bgid:\/\/))/i;
 var RE_CAB_DRAFT_BLOQUE_WEB = /^\s*(?:(?:ticket\s*:\s*)?(?:CX|MVP|SD|SUP)-\d+\b[^\n]*|comment(?:ario)?(?:\s+p[uú]blico|\s+interno|\s+para\s+\w+)?\s*(?:\([^\n]*\))?\s*:?|slack(?:\s+dm)?\b[^\n]*|canal\s*:\s*#\S+)\s*$/i;
 var RE_PROSA_INFORME_ES_WEB = /(?:(?:^|[\s(])(?:est[aá]n?|qued[oó]|dej[eé]|prob[eé]|rele[ií]|corr[ií]|borr[eé]|cerr[eé]|anot[eé]|todav[ií]a|tambi[eé]n|adem[aá]s|seg[uú]n|despu[eé]s|ning[uú]n|ninguna|p[aá]gina|bot[oó]n|pesta[ñn]as?|c[oó]digo|[oó]rdenes|suscripci[oó]n|suscripciones|vi[ñn]etas|necesita\s+password|campo\s+de\s+respaldo|esta\s+orden\s+ya|caja\s+ofrecida|ESTADO\.md)(?=[\s.,;:!?)]|$)|^\s*[-*•]\s*\*\*[^*\n]+\*\*)/im;
@@ -4471,11 +4476,44 @@ var RE_INTRO_SOLO_TABLA_WEB = /^\s*(?:hoy\s+shopify\b[^\n]*coinciden|las\s+tres\
 var RE_TITULO_SECCION_WEB = /^\s*(?:#{1,6}\s+\S.*|\*\*[^*\n]{2,80}\*\*\s*(?:\([^)\n]{1,60}\))?\s*:?\s*)$/;
 var RE_SEPARADOR_INFORME_WEB = /^\s*(?:-{3,}|\*{3,}|_{3,}|[─═]{3,})\s*$/;
 var RE_HOUSEKEEPING_INFORME_WEB = /^\s*(?:[-*•]\s*)?(?:borr[eé]\s+el\s+form\s+de\s+prueba\b.*dej[eé]\s+la\s+entrada\s+en\b.*|(?:tambi[eé]n\s+)?(?:dej[eé]|anot[eé])\s+(?:la\s+entrada|el\s+detalle|la\s+l[ií]nea|el\s+resultado|la\s+corrida)\s+en\b[^\n]*ESTADO\.md[^\n]*|cerr[eé]\s+el\s+bastion\s+y\s+no\s+qued[oó]\s+nada\s+abierto\.?\s*$|(?:\s*este\s+es\s+el\s+|\s*el\s+)?comment(?:\s+en\s+ingl[eé]s)?,?\s*sin\s+postear\s*:\s*$)/i;
-var LENGUAJES_RASTRO_WEB = {console:1, bash:1, sh:1, shell:1, zsh:1, json:1, jsonl:1, log:1, python:1, py:1, diff:1, stdout:1, stderr:1, output:1, sql:1, yaml:1, yml:1, html:1, css:1, js:1, javascript:1, ts:1};
+var LENGUAJES_RASTRO_WEB = {console:1, bash:1, sh:1, shell:1, zsh:1, json:1, jsonl:1, log:1, python:1, py:1, diff:1, stdout:1, stderr:1, output:1, sql:1, yaml:1, yml:1, html:1, css:1, js:1, javascript:1, ts:1, typescript:1, liquid:1, toml:1, xml:1};
 var LENGUAJES_TEXTO_COPIABLE_WEB = {"": 1, text: 1, txt: 1, md: 1, markdown: 1, plaintext: 1, plain: 1};
 var TOPE_LINEAS_PROSA_CIERRE_WEB = 6;
 var TOPE_CHARS_PROSA_CIERRE_WEB = 1350;
 
+function esComentarioScriptWeb(linea){
+  var l = String(linea || "").trim();
+  if(!l) return false;
+  if(l.indexOf("//") === 0) return true;
+  if(l.indexOf("#") !== 0) return false;
+  if(RE_COMENTARIO_PRAGMA_O_LOG_WEB.test(l)) return true;
+  if(RE_NUM_REFERENCIA_HASH_WEB.test(l) || RE_CANAL_O_HASHTAG_WEB.test(l) || RE_ENCABEZADO_MD_WEB.test(l)) return false;
+  return true;
+}
+function _lineaAnunciaRastroWeb(l){
+  var s = String(l || "").trim();
+  if(!s) return false;
+  if(RE_INTRO_SOLO_RASTRO_WEB.test(s)) return true;
+  if(RE_ANUNCIA_RASTRO_WEB.test(s) && !/[.!?]\s*$/.test(s)) return true;
+  return false;
+}
+function _pareceBloqueScriptORastroWeb(cuerpoLns, unido, anunciaDraft, hayOferta){
+  if(cuerpoLns.some(function(c){ return RE_LINEA_CMD_RASTRO_WEB.test(c); })) return true;
+  if(RE_SALIDA_RASTRO_WEB.test(unido)) return true;
+  var tieneSubMd = cuerpoLns.some(function(c){ return RE_ENCABEZADO_MD_WEB.test(c); });
+  var comentarios = cuerpoLns.filter(function(c){
+    return esComentarioScriptWeb(c) && !(tieneSubMd && /^#\s+[A-ZÁÉÍÓÚÑ]/.test(c));
+  });
+  if(comentarios.length){
+    var esDuro = comentarios.some(function(c){ return c.indexOf("//") === 0 || RE_COMENTARIO_PRAGMA_O_LOG_WEB.test(c); });
+    if(esDuro || !(anunciaDraft || hayOferta) || comentarios.length === cuerpoLns.length) return true;
+  }
+  var specLns = cuerpoLns.filter(function(c){ return RE_BLOQUE_SPEC_O_META_WEB.test(c); });
+  if(specLns.length){
+    if(!(anunciaDraft || hayOferta) || specLns.length * 2 >= cuerpoLns.length) return true;
+  }
+  return false;
+}
 function _bloquesConLineasWeb(lineas){
   var out = [], ini = -1, lang = "";
   for(var i = 0; i < lineas.length; i++){
@@ -4519,31 +4557,35 @@ function _cajaOfreceDraftWeb(txt){
 }
 function _lineaAnunciaDraftWeb(l){
   var s = String(l || "").trim();
-  if(!s || /^GUARD DE ESCRITURA:/i.test(s) || RE_OPCION.test(s) || RE_ANUNCIA_RASTRO_WEB.test(s)) return false;
+  if(!s || /^GUARD DE ESCRITURA:/i.test(s) || RE_OPCION.test(s) || _lineaAnunciaRastroWeb(s)) return false;
   if(RE_NO_ANUNCIA_DRAFT_WEB.test(s)) return false;
   if(RE_ANUNCIA_TEXTO_COPIABLE_WEB.test(s)) return true;
   if(!/:\s*$/.test(s)) return false;
-  return RE_ANUNCIA_DRAFT_WEB.test(s);
+  var sSinTag = s.replace(/^\[[^\]\n]+\]\s*/, "").trim();
+  var sSinLinks = sSinTag.replace(/\[([^\]\n]+)\]\(https?:\/\/[^)\s]+\)/g, "$1");
+  var partes = sSinLinks.split(/(?<=[.!?])\s+/);
+  var clausula = (partes.length ? partes[partes.length - 1] : sSinLinks).trim();
+  if(clausula.length > 240 || RE_NO_ANUNCIA_DRAFT_WEB.test(clausula)) return false;
+  return RE_ANUNCIA_DRAFT_WEB.test(clausula);
 }
 // 6770 {no-borrar-bloques-texto-chat} (facundo, 2026-11-26, "PERO MOSTRAME EL TEXTO"): un bloque ``` o ```text con texto
 // corregido, traducciones o borradores se preserva siempre aunque venga etiquetado como texto plano o no tenga botones de posteo.
 function esBloqueDraftRealWeb(lang, cuerpoLineas, anunciaDraft, hayOferta, esInf, anunciaRastro){
-  var lg = String(lang || "").trim().toLowerCase();
-  if(LENGUAJES_RASTRO_WEB[lg] || (lg && !LENGUAJES_TEXTO_COPIABLE_WEB[lg])) return false;
   var nv = (cuerpoLineas || []).map(function(c){ return String(c || "").trim(); }).filter(Boolean);
   if(!nv.length) return false;
   if(nv.length === 1 && (/^https?:\/\/\S+$/i.test(nv[0]) || nv[0].indexOf("ver-chrome.sh") >= 0)) return true;
   if(anunciaRastro && !anunciaDraft && !hayOferta) return false;
+  var lg = String(lang || "").trim().toLowerCase();
+  if(LENGUAJES_RASTRO_WEB[lg] || (lg && !LENGUAJES_TEXTO_COPIABLE_WEB[lg])) return false;
   if(nv.some(function(c){ return esFila(c) || esSepFila(c); })) return false;
   var cuerpoLns = nv.slice();
   while(cuerpoLns.length > 1 && RE_CAB_DRAFT_BLOQUE_WEB.test(cuerpoLns[0])) cuerpoLns.shift();
   var unido = cuerpoLns.join("\n");
-  if(cuerpoLns.some(function(c){ return RE_LINEA_CMD_RASTRO_WEB.test(c) || c.indexOf("#") === 0 || c.indexOf("//") === 0; })) return false;
-  if(RE_SALIDA_RASTRO_WEB.test(unido)) return false;
-  if(cuerpoLns.some(function(c){ return RE_BLOQUE_SPEC_O_META_WEB.test(c); })) return false;
+  if(_pareceBloqueScriptORastroWeb(cuerpoLns, unido, anunciaDraft, hayOferta)) return false;
   if(cuerpoLns.length === 1 && /^(?:CX|MVP|SD|SUP)-\d+\s*->\s*[\w\s.-]+$/i.test(cuerpoLns[0])) return false;
   if(RE_PROSA_INFORME_ES_WEB.test(unido)){
-    if(anunciaDraft && !RE_MARCA_INFORME_TAREA_ES_WEB.test(unido)) return true;
+    var esMsgExt = RE_INICIO_MENSAJE_EXTERNO_WEB.test(cuerpoLns[0]);
+    if((anunciaDraft || esMsgExt) && !RE_MARCA_INFORME_TAREA_ES_WEB.test(unido)) return true;
     if(esInf !== false) return false;
   }
   return true;
@@ -4558,8 +4600,7 @@ function clasificarBloqueInformeWeb(lang, cuerpoLineas, anunciaDraft, hayOferta,
   var cuerpoLns = nv.slice();
   while(cuerpoLns.length > 1 && RE_CAB_DRAFT_BLOQUE_WEB.test(cuerpoLns[0])) cuerpoLns.shift();
   var unido = cuerpoLns.join("\n");
-  if(cuerpoLns.some(function(c){ return RE_LINEA_CMD_RASTRO_WEB.test(c) || c.indexOf("#") === 0 || c.indexOf("//") === 0; })) return "rastro";
-  if(RE_SALIDA_RASTRO_WEB.test(unido) || cuerpoLns.some(function(c){ return RE_BLOQUE_SPEC_O_META_WEB.test(c); })) return "rastro";
+  if(_pareceBloqueScriptORastroWeb(cuerpoLns, unido, anunciaDraft, hayOferta)) return "rastro";
   if(nv.some(function(c){ return esFila(c) || esSepFila(c); }) || RE_PROSA_INFORME_ES_WEB.test(unido)) return "desenvolver";
   return "rastro";
 }
@@ -4630,7 +4671,7 @@ function _esLineaEstructuralCierreWeb(lineas, idx, libMap){
   if(/!\[[^\]]*\]\([^)]+\)|\[audio\]\(audio\/[^)]+\)/.test(s)) return true;
   var sig = -1;
   for(var z = idx + 1; z < lineas.length; z++){ if(lineas[z].trim()){ sig = z; break; } }
-  if(sig >= 0 && RE_CERCO.test(lineas[sig]) && _lineaAnunciaDraftWeb(s)) return true;
+  if(sig >= 0 && !libMap[sig] && RE_CERCO.test(lineas[sig]) && s.length <= 240 && (/:\s*$/.test(s) || _lineaAnunciaDraftWeb(s)) && !_lineaAnunciaRastroWeb(s)) return true;
   return false;
 }
 function _acortarLineaOracionesWeb(linea, maxChars){
@@ -4878,7 +4919,7 @@ function sanearTextoAgenteWeb(texto, opsExternas, pregunta){
   });
   var hayOferta = cajasTxt.some(_cajaOfreceDraftWeb);
   var hayCajaUsaBloque = hayOferta || cajasTxt.some(function(c){
-    return /\b(?:del\s+bloque|en\s+el\s+bloque|este\s+bloque|ese\s+comando|este\s+comando)\b/i.test(c);
+    return /\b(?:del\s+bloque|en\s+el\s+bloque|este\s+bloque|ese\s+comando|este\s+comando|el\s+texto\s+de\s+arriba|ese\s+texto|este\s+texto)\b/i.test(c);
   });
   var quitar = {};
   libres.forEach(function(idx){
@@ -4888,7 +4929,7 @@ function sanearTextoAgenteWeb(texto, opsExternas, pregunta){
     var kPrev = -1;
     for(var k = bl.ini - 1; k >= 0; k--){ if(lineas[k].trim()){ kPrev = k; break; } }
     var prev = kPrev >= 0 ? lineas[kPrev].trim() : "";
-    var anunciaRastro = Boolean(prev && (RE_ANUNCIA_RASTRO_WEB.test(prev) || RE_INTRO_SOLO_RASTRO_WEB.test(prev)));
+    var anunciaRastro = _lineaAnunciaRastroWeb(prev);
     var clase = clasificarBloqueInformeWeb(bl.lang, bl.cuerpo, _lineaAnunciaDraftWeb(prev), Boolean(hayOferta || hayCajaUsaBloque), esInf, anunciaRastro);
     if(clase === "draft") return;
     if(clase === "desenvolver"){
@@ -5054,9 +5095,9 @@ function sanearTextoAgenteWeb(texto, opsExternas, pregunta){
   }
   return lineas.join("\n").replace(/\n{3,}/g, "\n\n").replace(/\s+$/, "");
 }
-function opcionesDe(texto, pregunta){
+function opcionesDe(texto, pregunta, opsExternas){
   var orig = String(texto || "");
-  var saneado = sanearTextoAgenteWeb(orig, null, pregunta);
+  var saneado = sanearTextoAgenteWeb(orig, opsExternas || null, pregunta);
   var lista = [], fuera = [], vistas = {}, dentro = false, ultOpc = -1;
   saneado.split("\n").forEach(function(l){
     if(RE_CERCO.test(l)){ dentro = !dentro; fuera.push(l); return; }
@@ -5101,9 +5142,9 @@ function opcionesDe(texto, pregunta){
   var cuerpoFinal = (lista.length || saneado !== orig.replace(/\s+$/, "")) ? fuera.join("\n").replace(/\s+$/, "") : null;
   return {lista: lista, cuerpo: cuerpoFinal, antes: antes, despues: despues};
 }
-function draftsDe(texto){
+function draftsDe(texto, opsExternas, pregunta){
   var esInf = esInformeTareaWeb(texto);
-  var saneado = sanearTextoAgenteWeb(texto);
+  var saneado = sanearTextoAgenteWeb(texto, opsExternas || null, pregunta);
   var fuera = [], bloques = [], partes = [], segTexto = [], vioDraft = false;
   var cur = null, curLang = "", curPrev = "", idxUltimoDraft = -1;
   function volcarTexto(){
@@ -5115,7 +5156,7 @@ function draftsDe(texto){
     var m = RE_CERCO.exec(l);
     if(m){
       if(cur !== null){
-        var anunciaRastro = Boolean(curPrev && (RE_ANUNCIA_RASTRO_WEB.test(curPrev) || RE_INTRO_SOLO_RASTRO_WEB.test(curPrev)));
+        var anunciaRastro = _lineaAnunciaRastroWeb(curPrev);
         var clase = clasificarBloqueInformeWeb(curLang, cur, _lineaAnunciaDraftWeb(curPrev), true, esInf, anunciaRastro);
         if(clase === "draft"){
           var bTxt = cur.join("\n");
@@ -5317,7 +5358,7 @@ function cajasDe(m){
      cc.tr === m.tramos && cc.trN === trLen && cc.pr === pregM){
     return cc.val;
   }
-  var o = opcionesDe(m.texto, pregM);
+  var o = opcionesDe(m.texto, pregM, m.opciones);
   if(m.opciones && m.opciones.length){
     var lnsM = String(sanearTextoAgenteWeb(m.texto, m.opciones, pregM) || "").split("\n");
     var libM = _fueraDeBloquesWeb(lnsM);
@@ -16368,7 +16409,7 @@ function pintarNotiPush(){
   $("nmtitulo").textContent = unaLinea(p.titulo || (c.noti ? tituloNoti(c.noti) : "") ||
                                        (c.m ? "flaudio · " + c.tema : "aviso"), 90);
   var o = c.m ? cajasDe(c.m) : opcionesDe(c.texto);
-  var dr = draftsDe(o.lista.length && o.cuerpo !== null ? (o.despues ? o.antes : o.cuerpo) : c.texto);
+  var dr = draftsDe(o.lista.length && o.cuerpo !== null ? (o.despues ? o.antes : o.cuerpo) : c.texto, o.lista, c.m ? c.m.pregunta : null);
   var cu = $("nmcuerpo");
   cu.innerHTML = "";
   if(dr.bloques.length && dr.partes && dr.partes.length){
@@ -23203,6 +23244,9 @@ window.__agente = {
   ponerPartes: function(p){ partesVistas = p || null; },
   partesDistintas: partesDistintas, partePintable: partePintable, aplicarPartes: aplicarPartes,
   draftsDe: draftsDe, sanearTextoAgenteWeb: sanearTextoAgenteWeb, esBloqueDraftRealWeb: esBloqueDraftRealWeb,
+  esComentarioScriptWeb: esComentarioScriptWeb, clasificarBloqueInformeWeb: clasificarBloqueInformeWeb,
+  _pareceBloqueScriptORastroWeb: _pareceBloqueScriptORastroWeb, _lineaAnunciaDraftWeb: _lineaAnunciaDraftWeb,
+  _lineaAnunciaRastroWeb: _lineaAnunciaRastroWeb,
   esCajaAbstractaOEcoSinAccionWeb: esCajaAbstractaOEcoSinAccionWeb, rescatarCajasRealesDeTramosWeb: rescatarCajasRealesDeTramosWeb,
   lanBase: function(){ return lan.base; }, temaActivo: function(){ return temaActivo(); },
   suscribirStream: suscribirStream,

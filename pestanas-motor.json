@@ -2345,8 +2345,8 @@
       "effort": "high"
     },
     "direct": {
-      "motor": "claude",
-      "modelo": "sin modelo"
+      "motor": "gemini-4-neon",
+      "modelo": "gemini-4-neon"
     },
     "direct#2": {
       "motor": "claude",
@@ -2375,8 +2375,9 @@
       "effort": "low"
     },
     "personal": {
-      "motor": "claude",
-      "modelo": "sin modelo"
+      "motor": "agy",
+      "modelo": "gemini-4-hydrogen",
+      "effort": "low"
     },
     "plata": {
       "motor": "claude",
