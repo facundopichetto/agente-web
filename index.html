@@ -13,8 +13,8 @@
 <meta http-equiv="expires" content="0">
 <meta name="referrer" content="no-referrer">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="agente-web-version" content="4.707">
-<link rel="manifest" href="manifest.json?v=4.707">
+<meta name="agente-web-version" content="4.708">
+<link rel="manifest" href="manifest.json?v=4.708">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -27,7 +27,7 @@
      el texto del chat va en la paleta fluo (resaltar()): **negrita** amarilla, `code` cian, ## magenta,
      tablas con cabecera y filas alternadas, --- verde tenue, [tag] verde, ORDEN:/PROPUESTA: amarillo.
      lo chequea `python3 -m recetas.prueba_web_color` (va adentro de prueba_web). -->
-<link id="cssppal" rel="stylesheet" href="estilos.css?v=4.707">
+<link id="cssppal" rel="stylesheet" href="estilos.css?v=4.708">
 <link id="csstema" rel="stylesheet" href="tema-facu.css?v=4.682">
 <link id="cssstreamv2" rel="stylesheet" href="stream-v2.css?v=6">
 <style id="css-dock-mac">
@@ -659,8 +659,8 @@ var AUTO = "auto";
 // la general: puerta de entrada sin tema fijo. en el layout se guarda como `auto`, se muestra `general`
 var ETIQUETA = {auto: "general"};
 var RE_TEMA = /^\s*tema\s+([\w\/#-]+)\s*:\s*/i;
-// nombres (NOMBRES.md): un **motor** es `tema/motor` (`awtomic/qa`) y vive adentro de su tema padre:
-// comparte el log del padre y la pestaña del padre lo muestra. `awtomic-qa` es el alias viejo.
+// nombres (NOMBRES.md): un **motor** es `tema/motor` (`awtomic/qa`) y tiene su propia pestaña y su propio
+// log (`logs/chat-awtomic-qa.jsonl`), completamente aislado de su tema padre (`awtomic`). `awtomic-qa` es el alias viejo.
 // 2265 {clon} (facundo, 2026-09-23: "dos pestañas de awtomic a la vez"): un **clon** es `tema#N`
 // (`awtomic#2`). es la MISMA pestaña dos veces: mismo tema, misma carpeta, mismas reglas, misma cuenta;
 // lo unico propio es la charla (`logs/chat-awtomic#2.jsonl`) y el carril de la cola. el alta y la baja
@@ -2047,15 +2047,15 @@ function ponerTabs(reintento){
 function temaActivo(){ return activo; }
 // `auto` junta lo que no tiene pestaña propia: nada desaparece cuando el daemon clasifica a un tema
 // que facundo no abrio.
-// la general junta lo que mando ella (sin prefijo) y lo que no tiene pestaña propia
-// un motor (`awtomic/qa`) cae ademas en la pestaña de su tema padre (`awtomic`): comparten la charla.
-// al reves no: la pestaña del motor muestra solo lo suyo (es el filtro por motor).
+// la general junta lo que mando ella (sin prefijo) y lo que no tiene pestaña propia.
+// cada pestaña —incluidos motores (`awtomic/qa`) y clones (`awtomic#N`)— esta estrictamente aislada:
+// un mensaje de `awtomic/qa` vive SOLO en `awtomic/qa` y nunca cae en `awtomic`.
 function deEstaTab(tm, tab){
   var nTm = typeof normTema === "function" ? normTema(tm) : tm;
   var nTab = typeof normTema === "function" ? normTema(tab) : tab;
-  if(esDirectTab(nTm) || esDirectTab(nTab)) return nTm === nTab;
-  if(nTab === AUTO) return nTm === AUTO || (tabs.indexOf(nTm) < 0 && tabs.indexOf(padreTema(nTm)) < 0);
-  return nTm === nTab || padreTema(nTm) === nTab;
+  if(typeof esDirectTab === "function" && (esDirectTab(nTm) || esDirectTab(nTab))) return nTm === nTab;
+  if(nTab === AUTO) return nTm === AUTO || tabs.indexOf(nTm) < 0;
+  return nTm === nTab;
 }
 
 // ---------- barra ----------
@@ -3865,13 +3865,10 @@ function esEstadoTransitorio(m){
 // pestañas abiertas la misma fila llegaba en `msgsHist.awtomic` y en `msgsHist["awtomic/qa"]`, con otro `id` y
 // otra `clave`, y la pestaña del padre pintaba la tira entera dos veces. la identidad de una fila es la del
 // jsonl (hora de envio + pregunta + respuesta), no la de la pestaña que la bajo, y se pinta UNA copia.
-// {pestanas-sin-vaiven}: la identidad lleva el DUEÑO DEL LOG (`logDe`). una sub de ticket (`awtomic#130`) hereda copias de
-// filas de `awtomic` a proposito (`heredado_de`): son de logs distintos y las dos pestañas las muestran. sin el dueño la
-// copia de la sub le ganaba a la original (`duenosFila`) y el mensaje se iba de `awtomic` y volvia segun que pestaña
-// habia cargado primero. solo comparten dueño un tema y su motor (`awtomic` y `awtomic/qa`), que si son UN jsonl.
+// {pestanas-sin-vaiven}: la identidad lleva el DUEÑO DEL LOG (`logDe`). cada pestaña —incluidos motores
+// (`awtomic/qa` -> `chat-awtomic-qa.jsonl`) y clones (`awtomic#130`)— tiene su propio jsonl aislado.
 function logDe(t){
-  var n = normTema(t || ""), m = /#\d+$/.exec(n);
-  return n.split("#")[0].split("/")[0] + (m ? m[0] : "");
+  return normTema(t || "");
 }
 function filaId(f, t){
   return "f:" + (f.ts || "") + "|" + hashTexto(String(f.pregunta || "") + "\n" + String(f.respuesta || "")) +
@@ -8769,24 +8766,47 @@ function recibirChat(tema, d){
   var t = normTema(tema), filas = ((d && d.filas) || []).slice(), out = [], resp = {};
   if(d && (d.clear_ts || d.clear_epoch)) sincronizarCorteClear(t, d.clear_ts, d.clear_epoch);
   var infoCl = chatClearInfo(t), cTs = (infoCl && infoCl.ts) ? String(infoCl.ts) : "", cMs = chatClearMs(t);
-  if(esDirectTab(t) || t === "flos"){
-    var esClonDir = esDirectTab(t) && esClon(t);
+  var esDir = (typeof esDirectTab === "function") && esDirectTab(t);
+  var tBase = t.split("#")[0];
+  var tEsMotor = tBase.indexOf("/") >= 0;
+  if(esDir || t === "flos"){
+    var esClonDir = esDir && esClon(t);
     filas = filas.filter(function(f){
       if(!f) return false;
       var ft = f.tema ? normTema(f.tema) : "";
       var rLow = String(f.respuesta || "").trim().toLowerCase();
       var mTagDir = /^\[(?:direct|flos\/sos|flos-sos)(#\d+)?\]/.exec(rLow);
-      var esFilaDir = (esDirectTab(ft) || String(f.motor || "").toLowerCase() === "sos" || !!mTagDir);
+      var esFilaDir = ((typeof esDirectTab === "function" && esDirectTab(ft)) || String(f.motor || "").toLowerCase() === "sos" || !!mTagDir);
       if(t === "flos") return !esFilaDir;
       if(esClonDir){
         if(!ft && !mTagDir) return true;
         if(!esFilaDir) return false;
-        var ftClon = esDirectTab(ft) ? ft : ("direct" + ((mTagDir && mTagDir[1]) || ""));
+        var ftClon = (typeof esDirectTab === "function" && esDirectTab(ft)) ? ft : ("direct" + ((mTagDir && mTagDir[1]) || ""));
         return ftClon === t;
       }
       if(!esFilaDir) return false;
-      var ftBase = esDirectTab(ft) ? ft : ("direct" + ((mTagDir && mTagDir[1]) || ""));
+      var ftBase = (typeof esDirectTab === "function" && esDirectTab(ft)) ? ft : ("direct" + ((mTagDir && mTagDir[1]) || ""));
       return ftBase === "direct";
+    });
+  } else if(t && t !== AUTO){
+    filas = filas.filter(function(f){
+      if(!f) return false;
+      var ft = f.tema ? normTema(f.tema) : "";
+      var mot = String(f.motor || "").trim().toLowerCase();
+      var rRaw = String(f.respuesta || "").trim();
+      var mTag = /^\[([\w\/#-]+)\]/.exec(rRaw);
+      var tagT = (mTag && typeof esTema === "function" && esTema(mTag[1])) ? normTema(mTag[1]) : "";
+      var ftMot = (ft && ft.split("#")[0].indexOf("/") >= 0) ? ft
+        : (tagT && tagT.split("#")[0].indexOf("/") >= 0) ? tagT
+        : ((mot === "qa" && (tBase === "awtomic" || tBase === "awtomic/qa")) ? ("awtomic/qa" + (esClon(ft) ? ("#" + clonN(ft)) : "")) : "");
+      if(tEsMotor){
+        if(ftMot) return ftMot === t;
+        if(ft && ft !== t) return false;
+        if(tagT && tagT !== t) return false;
+        return true;
+      }
+      if(ftMot) return false;
+      return true;
     });
   }
   // por la hora de ENVIO (1191): el daemon ya las publica ordenadas asi, esto cubre los archivos viejos
@@ -8866,6 +8886,14 @@ function recibirChat(tema, d){
     }
   });
   var previasHist = msgsHist[t] || [];
+  if(t && t !== AUTO && previasHist.length){
+    previasHist = previasHist.filter(function(m){
+      if(!m || !m.filaTema) return true;
+      var fm = normTema(m.filaTema);
+      if(tEsMotor) return fm === t;
+      return fm.split("#")[0].indexOf("/") < 0;
+    });
+  }
   if(cTs || cMs > 0){
     previasHist = previasHist.filter(function(m){
       var mTs = String((m && (m.ts_envio || m.iso)) || "");
