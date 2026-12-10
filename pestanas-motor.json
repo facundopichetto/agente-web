@@ -2311,8 +2311,9 @@
   },
   "ultimos": {
     "awtomic": {
-      "motor": "claude",
-      "modelo": "opus"
+      "motor": "agy",
+      "modelo": "gemini-4-hydrogen",
+      "effort": "low"
     },
     "awtomic#100": {
       "motor": "claude",
@@ -2376,8 +2377,8 @@
     },
     "personal": {
       "motor": "agy",
-      "modelo": "gemini-4-hydrogen",
-      "effort": "low"
+      "modelo": "gemini-4-carbon",
+      "effort": "medium"
     },
     "plata": {
       "motor": "claude",
