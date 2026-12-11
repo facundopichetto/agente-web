@@ -13,8 +13,8 @@
 <meta http-equiv="expires" content="0">
 <meta name="referrer" content="no-referrer">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="agente-web-version" content="4.710">
-<link rel="manifest" href="manifest.json?v=4.710">
+<meta name="agente-web-version" content="4.711">
+<link rel="manifest" href="manifest.json?v=4.711">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -27,7 +27,7 @@
      el texto del chat va en la paleta fluo (resaltar()): **negrita** amarilla, `code` cian, ## magenta,
      tablas con cabecera y filas alternadas, --- verde tenue, [tag] verde, ORDEN:/PROPUESTA: amarillo.
      lo chequea `python3 -m recetas.prueba_web_color` (va adentro de prueba_web). -->
-<link id="cssppal" rel="stylesheet" href="estilos.css?v=4.710">
+<link id="cssppal" rel="stylesheet" href="estilos.css?v=4.711">
 <link id="csstema" rel="stylesheet" href="tema-facu.css?v=4.682">
 <link id="cssstreamv2" rel="stylesheet" href="stream-v2.css?v=6">
 <style id="css-dock-mac">
@@ -9400,6 +9400,7 @@ function alVolver(){
   colaReanudar();   // 3814 {cola-sin-desfase}: la cola se confirma ya, sin esperar el golpe de 2 s ni un backoff viejo
   if(selTxViva()){ selTxSync = true; return; }   // 1622: volver al foco no le apaga la seleccion a facundo
   if(Date.now() - syncUlt < 1200) return;
+  if(lan.base && ticAlgunaVisible()) ticketsFresco("foco");   // al volver al foco refresca CX/MVP/QA directo desde Jira
   if(red.caida){ redProbar(); return; }   // 4214: con la red caida se vuelve a probar la lan primero
   sincronizar(false).catch(function(e){ fallaRed("sync", e); });
 }
@@ -18539,13 +18540,19 @@ function ticGente(x){
 // 2220 {ticket} (facundo, 2026-09-27: "tocar un ticket en cualquier lista o widget del board abre la
 // subpestaña de ese ticket"): la CLAVE (`CX-5129`) es el botón que salta a su sub (la crea o la desarchiva);
 // el resto de la fila sigue abriendo la ficha de siempre, que además tiene la acción de saltar.
-function ticFila(x, gente){
+function ticDeltaS(d){
+  var b = d && d._recibido_ms;
+  if(!b) return 0;
+  return Math.max(0, Math.floor((Date.now() - b) / 1000));
+}
+function ticFila(x, gente, deltaS){
+  var hs = (typeof x.hace_s === "number" && isFinite(x.hace_s)) ? x.hace_s + (deltaS || 0) : x.hace_s;
   return it({tipo: "ticket", tema: "awtomic", d: x},
     // {pulida-mobile}: renglon de datos (clave, estado como chip, hace, gente) y debajo el titulo en peso normal
     '<span class="ticfila"><span class="tichead">' +
     '<span class="c b" data-ticket="' + esc(x.key) + '" title="abrir la pestaña ' +
     esc(ticketNorm(x.key) || x.key) + '">' + esc(x.key) + '</span> <span class="ticchip ' + (x.cerrado ? "v" : "a") + '">' +
-    esc(x.estado) + '</span> <span class="g">' + haceSeg(x.hace_s) + "</span>" +
+    esc(x.estado) + '</span> <span class="g">' + haceSeg(hs) + "</span>" +
     (gente ? '<span class="ticgente">' + ticGente(x) + "</span>" : "") + "</span>" +
     '<span class="tictit">' + esc(x.titulo) + "</span></span>");
 }
@@ -18560,14 +18567,16 @@ function cajaTic(clave, d){
   var tit = TIC_CAJAS[clave];
   if(!d || d.sin_datos) return caja(tit, "", vacio("sin jira_mine.json"), false, clave);
   var gente = clave === "tickets_cx";
+  var deltaS = ticDeltaS(d);
   var vis = ticFiltrar(clave, d.filas || []);
-  var filas = limFilas(clave, vis.map(function(x){ return ticFila(x, gente); }));
+  var filas = limFilas(clave, vis.map(function(x){ return ticFila(x, gente, deltaS); }));
   var f = wset(clave, "estado");
   if(!filas.length) filas.push(vacio(f && f !== "abiertos" && f !== "todos" ? "nada en " + f : "nada en curso"));
+  var cacheS = (typeof d.cache_s === "number" && isFinite(d.cache_s) ? d.cache_s : 0) + deltaS;
   var ese = '<span class="c b">' + vis.length + "</span> " +
             '<span class="g">ticket' + (vis.length === 1 ? "" : "s") +
             (f && f !== "abiertos" ? " \u00b7 " + esc(f) : "") + "</span>" +
-            (d.cache_s > 1800 ? ' <span class="g">cache ' + haceSeg(d.cache_s) + "</span>" : "") +
+            (cacheS > 300 ? ' <span class="g">cache ' + haceSeg(cacheS) + "</span>" : "") +
             (ticAviso ? ' <span class="a" title="' + esc(ticAviso) + '">cache</span>' : "");
   return caja(tit, ese, filas.join(""), false, clave);   // {pulida-mobile}: cada fila es un bloque, sin `\n` entre medio
 }
@@ -18584,10 +18593,20 @@ function cajaTicQA(d){ return cajaTic("tickets_qa", d); }
 // contesta, queda a la vista lo cacheado con lo que haya y la marca `cache` en el header: la caja no se rompe
 // ni queda en blanco nunca. `TIC_TTL` evita que dos gestos seguidos disparen dos pedidos (el server tiene su
 // propio freno de 10 s) y `TIC_HOLD` evita que el repintado de 30 s pise lo fresco con el widgets.json anterior.
-var TIC_TTL = 5000, TIC_HOLD = 20000;
+var TIC_TTL = 5000, TIC_HOLD = 90000;
 var ticPidiendo = false, ticUlt = 0, ticAviso = null, ticFresco = null;
 function ticClaves(){ return Object.keys(TIC_CAJAS); }
 function ticEsCaja(c){ return !!TIC_CAJAS[c]; }
+function ticAlgunaVisible(){
+  return ticClaves().some(function(c){ return !ocultoW(c) && !wset(c, "plegado"); });
+}
+function ticDebeMantenerFresco(fr, ent){
+  if(!fr) return false;
+  var tf = fr.jira_ts ? fecha(fr.jira_ts) : 0;
+  var te = ent && ent.jira_ts ? fecha(ent.jira_ts) : 0;
+  if(tf && te) return tf > te;
+  return !!(ticFresco && Date.now() - ticFresco.t < TIC_HOLD);
+}
 function ticGirar(on){
   if(refrescando) return;   // el `[↻]` ya maneja su propia animacion
   ticClaves().forEach(function(c){
@@ -18621,14 +18640,23 @@ function ticketsFresco(motivo, forzar){
                 "application/vnd.github.raw+json").then(function(r){
     var j = r && r.json;
     if(!j || !ticClaves().some(function(c){ return j[c]; })) return false;
+    var ahoraT = Date.now();
     ticAviso = j.aviso || null;
     var d = {};
-    ticClaves().forEach(function(c){ if(j[c]) d[c] = j[c]; });
-    ticFresco = {t: Date.now(), d: d};
+    ticClaves().forEach(function(c){
+      if(j[c]){
+        var x = Object.assign({}, j[c], {_recibido_ms: ahoraT});
+        d[c] = x;
+      }
+    });
+    ticFresco = {t: ahoraT, d: d};
     if(widDatos) ticClaves().forEach(function(c){ if(d[c]) widDatos[c] = d[c]; });
     ticPintar();
-    return !!j.fresco;
-  }, function(){ return false; }).then(function(v){
+    return true;
+  }, function(){
+    if(forzar){ ticAviso = "no se pudo refrescar desde jira"; ticPintar(); }
+    return false;
+  }).then(function(v){
     ticPidiendo = false; ticGirar(false);
     return v;
   });
@@ -20019,9 +20047,20 @@ function pintarWidgets(d, err){
   if(d) widDatos = d;
   d = widDatos;
   if(d && d.igcola) limpiarIgCola(d.igcola);
-  // 1883 {periodo}: lo que acaba de bajar fresco de jira manda sobre el `widgets.json` del script de 60 s
-  if(d && ticFresco && Date.now() - ticFresco.t < TIC_HOLD)
-    for(var kt in ticFresco.d) d[kt] = ticFresco.d[kt];
+  // 1883 {periodo}: lo que acaba de bajar fresco de jira manda sobre un `widgets.json` mas viejo (por `jira_ts` o `TIC_HOLD`)
+  if(d && ticFresco){
+    var mantuvoAlguno = false;
+    for(var kt in ticFresco.d){
+      if(ticDebeMantenerFresco(ticFresco.d[kt], d[kt])){
+        d[kt] = ticFresco.d[kt];
+        mantuvoAlguno = true;
+      }
+    }
+    if(!mantuvoAlguno && Date.now() - ticFresco.t >= TIC_HOLD){
+      ticFresco = null;
+      ticAviso = null;
+    }
+  }
   itemsW = {}; itemN = 0;            // los items del repintado anterior ya no existen
   var t0 = fecha(d.ts);
   var edad = t0 ? haceSeg((Date.now() - t0) / 1000) : "?";
@@ -20094,9 +20133,17 @@ function refrescarWidgets(clave){
     var n = document.querySelector('#widgets [data-ref="' + (clave || "").replace(/"/g, "") + '"]');
     if(n) n.classList.remove("girando");
   }
-  // 1883 {periodo}: el `[↻]` de una caja de jira primero le pega a jira (asi `widgets.json` se arma con lo de recien)
-  var antes = ticEsCaja(clave) ? ticketsFresco("[↻]", true) : Promise.resolve(false);
-  return antes.then(function(){ return cargarWidgets(true); }).catch(function(e){
+  // 1883 {periodo}: el `[↻]` de una caja de jira le pega directo a `tickets.json?fresco=1` (~1 s) sin forzar
+  // el armado completo de `widgets.json?fresco=1` (que antes vencia el timeout y tiraba la LAN). Solo cae a
+  // `cargarWidgets(true)` si no hay LAN o si `tickets.json` falla.
+  if(ticEsCaja(clave) && lan.base){
+    return ticketsFresco("[↻]", true).then(function(ok){
+      return ok ? undefined : cargarWidgets(true);
+    }).catch(function(e){
+      if(ruidoso(e)) pintarWidgets(null, e.message);
+    }).then(listo, function(e){ listo(); throw e; });
+  }
+  return cargarWidgets(true).catch(function(e){
     if(ruidoso(e)) pintarWidgets(null, e.message);
   }).then(listo, function(e){ listo(); throw e; });
 }
@@ -20118,22 +20165,38 @@ function cargarVotaciones(){
 // 1841 (facundo, 2026-09-17: "el widget no refresca cuando toco en refrescar"): por la lan el endpoint servia el json
 // que dejo el script de 60 s, asi que tres toques seguidos traian lo mismo (mismo `ts`, mismo etag). con `fresco`
 // (el `[↻]`) va `?fresco=1` y el daemon lo arma en el momento, cero tokens. sin lan (buzon) se baja lo publicado.
+var widEnVuelo = null, widSeq = 0;
 function cargarWidgets(fresco){
+  if(!fresco && widEnVuelo) return widEnVuelo;
   widUlt = Date.now();
+  var seq = ++widSeq;
   var q = fresco && lan.base ? "?fresco=1" : "";
-  return api("GET", "/repos/" + REPO + "/contents/widgets.json" + q, null, fresco ? null : etagWid,
+  var p = api("GET", "/repos/" + REPO + "/contents/widgets.json" + q, null, fresco ? null : etagWid,
              "application/vnd.github.raw+json").then(function(r){
+    if(seq < widSeq) return;   // respuesta vieja que llego despues de un pedido mas nuevo
     if(r.status === 304){ pintarWidgets(null); return; }
+    var j = r.json;
+    if(!fresco && j && widDatos && j.ts && widDatos.ts){
+      var tj = fecha(j.ts), tw = fecha(widDatos.ts);
+      if(tj && tw && tj < tw) return;   // nunca pisar datos frescos de la LAN con un snapshot viejo del buzon
+    }
+    var ahoraW = Date.now();
+    if(j) ticClaves().forEach(function(c){ if(j[c]) j[c]._recibido_ms = ahoraW; });
     etagWid = r.etag;
-    lanAnuncio(r.json);
-    if(r.json && r.json.motor){
-      cfgMotor = r.json.motor;
+    lanAnuncio(j);
+    if(j && j.motor){
+      cfgMotor = j.motor;
       if($("tab-motor-fila")) pintarFilaMotor();
     }
-    selDesdeWidgets(r.json);   // 1407: respaldo del modal y del boton `votar` sin lan
-    pintarWidgets(r.json);
+    selDesdeWidgets(j);   // 1407: respaldo del modal y del boton `votar` sin lan
+    pintarWidgets(j);
     asegurarPestanasEnCurso();
   });
+  if(!fresco){
+    widEnVuelo = p.then(function(v){ widEnVuelo = null; return v; }, function(e){ widEnVuelo = null; throw e; });
+    return widEnVuelo;
+  }
+  return p;
 }
 
 // ---------- arrastrar una caja para reordenarla (facundo, 2026-09-12) ----------
