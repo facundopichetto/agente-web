@@ -13,8 +13,8 @@
 <meta http-equiv="expires" content="0">
 <meta name="referrer" content="no-referrer">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="agente-web-version" content="4.711">
-<link rel="manifest" href="manifest.json?v=4.711">
+<meta name="agente-web-version" content="4.712">
+<link rel="manifest" href="manifest.json?v=4.712">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -27,7 +27,7 @@
      el texto del chat va en la paleta fluo (resaltar()): **negrita** amarilla, `code` cian, ## magenta,
      tablas con cabecera y filas alternadas, --- verde tenue, [tag] verde, ORDEN:/PROPUESTA: amarillo.
      lo chequea `python3 -m recetas.prueba_web_color` (va adentro de prueba_web). -->
-<link id="cssppal" rel="stylesheet" href="estilos.css?v=4.711">
+<link id="cssppal" rel="stylesheet" href="estilos.css?v=4.712">
 <link id="csstema" rel="stylesheet" href="tema-facu.css?v=4.682">
 <link id="cssstreamv2" rel="stylesheet" href="stream-v2.css?v=6">
 <style id="css-dock-mac">
@@ -157,6 +157,32 @@ body.arrastrando-liscaja #sellistas {
   color: #000;
   background: rgba(0, 0, 0, 0.10);
   border-bottom-color: #000;
+}
+</style>
+<style id="css-derivado">
+/* 2026-12-14 {derivar-antes-del-modelo}: salto de un toque a la pestaña destino cuando se deriva un mensaje */
+.deriv-bar { margin: 6px 0 2px 0; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.deriv-ir {
+  background: rgba(57, 255, 20, 0.08);
+  color: var(--verde, #39ff14);
+  border: 1px solid var(--verde-tenue, #1d6b10);
+  border-radius: 4px;
+  padding: 3px 10px;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.35;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+.deriv-ir:hover, .deriv-ir:focus-visible {
+  background: rgba(57, 255, 20, 0.16);
+  border-color: var(--verde, #39ff14);
+  outline: none;
+}
+@media (pointer: coarse) {
+  .deriv-ir { min-height: 36px; padding: 4px 12px; }
 }
 </style>
 </head>
@@ -4086,6 +4112,16 @@ function botonAudioCabecera(m, player){
   });
   return b;
 }
+var RE_DERIVADO_WEB = /esto es de `([\w\/#-]+)`,\s*no de ac[áa]:\s*te dejo la respuesta entera en esa pesta[ñn]a/i;
+function destinoDerivadoDe(m){
+  if(!m || m.clase !== "agente") return null;
+  var d = m.derivado_a ? normTema(m.derivado_a) : "";
+  if(!d){
+    var md = RE_DERIVADO_WEB.exec(String(m.texto || ""));
+    if(md) d = normTema(md[1]);
+  }
+  return (d && typeof esTema === "function" && esTema(d)) ? d : null;
+}
 function nodoMsg(m){
   var div = document.createElement("div");
   div.className = "msg " + m.clase + (m.enviando ? " enviando" : "");
@@ -4103,7 +4139,9 @@ function nodoMsg(m){
   // pinta). mensajes viejos sin nodo: nada.
   // `f · 12:46 · iphone`: desde que dispositivo escribio facundo (1140). mensajes viejos sin `desde`: nada.
   // `f · 12:46 · iphone · app`: si escribio desde la pwa o desde safari/otro navegador (1215)
-  var info = (m.clase === "yo" ? [m.disp, m.modo] : [m.nodo]).filter(function(x){ return !!x; });
+  var derivDesdeEtq = (m.clase === "agente" && m.derivado_de)
+    ? ("desde " + (typeof visibleTab === "function" ? visibleTab(m.derivado_de) : m.derivado_de)) : null;
+  var info = (m.clase === "yo" ? [m.disp, m.modo] : [derivDesdeEtq, m.nodo]).filter(function(x){ return !!x; });
   if(info.length){
     var sp = document.createElement("span");
     sp.className = "nodo"; sp.textContent = " · " + info.join(" · ");
@@ -4253,6 +4291,22 @@ function nodoMsg(m){
   }
   // 2561 {hacerlo}: el pie `lo entendiste mal` (2417) ya no se pinta, y desde la 2566 tampoco la caja `ninguna,
   // entendieron mal`: el voto es el puntaje 0-5, y escribir cierra la ronda sin voto. `nodoAccMsg` queda para el revert.
+  var destDeriv = destinoDerivadoDe(m);
+  if(destDeriv){
+    var dbar = document.createElement("div");
+    dbar.className = "deriv-bar";
+    var dbtn = document.createElement("button");
+    dbtn.type = "button";
+    dbtn.className = "deriv-ir";
+    dbtn.dataset.irTab = destDeriv;
+    dbtn.textContent = "ir a " + (typeof visibleTab === "function" ? visibleTab(destDeriv) : destDeriv) + " →";
+    dbtn.addEventListener("click", function(e){
+      e.stopPropagation();
+      abrirTab(destDeriv);
+    });
+    dbar.appendChild(dbtn);
+    div.appendChild(dbar);
+  }
   if(acc && acc.lista.length) div.appendChild(nodoAcciones(m, acc.lista));
   if(ops && ops.lista.length) div.appendChild(nodoCajas(m, ops.lista));
   var dpcTxt = ops && ops.lista.length && ops.despues ? (auds.length ? sinMarcaAudio(ops.despues) : ops.despues) : "";
@@ -4270,7 +4324,7 @@ function nodoMsg(m){
   // en los mensajes de facundo sigue visible y automatico.
   var plAgente = [];
   auds.forEach(function(sa){ var p = playerAudio(sa, "escuchar"); div.appendChild(p); plAgente.push(p); });
-  if(!auds.length && audioEnCamino(m)){ var pc = playerEnCamino(); div.appendChild(pc); plAgente.push(pc); }
+  if(!auds.length && !destDeriv && audioEnCamino(m)){ var pc = playerEnCamino(); div.appendChild(pc); plAgente.push(pc); }
   if(audOcultoPorDefecto(m) && plAgente.length){
     // un solo boton por mensaje, aunque lleve varios audios: despliega/oculta todos juntos
     var tog = botonAudioCabecera(m, plAgente[0]);
@@ -4281,7 +4335,7 @@ function nodoMsg(m){
   }
   div.__msg = m;          // el menu contextual (delegado) lee el mensaje del nodo
   nodosCuerpo.forEach(function(elC){
-    if(m.clase === "agente") ponerCopiar(elC);   // 1214: `copiar` de un toque en links, claves y code
+    if(m.clase === "agente" && !destDeriv) ponerCopiar(elC);   // 1214: `copiar` de un toque en links, claves y code
     cargarImagenes(elC);
     cargarVideos(elC);
     cargarAudios(elC);
@@ -7451,6 +7505,7 @@ function firmaMsg(m){
     if(c && c.clase === m.clase && c.texto === m.texto && c.iso === m.iso && c.quien === m.quien
        && c.tag === m.tag && c.nodo === m.nodo && c.disp === m.disp && c.modo === m.modo
        && c.tema === m.tema && c.dur === m.duracion_s && c.cuello === m.cuello
+       && c.da === (m.derivado_a || null) && c.dd === (m.derivado_de || null)
        && c.opc === m.opciones && (!m.opciones || (m.opciones.length === c.opcL && m.opciones[c.opcL - 1] === c.opcU))
        && c.tr === m.tramos && (!m.tramos || (m.tramos.length === c.trL && m.tramos[c.trL - 1] === c.trU))){
       return c.val;
@@ -7459,11 +7514,13 @@ function firmaMsg(m){
   try{
     var val = JSON.stringify([m.clase, m.texto, m.iso, m.quien, m.tag, m.nodo, m.disp, m.modo, m.tema,
                            m.duracion_s, m.cuello, !!m.enviando, m.audio || null, m.audios || null,
+                           m.derivado_a || null, m.derivado_de || null,
                            m.opciones || null, m.tramos || null, m.tardes || null]);
     if(m && !m.enviando && !m.audio && !m.audios && !m.tardes){
       var ol = m.opciones ? m.opciones.length : 0, tl = m.tramos ? m.tramos.length : 0;
       m._fC = {clase: m.clase, texto: m.texto, iso: m.iso, quien: m.quien, tag: m.tag, nodo: m.nodo,
                disp: m.disp, modo: m.modo, tema: m.tema, dur: m.duracion_s, cuello: m.cuello,
+               da: m.derivado_a || null, dd: m.derivado_de || null,
                opc: m.opciones, opcL: ol, opcU: ol ? m.opciones[ol - 1] : null,
                tr: m.tramos, trL: tl, trU: tl ? m.tramos[tl - 1] : null, val: val};
     }
@@ -8903,6 +8960,10 @@ function recibirChat(tema, d){
       if(resp[cPuente]) return;
       resp[cPuente] = true;
     }
+    var mDeriv = RE_DERIVADO_WEB.exec(r);
+    var derivA = f.derivado_a ? normTema(f.derivado_a) : (mDeriv ? normTema(mDeriv[1]) : null);
+    var derivDe = f.derivado_de ? normTema(f.derivado_de) : null;
+    if(derivA) f.audio = null;
 
     // un mensaje partido en dos temas tuvo UNA sola respuesta: no se pinta dos veces
     var k = f.ts + "|" + hashTexto(r);
@@ -8915,15 +8976,26 @@ function recibirChat(tema, d){
                 clase: "agente", quien: QUIEN_AGENTE, texto: r, iso: f.ts_llegada || f.ts,
                 srv: fecha(f.ts_llegada || f.ts),
                 clave: "r:" + tFila + "|" + (f.ts_llegada || f.ts || "") + "|" + hashTexto(r),   // 1211: no por posicion
-                tema: tFila, explicito: true, tag: tFila, audio: esPuente ? null : (f.audio || null), nodo: nodo, tarea: f.tarea || null,
+                tema: tFila, explicito: true, tag: tFila, audio: (esPuente || derivA) ? null : (f.audio || null), nodo: nodo, tarea: f.tarea || null,
                 ts_envio: f.ts || null,   // 2417 {boton}: el `ts` de ESTA fila, lo unico que identifica el turno
                 audios_seg: f.audios_seg || null,
                 motor: f.motor || null, effort: f.effort || null, corrio: f.corrio || null,
                 modelo: f.nodo && f.modelo ? modeloCorto(f.modelo) : (f.modelo ? modeloCorto(f.modelo) : null),
                 duracion_s: f.duracion_s !== undefined ? f.duracion_s : null, cuello: f.cuello || null,
+                derivado_a: derivA, derivado_de: derivDe,
                 opciones: f.opciones || null, opc_id: f.opc_id || null, tramos: Array.isArray(f.tramos) && f.tramos.length ? f.tramos : null,
                 pregunta: f.pregunta || null,
                 tardes: Array.isArray(f.tardes) && f.tardes.length ? f.tardes : null});   // 2563: los `entendí` de despues del corte
+      if(derivA && derivA !== t && typeof esTema === "function" && esTema(derivA) && f.ts){
+        var srvMsD = fecha(f.ts_llegada || f.ts);
+        if(srvMsD && Date.now() - srvMsD < 180000){
+          var ckD = derivA + "|" + f.ts;
+          if(!_derivRefrescadas[ckD]){
+            _derivRefrescadas[ckD] = 1;
+            setTimeout(function(){ if(typeof cargarChatTemaSuave === "function") cargarChatTemaSuave(derivA); }, 150);
+          }
+        }
+      }
     }
   });
   var previasHist = msgsHist[t] || [];
@@ -8955,6 +9027,7 @@ function recibirChat(tema, d){
 // y su archivo igual da 404, el panel lo dice una vez, con el nombre del archivo que falta.
 var chat404 = {};
 var chatReqSeq = {};       // 6945: secuencia por pestaña para ignorar respuestas HTTP atrasadas fuera de orden
+var _derivRefrescadas = {};
 function _claveFilaCruda(f){
   return (f && f.ts ? String(f.ts) : "") + "|" + hashTexto(String((f && f.pregunta) || "") + "\n" + String((f && f.respuesta) || ""));
 }
@@ -8972,6 +9045,8 @@ function _enriquecerFilaCruda(nueva, vieja){
   if(!out.opc_id && vieja.opc_id) out.opc_id = vieja.opc_id;
   if((!out.tardes || !out.tardes.length) && vieja.tardes && vieja.tardes.length) out.tardes = vieja.tardes;
   if(!out.ts_llegada && vieja.ts_llegada) out.ts_llegada = vieja.ts_llegada;
+  if(!out.derivado_a && vieja.derivado_a) out.derivado_a = vieja.derivado_a;
+  if(!out.derivado_de && vieja.derivado_de) out.derivado_de = vieja.derivado_de;
   return out;
 }
 function mezclarFilasDia(prevFilas, nuevasFilas, desdeLan){
@@ -21326,7 +21401,7 @@ function menuTab(nodo, x, y){
   return menu(x, y, "pestaña " + visibleTab(t), ops, nodo);
 }
 function pedirMenuMsg(target, x, y){
-  if(target && target.closest && target.closest(".cp,.copiar")) return false;   // 1214: el hold del boton no abre menu
+  if(target && target.closest && target.closest(".cp,.copiar,.deriv-ir")) return false;   // 1214: el hold del boton no abre menu
   var n = target && target.closest && target.closest(".msg");
   return n ? menuMsg(n, x, y) : false;
 }
