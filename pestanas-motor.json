@@ -296,6 +296,7 @@
       "modelo": "cadena",
       "effort": "low",
       "cuenta": "awtomic",
+      "perfil_chat": "chat",
       "origen_motor": "cadena_fija",
       "origen_modelo": "cadena_fija",
       "origen_effort": "cadena_fija",
@@ -400,6 +401,7 @@
       "modelo": "cadena",
       "effort": "low",
       "cuenta": "awtomic",
+      "perfil_chat": "chat",
       "origen_motor": "cadena_fija",
       "origen_modelo": "cadena_fija",
       "origen_effort": "cadena_fija",
@@ -504,6 +506,7 @@
       "modelo": "cadena",
       "effort": "low",
       "cuenta": "awtomic",
+      "perfil_chat": "chat",
       "origen_motor": "cadena_fija",
       "origen_modelo": "cadena_fija",
       "origen_effort": "cadena_fija",
@@ -608,6 +611,7 @@
       "modelo": "cadena",
       "effort": "low",
       "cuenta": "awtomic",
+      "perfil_chat": "chat",
       "origen_motor": "cadena_fija",
       "origen_modelo": "cadena_fija",
       "origen_effort": "cadena_fija",
@@ -712,6 +716,7 @@
       "modelo": "cadena",
       "effort": "low",
       "cuenta": "awtomic",
+      "perfil_chat": "chat",
       "origen_motor": "cadena_fija",
       "origen_modelo": "cadena_fija",
       "origen_effort": "cadena_fija",
@@ -816,6 +821,7 @@
       "modelo": "cadena",
       "effort": "low",
       "cuenta": "awtomic",
+      "perfil_chat": "chat",
       "origen_motor": "cadena_fija",
       "origen_modelo": "cadena_fija",
       "origen_effort": "cadena_fija",
@@ -920,6 +926,7 @@
       "modelo": "cadena",
       "effort": "low",
       "cuenta": "awtomic",
+      "perfil_chat": "chat",
       "origen_motor": "cadena_fija",
       "origen_modelo": "cadena_fija",
       "origen_effort": "cadena_fija",
@@ -1024,6 +1031,7 @@
       "modelo": "cadena",
       "effort": "low",
       "cuenta": "personal",
+      "perfil_chat": "chat",
       "origen_motor": "cadena_fija",
       "origen_modelo": "cadena_fija",
       "origen_effort": "cadena_fija",
@@ -1172,6 +1180,7 @@
       "modelo": "cadena",
       "effort": "low",
       "cuenta": "personal",
+      "perfil_chat": "chat",
       "origen_motor": "cadena_fija",
       "origen_modelo": "cadena_fija",
       "origen_effort": "cadena_fija",
@@ -1276,6 +1285,7 @@
       "modelo": "cadena",
       "effort": "low",
       "cuenta": "personal",
+      "perfil_chat": "chat",
       "origen_motor": "cadena_fija",
       "origen_modelo": "cadena_fija",
       "origen_effort": "cadena_fija",
@@ -1380,6 +1390,7 @@
       "modelo": "cadena",
       "effort": "low",
       "cuenta": "personal",
+      "perfil_chat": "chat",
       "origen_motor": "cadena_fija",
       "origen_modelo": "cadena_fija",
       "origen_effort": "cadena_fija",
@@ -1484,6 +1495,7 @@
       "modelo": "cadena",
       "effort": "low",
       "cuenta": "personal",
+      "perfil_chat": "chat",
       "origen_motor": "cadena_fija",
       "origen_modelo": "cadena_fija",
       "origen_effort": "cadena_fija",
@@ -1588,6 +1600,7 @@
       "modelo": "cadena",
       "effort": "low",
       "cuenta": "personal",
+      "perfil_chat": "chat",
       "origen_motor": "cadena_fija",
       "origen_modelo": "cadena_fija",
       "origen_effort": "cadena_fija",
@@ -1692,6 +1705,7 @@
       "modelo": "cadena",
       "effort": "low",
       "cuenta": "personal",
+      "perfil_chat": "chat",
       "origen_motor": "cadena_fija",
       "origen_modelo": "cadena_fija",
       "origen_effort": "cadena_fija",
@@ -1796,6 +1810,7 @@
       "modelo": "cadena",
       "effort": "low",
       "cuenta": "personal",
+      "perfil_chat": "chat",
       "origen_motor": "cadena_fija",
       "origen_modelo": "cadena_fija",
       "origen_effort": "cadena_fija",
@@ -1900,6 +1915,7 @@
       "modelo": "cadena",
       "effort": "low",
       "cuenta": "personal",
+      "perfil_chat": "chat",
       "origen_motor": "cadena_fija",
       "origen_modelo": "cadena_fija",
       "origen_effort": "cadena_fija",
@@ -2004,6 +2020,7 @@
       "modelo": "cadena",
       "effort": "low",
       "cuenta": "personal",
+      "perfil_chat": "chat",
       "origen_motor": "cadena_fija",
       "origen_modelo": "cadena_fija",
       "origen_effort": "cadena_fija",
@@ -2108,6 +2125,7 @@
       "modelo": "cadena",
       "effort": "low",
       "cuenta": "personal",
+      "perfil_chat": "chat",
       "origen_motor": "cadena_fija",
       "origen_modelo": "cadena_fija",
       "origen_effort": "cadena_fija",
@@ -2212,6 +2230,7 @@
       "modelo": "cadena",
       "effort": "low",
       "cuenta": "personal",
+      "perfil_chat": "chat",
       "origen_motor": "cadena_fija",
       "origen_modelo": "cadena_fija",
       "origen_effort": "cadena_fija",
@@ -2350,8 +2369,8 @@
       "modelo": "gemini-4-neon"
     },
     "direct#2": {
-      "motor": "claude",
-      "modelo": "sin modelo"
+      "motor": "gemini-4-neon",
+      "modelo": "gemini-4-neon"
     },
     "flos": {
       "motor": "claude",
@@ -2377,8 +2396,7 @@
     },
     "personal": {
       "motor": "agy",
-      "modelo": "gemini-4-hydrogen",
-      "effort": "low"
+      "modelo": "agy"
     },
     "plata": {
       "motor": "claude",
@@ -2493,6 +2511,18 @@
         "gemini-4-carbon-medium",
         "--effort",
         "medium"
+      ]
+    },
+    "chat_analisis": {
+      "motor": "agy",
+      "modelo": "gemini-4-neon",
+      "effort": "high",
+      "rol": "pro",
+      "flags": [
+        "--model",
+        "gemini-4-neon-high",
+        "--effort",
+        "high"
       ]
     },
     "comandante": {
