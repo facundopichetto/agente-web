@@ -13,8 +13,8 @@
 <meta http-equiv="expires" content="0">
 <meta name="referrer" content="no-referrer">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="agente-web-version" content="4.716">
-<link rel="manifest" href="manifest.json?v=4.716">
+<meta name="agente-web-version" content="4.717">
+<link rel="manifest" href="manifest.json?v=4.717">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -27,7 +27,7 @@
      el texto del chat va en la paleta fluo (resaltar()): **negrita** amarilla, `code` cian, ## magenta,
      tablas con cabecera y filas alternadas, --- verde tenue, [tag] verde, ORDEN:/PROPUESTA: amarillo.
      lo chequea `python3 -m recetas.prueba_web_color` (va adentro de prueba_web). -->
-<link id="cssppal" rel="stylesheet" href="estilos.css?v=4.716">
+<link id="cssppal" rel="stylesheet" href="estilos.css?v=4.717">
 <link id="csstema" rel="stylesheet" href="tema-facu.css?v=4.682">
 <link id="cssstreamv2" rel="stylesheet" href="stream-v2.css?v=6">
 <style id="css-dock-mac">
@@ -4182,10 +4182,6 @@ function nodoMsg(m){
   var ops = m.clase === "agente" ? (textoSinAcc === m.texto ? cajasDe(m) : cajasDe({texto: textoSinAcc, opciones: m.opciones, tramos: m.tramos, pregunta: m.pregunta})) : null;
   var cuerpoOps = ops && ops.cuerpo !== null ? (ops.despues ? ops.antes : ops.cuerpo) : null;   // 3752: sin la prosa de abajo
   var dr = m.clase === "agente" ? draftsDe(cuerpoOps !== null ? cuerpoOps : textoSinAcc, ops ? ops.lista : m.opciones, m.pregunta) : {cuerpo: "", bloques: [], antes: null, despues: ""};
-  if(ops && ops.lista.length && ops.lista.every(esCajaEscupir) && !dr.bloques.length){
-    var lnsEsc = String(dr.cuerpo || "").split("\n");
-    if(!_hayDraftEnJuegoWeb(lnsEsc, _fueraDeBloquesWeb(lnsEsc), false, esInformeTareaWeb(textoSinAcc))) dr.bloques = [];
-  }
   var tieneDespuesDraft = Boolean(m.clase === "agente" && dr.bloques.length && dr.despues);
   var cuerpoTxt = m.clase === "agente" ? (tieneDespuesDraft ? (dr.antes || "") : dr.cuerpo) : (m.clase === "yo" ? sinMarcaMal(sinDictado(m.texto)) : textoSinAcc);
   var finalCuerpo = (m.clase === "agente" ? (ops && ops.despues ? ((dr.cuerpo || "") + "\n\n" + ops.despues).trim() : dr.cuerpo) : cuerpoTxt) || m.texto || "";
@@ -4502,712 +4498,46 @@ function purgarOpc(ahora){
   if(cambio) try{ localStorage.setItem("agente_opciones", JSON.stringify(opcHecho)); }catch(x){}
   return cambio;
 }
-// 1240 + 2026-12-08 {textos-y-cajas-de-raiz}: un draft de comment/slack/fix va en un bloque ```. lo de adentro no son
-// cajas, y la web lo pinta como bloque copiable (`draftsDe`) en su posición natural SIEMPRE arriba de las cajas.
-// 6473 + 6479 {solucion-integral-e-investigacion}: en pantalla se cortan de raiz los bloques ``` de rastro crudo de
-// comandos/salidas/verificacion ("la caja loca de python"), las cajas huerfanas `[escupir] rehacer el draft` cuando no
-// hay ningun draft en juego, los avisos `GUARD DE ESCRITURA:` sin draft, el texto/bloques colados abajo de `[escupir]`
-// y la informacion interna redundante de los mensajes de cierre (`integrado: rama ...`, `pediste:`/`quedo hecho:`/`dos lados:`/`no quedo: nada`).
+// 1240 + 2026-12-15 {frontend-tonto}: el frontend SOLO renderiza lo que manda el servidor.
+// Cero filtros destructivos duplicados de `guard_escritura.py`: no borra bloques ```, no borra tablas markdown,
+// no quita negritas/títulos, no recorta prosa por cantidad de líneas ni filtra cajas con blocklists en JS.
 var RE_CERCO = /^\s*(```|~~~)\s*([a-z0-9_-]{0,20})\s*$/i;
+var RE_PREFIJO_CERCO_WEB = /^(\s*(?:(?:vos|flaudio|claudio)\s*:\s*)?(?:\[[\w\/#-]+\]\s*)+|\s*(?:vos|flaudio|claudio)\s*:\s*)((?:```|~~~)\s*[a-z0-9_-]{0,20}\s*)$/i;
 var RE_NOTA_VERIFICADOR_WEB = /\[agy codigo:\s*(?:`([^`\n]+)`\s+la verifico:\s*`([^`\n]+)`[\s\S]*?tanteo\s+\d+\/\d+|[^\]]*?\(([a-z0-9_-]+):\s*(pasa|falla)\))\]/gi;
-var RE_ENCABEZADO_INFORME_WEB = /^\s*(?:\[[^\]\n]+\]\s+)?(?:termin[oó]\s+`?[\w#-]+|fall[oó]\s+`?[\w#-]+|listo\s*\(|`[^`\n]+`\s+(?:corri[oó]\s+pero\s+no\s+cierra|espera\s+a))/im;
-var RE_CIERRE_COMPLETAS_WEB = /^\s*(?:[-*•]\s*)?(?:\*\*|`)*(?:pediste|qued[oó]\s+hecho|no\s+qued[oó]|dos\s+lados)(?:\*\*|`)*\s*:/im;
-var RE_SENAL_INFORME_CUERPO_WEB = /(?:^\s*(?:Ronda\s+hecha\s*:|Rele[ií]\s+hoy\s+en\s+Jira\b|Jira\s+le[ií]do\s+hoy\s+por\s+REST\b|Le[ií]\s+los\s+\d+\s+tickets\b|Borrad?o?r?\s+el\s+form\s+de\s+prueba\b|Cerr[eé]\s+el\s+bastion\b)|(?:\bdej[eé]\s+la\s+entrada\s+en\s+`?ESTADO\.md`?|\banot[eé]\s+la\s+corrida\s+en\s+`?ESTADO\.md`?))/im;
-var RE_TXT_REHACER_DRAFT_WEB = /^(?:\[escupir(?:\s+[0-9a-f]{8})?\]\s*)?(?:(?:CX|MVP|SD|SUP)-\d+\s*:\s*)?rehacer\s+el\s+draft\s+con\s+lo\s+que\s+marc[oó]\s+el\s+guard\b/i;
-var RE_CAJA_REHACER_LINEA_WEB = /^\s*(?:[-*]\s+)?\**OPCI[OÓ]N\s+[A-P]\**\s*[:)\.]\**\s*(?:\[escupir(?:\s+[0-9a-f]{8})?\]\s*)?(?:(?:CX|MVP|SD|SUP)-\d+\s*:\s*)?rehacer\s+el\s+draft\s+con\s+lo\s+que\s+marc[oó]\s+el\s+guard\b/i;
-var RE_OFRECE_DRAFT_WEB = /\b(?:postear|posteo|subir|publicar|mandar|enviar|responder|contestar)\b([^\n.;:!?,]{0,55}?)\b(?:comment|comentario|mensaje|draft|borrador|slack|reply|respuesta|texto(?:\s+(?:exacto|en\s+ingl[eé]s|de\s+arriba|del\s+bloque|[ab]))?)\b/gi;
-var RE_NIEGA_DRAFT_WEB = /\b(?:sin|no|ni|nunca|jam[aá]s|tampoco|ning[uú]n|ningun[ao]s?|nada|evit(?:ar|ando|a|o|e)|antes\s+de|en\s+vez\s+de|en\s+lugar\s+de|salvo|excepto|cancelar|descartar|suspender|frenar|pendientes?\s+de|falta\s+de|filtro\s+de|regla\s+de|error\s+al|problema\s+al)\b/i;
-var RE_ANUNCIA_DRAFT_WEB = /(?:^\s*(?:en\s+el\s+|el\s+|este\s+es\s+el\s+|esta\s+es\s+la\s+|listo,?\s+el\s+|ac[aá]\s+(?:va|est[aá]|ten[eé]s|queda|te\s+dejo)\s+(?:el\s+|la\s+|tu\s+|un\s+|una\s+)?|te\s+dejo\s+(?:el\s+|la\s+|un\s+|una\s+)?|(?:te\s+)?(?:arm[eé]|prepar[eé]|redact[eé]|escrib[ií]|va|queda|qued[oó])\s+(?:el\s+|la\s+|un\s+|una\s+|este\s+|esta\s+)?|propuesta\s+de\s+|borrador\s+del\s+|texto\s+del\s+)?(?:comment|comentario|draft(?:-[a-z0-9_-]+)?|borrador|mensaje(?:\s+de\s+slack|\s+para\s+\w+)?|correo|mail|reply|texto|respuesta|versi[oó]n|traducci[oó]n|correcci[oó]n|resumen|plantilla|gu[ií]a|whatsapp|wsp|descargo|reclamo|carta|nota|copia)\b[^\n.:!?]{0,220}:\s*$|\b(?:comment|comentario|draft(?:-[a-z0-9_-]+)?|borrador|texto|respuesta|versi[oó]n|traducci[oó]n|resumen|plantilla|mensaje)\s+(?:qued[aó]|quedar[ií]a|ser[ií]a|dice|es(?:\s+este)?|list[oa]|propuesto|corregid[oa]|traducid[oa]|entero(?:\s+ac[aá]\s+abajo)?(?:\s+para\s+copiarlo)?|para\s+(?:copiar|postear|mandar|enviar|reenviar|pasar|compartir|subir)(?:le|lo|la|les|los|las|sel[oa]s?)?)\b[^\n]{0,180}:\s*$|\b(?:abr[ií]\s+este\s+link)\b[^\n]{0,80}:\s*$)/i;
-var RE_ANUNCIA_TEXTO_COPIABLE_WEB = /(?:\b(?:texto|respuesta|versi[oó]n|p[aá]rrafo|mensaje|borrador|draft|traducci[oó]n|correcci[oó]n|resumen|plantilla|gu[ií]a|whatsapp|wsp|descargo|reclamo|carta|nota|copia)\b[^\n]{0,160}?\b(?:corregid[oa]s?|traducid[oa]s?|actualizad[oa]s?|exact[oa]s?|textual(?:es)?|entero|completo|list[oa](?:\s+para\s+(?:copiar|mandar|enviar|reenviar|pasar|compartir|postear|publicar|pegar)(?:le|lo|la|les|los|las|sel[oa]s?)?)?|en\s+ingl[eé]s|en\s+espa[ñn]ol|en\s+castellano|para\s+(?:copiar|mandar|enviar|reenviar|pasar|compartir|postear|publicar|pegar)(?:le|lo|la|les|los|las|sel[oa]s?)?)\b|\b(?:list[oa]\s+)?para\s+(?:reenviar|pasar|mandar|enviar|compartir)(?:le|lo|la|les|los|las|sel[oa]s?)\b|\b(?:ac[aá]\s+(?:va|ten[eé]s|est[aá]|queda|te\s+dejo)|te\s+dejo|este\s+es|esta\s+es|(?:te\s+)?(?:arm[eé]|prepar[eé]|redact[eé]|escrib[ií]))\s+(?:el\s+|la\s+|tu\s+|un\s+|una\s+|este\s+|esta\s+)?(?:texto|respuesta|versi[oó]n|traducci[oó]n|correcci[oó]n|borrador|draft|comment|comentario|mensaje|correo|mail|plantilla|whatsapp|wsp|descargo|reclamo|carta)\b)/i;
-var RE_INICIO_MENSAJE_EXTERNO_WEB = /^\s*(?:\[flaudio\]\s+\S|(?:\[flaudio\]\s*)?(?:hola\b|che[,!\s]|hey[,!\s]|hi[,!\s]|buen\s+d[ií]a\b|buen(?:os|as)\s+(?:d[ií]as|tardes|noches)\b|buenas[,!\s]|estimad[oa]s?\b|querid[oa]s?\b|te\s+(?:paso|mando|cuento|aviso|comparto)\b)|(?:from|to|subject|asunto)\s*:)/i;
-var RE_MARCA_INFORME_DURA_ES_WEB = /(?:ESTADO\.md|^\s*[-*•]\s*\*\*[^*\n]+\*\*|\b(?:necesita\s+password|campo\s+de\s+respaldo|esta\s+orden\s+ya|caja\s+ofrecida|dej[eé]\s+la\s+entrada\s+en|borr[eé]\s+el\s+form\s+de\s+prueba|cerr[eé]\s+el\s+bastion|rele[ií]\s+(?:hoy\s+en\s+jira|el\s+ticket)|corr[ií]\s+(?:el|la|las|los)\s+(?:script|test|prueba|suite))\b)/im;
-var RE_MARCA_INFORME_TAREA_ES_WEB = /(?:ESTADO\.md|^\s*[-*•]\s*\*\*[^*\n]+\*\*|\b(?:necesita\s+password|campo\s+de\s+respaldo|esta\s+orden\s+ya|caja\s+ofrecida|prob[eé]|rele[ií]|corr[ií]|borr[eé]|cerr[eé]|anot[eé])\b)/im;
-var RE_NO_ANUNCIA_DRAFT_WEB = /(?:^|\s)(?:sin\s+verificar|sin\s+probar|pendientes?|faltan?\s+verificar|quedan?\s+\d+\s+tickets?|respuesta\s+nueva\s+de\s+un\s+dev|esto\s+lo\s+dej[eé])(?=\s|[.,;:!?)]|$)/i;
-var RE_ANUNCIA_RASTRO_WEB = /(?:\bsalida\s+de\b|\bresultado\s+de\s+`?(?:python|sh\s|\.\/|scripts\/|curl|git)\b|\bcorrida\s+(?:real|en\s+vivo)\b|\bevidencia\s+(?:real|en\s+vivo)\b|\bcomandos?\s+(?:corridos?|ejecutados?)\b|\bse\s+evalu[oó]\s+con\b|\bcomando\s+listo\b|\bprueba\s+sobre\s+una\s+suscripci[oó]n\b|\bcambio\s+ser[ií]a\b|\bcambiar[ií]a\s+en\s+cada\b|\barreglar[ií]an\s+de\s+ra[ií]z\b)/i;
-var RE_INTRO_SOLO_RASTRO_WEB = /^\s*(?:[-*•]\s*)?(?:salida(?:\s+de\s+[^\n:]{1,100})?|evidencia(?:\s+(?:real|en\s+vivo))?|comandos?\s+(?:corridos?|ejecutados?)|transcripci[oó]n(?:\s+cruda)?|rastro(?:\s+crudo)?|lo\s+que\s+saldr[ií]a\s+si\s+eleg[ií]s\s+[a-p]|si\s+eleg[ií]s\s+[a-p],?\s+el\s+cambio\s+ser[ií]a|el\s+cambio\s+ser[ií]a|draft\s+exacto\s+de\s+la\s+prueba[^\n:]*|los\s+tres\s+cambios\s+que\s+lo\s+arreglar[ií]an[^\n:]*|esto\s+es\s+lo\s+que\s+cambiar[ií]a[^\n:]*|por\s+eso\s+el\s+cambio\s+ser[ií]a\s+esto)\s*:\s*$/i;
-var RE_NUM_REFERENCIA_HASH_WEB = /^#\d+(?:\b|[,.:;!?)\s]|$)/;
-var RE_CANAL_O_HASHTAG_WEB = /^#[A-Za-z][A-Za-z0-9_-]{1,40}(?:\s|$|[,.:;!?)])/;
-var RE_ENCABEZADO_MD_WEB = /^#{2,6}\s+\S/;
-var RE_COMENTARIO_PRAGMA_O_LOG_WEB = /^#(?:\!|\s*(?:tema\s+[\w\/#-]+:|[\w-]+,.*\brc=\d+\b|\{[\w-]+\}|(?:noqa|type:|pylint:|pragma:|TODO:|FIXME:|XXX:|NOTE:|-\*-\s*coding:)))/i;
-var RE_LINEA_CMD_RASTRO_WEB = /^(?:\$\s+\S|(?:CLAUDE_CONFIG_DIR|PYTHONPATH|AGENTE_\w+|NODE_ENV|HOME|PATH|TABLE_NAME)=\S+\s+\S|(?:python3?\s+(?:-[cm]\s+|-\s*<<|[\w.\/-]+\.py\b)|(?:\.\/|sh\s+|bash\s+)?scripts\/(?:verde|prueba_corta)\b|pytest\b|git\s+(?:status|diff|log|show|rev-parse|worktree|branch|checkout|pull|push)\b|curl\s+-|cd\s+[~\/\w.-]+|ssh\s+\S+|sudo\s+\S+|echo\s+['"]|cat\s+(?:[-\/~.]|[\w.\/-]+\.\w+\b)|grep\s+-|sed\s+-|systemctl\s+\S+|journalctl\s+\S+|docker\s+\S+|node\s+(?:-[a-z]|[\w.\/-]+\.(?:m?js|cjs|ts)\b)|npm\s+\S+|npx\s+\S+|shopify\s+(?:theme|app|auth|version|help|login|logout|switch|store|-)|gh\s+\S+|aws\s+(?:s3|ecs|ecr|logs|sts|lambda|dynamodb|ec2|iam|ssm|cloudwatch|route53|sqs|sns|secretsmanager|configure|-))|#\s+\d+\.\s+\S|~\/merchants\/\S+)/;
-var RE_SALIDA_RASTRO_WEB = /(?:^|\n)(?:verde:\s+\d+\s+pruebas\b|VERDE:\s+\d+\s+fallas\b|[^\n]*\b--probar:\s*(?:ok|OK|\d+\s+fallas)\b|\s*(?:ok|ROJA)\s+prueba_\w+\s+rc=\d+|JUEZ_EVALUACION:|Traceback \(most recent call last\):|rc=\d+\s*$|\s*\{(?:\s*['"][^'"]+['"]\s*:){2,}.*\}\s*$|cuenta:\s+\S+\n\s*dir:\s+\/home\/|guardia:\s+(?:SERVER|CLOUD|MAC)\b|\s*\*?\s*(?:SERVER|CLOUD|MAC|MBP)\s+(?:verde|amarillo|rojo|gris)\s*\(|\s*File:\s+\/\S+\n\s*Size:\s+\d+\s+Blocks:|\s*\{['"]message['"]\s*:|[^\n]*\ben cola del juez:\s*\d+|[^\n]*\bfaltan claves:\s*\w+)/;
-var RE_BLOQUE_SPEC_O_META_WEB = /^(?:sub:\s*gid:\/\/|contract:\s*gid:\/\/|line:\s*gid:\/\/|shopify\s+[\w.,\s]+:|dynamo\s+[\w.,\s]+:|store:\s*\S+.*theme\b|archivos?:\s*\S+|[\w.[\]-]+\s*:\s*\S+.*(?:->|\bsin\s+cambio\b|\bgid:\/\/))/i;
-var RE_CAB_DRAFT_BLOQUE_WEB = /^\s*(?:(?:ticket\s*:\s*)?(?:CX|MVP|SD|SUP)-\d+\b[^\n]*|comment(?:ario)?(?:\s+p[uú]blico|\s+interno|\s+para\s+\w+)?\s*(?:\([^\n]*\))?\s*:?|slack(?:\s+dm)?\b[^\n]*|canal\s*:\s*#\S+)\s*$/i;
-var RE_PROSA_INFORME_ES_WEB = /(?:(?:^|[\s(])(?:est[aá]n?|qued[oó]|dej[eé]|prob[eé]|rele[ií]|corr[ií]|borr[eé]|cerr[eé]|anot[eé]|todav[ií]a|tambi[eé]n|adem[aá]s|seg[uú]n|despu[eé]s|ning[uú]n|ninguna|p[aá]gina|bot[oó]n|pesta[ñn]as?|c[oó]digo|[oó]rdenes|suscripci[oó]n|suscripciones|vi[ñn]etas|necesita\s+password|campo\s+de\s+respaldo|esta\s+orden\s+ya|caja\s+ofrecida|ESTADO\.md)(?=[\s.,;:!?)]|$)|^\s*[-*•]\s*\*\*[^*\n]+\*\*)/im;
-var RE_INTRO_SOLO_TABLA_WEB = /^\s*(?:hoy\s+shopify\b[^\n]*coinciden|las\s+tres\s+tiendas\s+con\s+m[aá]s\s+subs[^\n]*|los\s+\d+\s+de\s+`?not-changed\.csv`?[^\n]*|prob[eé]\s+en\s+la\s+p[aá]gina\s+real[^\n]*|queda\s+armado\s+el\s+cambio\s+del\s+flag\s+con\s+tabla[^\n]*)\s*:?\s*$/i;
-var RE_TITULO_SECCION_WEB = /^\s*(?:#{1,6}\s+\S.*|\*\*[^*\n]{2,80}\*\*\s*(?:\([^)\n]{1,60}\))?\s*:?\s*)$/;
-var RE_SEPARADOR_INFORME_WEB = /^\s*(?:-{3,}|\*{3,}|_{3,}|[─═]{3,})\s*$/;
-var RE_HOUSEKEEPING_INFORME_WEB = /^\s*(?:[-*•]\s*)?(?:borr[eé]\s+el\s+form\s+de\s+prueba\b.*dej[eé]\s+la\s+entrada\s+en\b.*|(?:tambi[eé]n\s+)?(?:dej[eé]|anot[eé])\s+(?:la\s+entrada|el\s+detalle|la\s+l[ií]nea|el\s+resultado|la\s+corrida)\s+en\b[^\n]*ESTADO\.md[^\n]*|cerr[eé]\s+el\s+bastion\s+y\s+no\s+qued[oó]\s+nada\s+abierto\.?\s*$|(?:\s*este\s+es\s+el\s+|\s*el\s+)?comment(?:\s+en\s+ingl[eé]s)?,?\s*sin\s+postear\s*:\s*$)/i;
-var LENGUAJES_RASTRO_WEB = {console:1, bash:1, sh:1, shell:1, zsh:1, json:1, jsonl:1, log:1, python:1, py:1, diff:1, stdout:1, stderr:1, output:1, sql:1, yaml:1, yml:1, html:1, css:1, js:1, javascript:1, ts:1, typescript:1, liquid:1, toml:1, xml:1};
-var LENGUAJES_TEXTO_COPIABLE_WEB = {"": 1, text: 1, txt: 1, md: 1, markdown: 1, plaintext: 1, plain: 1};
-var TOPE_LINEAS_PROSA_CIERRE_WEB = 24;
-var TOPE_CHARS_PROSA_CIERRE_WEB = 3200;
-var AVISO_CORTE_LARGO_INFORME_WEB = "(el detalle completo queda en el log de la tarea)";
 
-function esComentarioScriptWeb(linea){
-  var l = String(linea || "").trim();
-  if(!l) return false;
-  if(l.indexOf("//") === 0) return true;
-  if(l.indexOf("#") !== 0) return false;
-  if(RE_COMENTARIO_PRAGMA_O_LOG_WEB.test(l)) return true;
-  if(RE_NUM_REFERENCIA_HASH_WEB.test(l) || RE_CANAL_O_HASHTAG_WEB.test(l) || RE_ENCABEZADO_MD_WEB.test(l)) return false;
-  return true;
-}
-function _lineaAnunciaRastroWeb(l){
-  var s = String(l || "").trim();
-  if(!s) return false;
-  if(RE_INTRO_SOLO_RASTRO_WEB.test(s)) return true;
-  if(RE_ANUNCIA_RASTRO_WEB.test(s) && !/[.!?]\s*$/.test(s)) return true;
-  return false;
-}
-function _pareceBloqueScriptORastroWeb(cuerpoLns, unido, anunciaDraft, hayOferta){
-  if(cuerpoLns.some(function(c){ return RE_LINEA_CMD_RASTRO_WEB.test(c); })) return true;
-  if(RE_SALIDA_RASTRO_WEB.test(unido)) return true;
-  var tieneSubMd = cuerpoLns.some(function(c){ return RE_ENCABEZADO_MD_WEB.test(c); });
-  var comentarios = cuerpoLns.filter(function(c){
-    return esComentarioScriptWeb(c) && !(tieneSubMd && /^#\s+[A-ZÁÉÍÓÚÑ]/.test(c));
-  });
-  if(comentarios.length){
-    var esDuro = comentarios.some(function(c){ return c.indexOf("//") === 0 || RE_COMENTARIO_PRAGMA_O_LOG_WEB.test(c); });
-    if(esDuro || !(anunciaDraft || hayOferta) || comentarios.length === cuerpoLns.length) return true;
-  }
-  var specLns = cuerpoLns.filter(function(c){ return RE_BLOQUE_SPEC_O_META_WEB.test(c); });
-  if(specLns.length){
-    if(!(anunciaDraft || hayOferta) || specLns.length * 2 >= cuerpoLns.length) return true;
-  }
-  return false;
-}
-function _bloquesConLineasWeb(lineas){
-  var out = [], ini = -1, lang = "";
-  for(var i = 0; i < lineas.length; i++){
-    var m = RE_CERCO.exec(lineas[i]);
-    if(!m) continue;
-    if(ini < 0){
-      ini = i;
-      lang = String(m[2] || "").trim().toLowerCase();
-    } else {
-      out.push({ini: ini, fin: i, lang: lang, cuerpo: lineas.slice(ini + 1, i)});
-      ini = -1; lang = "";
-    }
-  }
-  return out;
-}
-function _fueraDeBloquesWeb(lineas){
-  var cerrados = _bloquesConLineasWeb(lineas), adentro = {};
-  for(var b = 0; b < cerrados.length; b++){
-    for(var z = cerrados[b].ini; z <= cerrados[b].fin; z++) adentro[z] = 1;
-  }
-  var out = [];
-  for(var i = 0; i < lineas.length; i++){
-    if(!adentro[i]) out.push(i);
-  }
-  return out;
-}
-function _cajaOfreceDraftWeb(txt){
-  var t = String(txt || "").trim();
-  if(!t || /^\[escupir/i.test(t) || /\[escupir(?:\s+[0-9a-f]{8})?\]\s*$/i.test(t) || RE_TXT_REHACER_DRAFT_WEB.test(t)) return false;
-  RE_OFRECE_DRAFT_WEB.lastIndex = 0;
-  var m;
-  while((m = RE_OFRECE_DRAFT_WEB.exec(t)) !== null){
-    if(RE_NIEGA_DRAFT_WEB.test(m[1] || "")) continue;
-    var antes = t.slice(0, m.index).split(/[.;:!?\n,]/).pop() || "";
-    if(RE_NIEGA_DRAFT_WEB.test(antes)) continue;
-    var despues = t.slice(m.index + m[0].length, m.index + m[0].length + 25);
-    if(/^\s*\b(?:ning[uú]n|ningun[ao]s?|nada)\b/i.test(despues)) continue;
-    return true;
-  }
-  return false;
-}
-function _lineaAnunciaDraftWeb(l){
-  var s = String(l || "").trim();
-  if(!s || /^GUARD DE ESCRITURA:/i.test(s) || RE_OPCION.test(s) || _lineaAnunciaRastroWeb(s)) return false;
-  if(RE_NO_ANUNCIA_DRAFT_WEB.test(s)) return false;
-  if(RE_ANUNCIA_TEXTO_COPIABLE_WEB.test(s)) return true;
-  if(!/:\s*$/.test(s)) return false;
-  var sSinTag = s.replace(/^\[[^\]\n]+\]\s*/, "").trim();
-  var sSinLinks = sSinTag.replace(/\[([^\]\n]+)\]\(https?:\/\/[^)\s]+\)/g, "$1");
-  var partes = sSinLinks.split(/(?<=[.!?])\s+/);
-  var clausula = (partes.length ? partes[partes.length - 1] : sSinLinks).trim();
-  if(clausula.length > 240 || RE_NO_ANUNCIA_DRAFT_WEB.test(clausula)) return false;
-  return RE_ANUNCIA_DRAFT_WEB.test(clausula);
-}
-// 6770 {no-borrar-bloques-texto-chat} (facundo, 2026-11-26, "PERO MOSTRAME EL TEXTO"): un bloque ``` o ```text con texto
-// corregido, traducciones o borradores se preserva siempre aunque venga etiquetado como texto plano o no tenga botones de posteo.
-function esBloqueDraftRealWeb(lang, cuerpoLineas, anunciaDraft, hayOferta, esInf, anunciaRastro){
-  var nv = (cuerpoLineas || []).map(function(c){ return String(c || "").trim(); }).filter(Boolean);
-  if(!nv.length) return false;
-  if(nv.length === 1 && (/^https?:\/\/\S+$/i.test(nv[0]) || nv[0].indexOf("ver-chrome.sh") >= 0)) return true;
-  if(anunciaRastro && !anunciaDraft && !hayOferta) return false;
-  var lg = String(lang || "").trim().toLowerCase();
-  if(LENGUAJES_RASTRO_WEB[lg] || (lg && !LENGUAJES_TEXTO_COPIABLE_WEB[lg])) return false;
-  if(nv.some(function(c){ return esFila(c) || esSepFila(c); })) return false;
-  var cuerpoLns = nv.slice();
-  while(cuerpoLns.length > 1 && RE_CAB_DRAFT_BLOQUE_WEB.test(cuerpoLns[0])) cuerpoLns.shift();
-  var unido = cuerpoLns.join("\n");
-  if(_pareceBloqueScriptORastroWeb(cuerpoLns, unido, anunciaDraft, hayOferta)) return false;
-  if(cuerpoLns.length === 1 && /^(?:CX|MVP|SD|SUP)-\d+\s*->\s*[\w\s.-]+$/i.test(cuerpoLns[0])) return false;
-  if(RE_PROSA_INFORME_ES_WEB.test(unido)){
-    var esMsgExt = RE_INICIO_MENSAJE_EXTERNO_WEB.test(cuerpoLns[0]);
-    var tieneMarcaDura = RE_MARCA_INFORME_DURA_ES_WEB.test(unido);
-    var tieneMarcaInf = RE_MARCA_INFORME_TAREA_ES_WEB.test(unido);
-    var esLangTextoExpl = (lg === "text" || lg === "txt" || lg === "plaintext" || lg === "plain");
-    if(tieneMarcaDura) return false;
-    if(anunciaDraft || esMsgExt) return true;
-    if(!tieneMarcaInf && (hayOferta || !esInf || esLangTextoExpl)) return true;
-    return false;
-  }
-  return true;
-}
-function esTextoCopiableWeb(lang, cuerpoLineas, esInf){
-  return esBloqueDraftRealWeb(lang, cuerpoLineas, false, false, Boolean(esInf), false);
-}
-function clasificarBloqueInformeWeb(lang, cuerpoLineas, anunciaDraft, hayOferta, esInf, anunciaRastro){
-  if(esBloqueDraftRealWeb(lang, cuerpoLineas, anunciaDraft, hayOferta, esInf, anunciaRastro)) return "draft";
-  var nv = (cuerpoLineas || []).map(function(c){ return String(c || "").trim(); }).filter(Boolean);
-  if(!nv.length) return "rastro";
-  var cuerpoLns = nv.slice();
-  while(cuerpoLns.length > 1 && RE_CAB_DRAFT_BLOQUE_WEB.test(cuerpoLns[0])) cuerpoLns.shift();
-  var unido = cuerpoLns.join("\n");
-  if(_pareceBloqueScriptORastroWeb(cuerpoLns, unido, anunciaDraft, hayOferta)) return "rastro";
-  if(nv.some(function(c){ return esFila(c) || esSepFila(c); }) || RE_PROSA_INFORME_ES_WEB.test(unido)) return "desenvolver";
-  return "rastro";
-}
-function esBloqueRastroWeb(lang, cuerpoLineas, anunciaDraft, cajaUsaBloque, esInf){
-  var nv = (cuerpoLineas || []).map(function(c){ return String(c || "").trim(); }).filter(Boolean);
-  if(!nv.length) return false;
-  return !esBloqueDraftRealWeb(lang, cuerpoLineas, anunciaDraft, Boolean(anunciaDraft || cajaUsaBloque), esInf);
-}
-function _tieneTablaFueraDeBloquesWeb(texto){
-  var t = String(texto || "");
-  if(t.indexOf("|") < 0) return false;
-  var lns = t.split("\n"), lib = _fueraDeBloquesWeb(lns);
-  for(var i = 0; i < lib.length; i++){
-    var l = lns[lib[i]];
-    if(esFila(l) || esSepFila(l)) return true;
-  }
-  return false;
-}
-function esInformeTareaWeb(texto){
-  var t = String(texto || "");
-  RE_NOTA_VERIFICADOR_WEB.lastIndex = 0;
-  if(RE_NOTA_VERIFICADOR_WEB.test(t) || RE_ENCABEZADO_INFORME_WEB.test(t)) return true;
-  if(/^\s*(?:[-*]\s+)?\**OPCI[OÓ]N\s+[A-P]\**\s*[:)\.]\**\s*(?:\{[a-z0-9][a-z0-9_-]*\}|\[\s*modelo\s*:)/im.test(t)) return false;
-  return RE_CIERRE_COMPLETAS_WEB.test(t) || RE_SENAL_INFORME_CUERPO_WEB.test(t);
-}
-function _hayDraftEnJuegoWeb(lineas, libres, ofrece, esInf){
-  if(ofrece) return true;
-  for(var i = 0; i < (libres || []).length; i++){
-    var l = lineas[libres[i]];
-    if(/^\s*(?:\[freno guard:[^\n]*(?:comment|draft|borrador|mensaje)|la regla comment-entero)/i.test(l)) return true;
-  }
-  var blqs = _bloquesConLineasWeb(lineas);
-  for(var b = 0; b < blqs.length; b++){
-    var bl = blqs[b], nv = bl.cuerpo.map(function(c){ return String(c || "").trim(); }).filter(Boolean);
-    if(!nv.length || (nv.length === 1 && /^https?:\/\/\S+$/i.test(nv[0]))) continue;
-    var prev = "";
-    for(var kp = bl.ini - 1; kp >= 0; kp--){ if(lineas[kp].trim()){ prev = lineas[kp].trim(); break; } }
-    if(esBloqueDraftRealWeb(bl.lang, bl.cuerpo, _lineaAnunciaDraftWeb(prev), true, esInf)) return true;
-  }
-  if(!esInf){
-    for(var k = 0; k < (libres || []).length; k++){
-      var idx = libres[k];
-      if(lineas[idx].trim().charAt(0) === ">") return true;
-      if(_lineaAnunciaDraftWeb(lineas[idx])) return true;
-    }
-  }
-  return false;
-}
-function _limpiarNegritaProsaWeb(linea){
-  var s = String(linea || "");
-  if(s.indexOf("**") < 0 || RE_OPCION.test(s)) return s;
-  s = s.replace(/\*\*(`[^`\n]+`)\s*:\*\*/g, "$1:");
-  s = s.replace(/\*\*(`[^`\n]+`)\*\*/g, "$1");
-  s = s.replace(/\*\*([^*\n]+?):\*\*/g, "$1:");
-  s = s.replace(/\*\*([^*\n]+?)\*\*/g, "$1");
-  return s;
-}
-function _esLineaEstructuralCierreWeb(lineas, idx, libMap){
-  if(!libMap[idx]) return true;
-  var raw = lineas[idx], s = raw.trim();
-  if(!s || RE_CERCO.test(raw)) return true;
-  if(idx === 0 && /^(?:\[[^\]\n]+\]\s+)?(?:termin[oó]\s|fall[oó]\s|listo\s*\(|`[^`\n]+`\s+(?:corri[oó]\s+pero\s+no\s+cierra|espera\s+a))/i.test(s)) return true;
-  if(/^Verific[oó]\s+`[^`\n]+`/.test(s)) return true;
-  if(RE_OPCION.test(raw) || /^\s*[-*]\s+opci[oó]n\s+[a-p]\s*\(frenada\)\s*:/i.test(raw) || /^\s*[-*]\s+si\s+el\s+draft\s+estuviera\s+a\s+la\s+vista\s*:/i.test(raw)) return true;
-  if(/^\s*(?:GUARD DE ESCRITURA:|\[freno guard:|la regla comment-entero)/i.test(raw)) return true;
-  if(/^\s+(?:\[[a-z_]+\]\s+linea\s+\d+:|facundo:\s*"|-\s+`[a-z_]+`)/i.test(raw)) return true;
-  if(s === "no tengo el texto del draft escrito en esta respuesta, asi que no hay nada para copiar todavia." || s === AVISO_CORTE_LARGO_INFORME_WEB) return true;
-  if(/!\[[^\]]*\]\([^)]+\)|\[audio\]\(audio\/[^)]+\)/.test(s)) return true;
-  var sig = -1;
-  for(var z = idx + 1; z < lineas.length; z++){ if(lineas[z].trim()){ sig = z; break; } }
-  if(sig >= 0 && !libMap[sig] && RE_CERCO.test(lineas[sig]) && s.length <= 240 && (/:\s*$/.test(s) || _lineaAnunciaDraftWeb(s)) && !_lineaAnunciaRastroWeb(s)) return true;
-  return false;
-}
-function _acortarLineaOracionesWeb(linea, maxChars){
-  var raw = String(linea || "").replace(/\s+$/, "");
-  var mPref = /^(\s*(?:[-*•]|\d+[.)])\s+)(.*)$/.exec(raw);
-  var pref = mPref ? mPref[1] : "", cuerpo = mPref ? mPref[2].trim() : raw.trim();
-  if(raw.trim().length <= maxChars) return raw;
-  var partes = cuerpo.split(/(?<=[.!?])\s+/);
-  var acum = [];
-  for(var i = 0; i < partes.length; i++){
-    var p = partes[i].trim();
-    if(!p) continue;
-    var cand = pref + (acum.length ? acum.concat([p]).join(" ") : p);
-    if(cand.length <= maxChars) acum.push(p); else break;
-  }
-  if(acum.length){
-    var res = pref + acum.join(" ");
-    if((res.split("`").length - 1) % 2 === 1) res += "`";
-    return res;
-  }
-  return "";
-}
-function _quitarTablasInformeWeb(lineas){
-  var libres = _fueraDeBloquesWeb(lineas), libMap = {}, filasTabla = [];
-  libres.forEach(function(i){
-    libMap[i] = 1;
-    if(esFila(lineas[i]) || esSepFila(lineas[i])) filasTabla.push(i);
-  });
-  if(!filasTabla.length) return lineas;
-  var quitar = {};
-  filasTabla.forEach(function(i){ quitar[i] = 1; });
-  filasTabla.forEach(function(tIdx){
-    if(!quitar[tIdx - 1]){
-      var kPrev = -1;
-      for(var k = tIdx - 1; k >= 0; k--){ if(lineas[k].trim() && !quitar[k]){ kPrev = k; break; } }
-      if(kPrev >= 0 && libMap[kPrev]){
-        var sPrev = lineas[kPrev].trim();
-        if(RE_INTRO_SOLO_TABLA_WEB.test(sPrev)) quitar[kPrev] = 1;
-        else if(/:\s*$/.test(sPrev)) lineas[kPrev] = lineas[kPrev].replace(/:\s*$/, ".");
-      }
-    }
-  });
-  var primTabla = filasTabla[0], prosaAntes = 0;
-  for(var k = 0; k < primTabla; k++){
-    if(!libMap[k] || quitar[k]) continue;
-    var s = lineas[k].trim();
-    if(!s || RE_OPCION.test(s) || /^(?:\[[^\]\n]+\]\s+)?(?:termin[oó]|fall[oó]|listo\s*\(|Verific[oó]\s+`)/i.test(s)) continue;
-    if(/^\s*(?:GUARD DE ESCRITURA:|\[freno guard:|la regla comment-entero)/i.test(s)) continue;
-    if(/^\s+(?:\[[a-z_]+\]\s+linea\s+\d+:|facundo:\s*")/i.test(lineas[k])) continue;
-    prosaAntes++;
-  }
-  if(prosaAntes >= 3){
-    var ultTabla = filasTabla[filasTabla.length - 1];
-    for(var j = ultTabla + 1; j < lineas.length; j++){
-      if(!libMap[j]) break;
-      if(quitar[j]) continue;
-      var sj = lineas[j].trim();
-      if(!sj) continue;
-      if(RE_OPCION.test(lineas[j]) || /^\s*[-*]\s+opci[oó]n\s+[a-p]\s*\(frenada\)\s*:/i.test(lineas[j]) || /^\s*[-*]\s+si\s+el\s+draft\s+estuviera\s+a\s+la\s+vista\s*:/i.test(lineas[j]) || sj === "no tengo el texto del draft escrito en esta respuesta, asi que no hay nada para copiar todavia.") break;
-      if(/!\[[^\]]*\]\([^)]+\)|\[audio\]\(audio\/[^)]+\)/.test(sj)) continue;
-      var sigNoVacia = -1;
-      for(var z = j + 1; z < lineas.length; z++){ if(lineas[z].trim()){ sigNoVacia = z; break; } }
-      if(sigNoVacia >= 0 && RE_CERCO.test(lineas[sigNoVacia]) && (_lineaAnunciaDraftWeb(sj) || /:\s*$/.test(sj))) break;
-      quitar[j] = 1;
-    }
-  }
-  return lineas.filter(function(_, idx){ return !quitar[idx]; });
-}
-function _recortarResumenCortoWeb(lineas){
-  var libres = _fueraDeBloquesWeb(lineas), libMap = {};
-  libres.forEach(function(i){ libMap[i] = 1; });
-  var paso1 = [];
-  for(var i = 0; i < lineas.length; i++){
-    var l = lineas[i];
-    if(_esLineaEstructuralCierreWeb(lineas, i, libMap)){ paso1.push(l); continue; }
-    var s = l.trim();
-    if(RE_SEPARADOR_INFORME_WEB.test(s) || RE_TITULO_SECCION_WEB.test(s) || RE_HOUSEKEEPING_INFORME_WEB.test(s)) continue;
-    paso1.push(_limpiarNegritaProsaWeb(l));
-  }
-  var libres1 = _fueraDeBloquesWeb(paso1), libMap1 = {};
-  libres1.forEach(function(i){ libMap1[i] = 1; });
-  var prosaIdxs = [], totalChars = 0, cortoPorTope = false;
-  for(var k = 0; k < paso1.length; k++){
-    if(!_esLineaEstructuralCierreWeb(paso1, k, libMap1)){
-      prosaIdxs.push(k);
-      totalChars += paso1[k].trim().length;
-    }
-  }
-  if(prosaIdxs.length > TOPE_LINEAS_PROSA_CIERRE_WEB || totalChars > TOPE_CHARS_PROSA_CIERRE_WEB){
-    var quitar = {}, reemplazos = {}, kept = 0, charsAcum = 0, corteActivado = false;
-    for(var p = 0; p < prosaIdxs.length; p++){
-      var idx = prosaIdxs[p], sp = paso1[idx].trim();
-      if(corteActivado || kept >= TOPE_LINEAS_PROSA_CIERRE_WEB){ quitar[idx] = 1; corteActivado = true; continue; }
-      if(charsAcum + sp.length > TOPE_CHARS_PROSA_CIERRE_WEB){
-        var presup = TOPE_CHARS_PROSA_CIERRE_WEB - charsAcum;
-        var acortada = _acortarLineaOracionesWeb(paso1[idx], Math.max(presup, kept === 0 ? 160 : 0));
-        if(acortada && (kept === 0 || acortada.length <= presup)){
-          reemplazos[idx] = acortada;
-          charsAcum += acortada.trim().length;
-          kept++;
-          corteActivado = true;
-        } else if(kept === 0){
-          var corte = sp.slice(0, TOPE_CHARS_PROSA_CIERRE_WEB).replace(/\s+\S*$/, "").replace(/[\s,;:]+$/, "") + ".";
-          if((corte.split("`").length - 1) % 2 === 1) corte += "`";
-          reemplazos[idx] = corte;
-          charsAcum += corte.length;
-          kept++;
-          corteActivado = true;
-        } else {
-          quitar[idx] = 1;
-          corteActivado = true;
-        }
-        continue;
-      }
-      charsAcum += sp.length;
-      kept++;
-    }
-    if(Object.keys(quitar).length || Object.keys(reemplazos).length){
-      cortoPorTope = true;
-      var nuevas = [];
-      for(var n = 0; n < paso1.length; n++){
-        if(quitar[n]) continue;
-        nuevas.push(reemplazos[n] !== undefined ? reemplazos[n] : paso1[n]);
-      }
-      paso1 = nuevas;
-    }
-  }
-  var libres2 = _fueraDeBloquesWeb(paso1), libMap2 = {}, prosaFinal = [];
-  libres2.forEach(function(i){ libMap2[i] = 1; });
-  for(var f = 0; f < paso1.length; f++){
-    if(!_esLineaEstructuralCierreWeb(paso1, f, libMap2)) prosaFinal.push(f);
-  }
-  if(cortoPorTope && prosaFinal.length){
-    while(prosaFinal.length > 1){
-      var ultH = prosaFinal[prosaFinal.length - 1];
-      if(!/:\s*$/.test(paso1[ultH])) break;
-      var sigNVH = -1;
-      for(var zh = ultH + 1; zh < paso1.length; zh++){ if(paso1[zh].trim()){ sigNVH = zh; break; } }
-      if(sigNVH >= 0 && RE_CERCO.test(paso1[sigNVH])) break;
-      paso1.splice(ultH, 1);
-      libres2 = _fueraDeBloquesWeb(paso1); libMap2 = {}; prosaFinal = [];
-      libres2.forEach(function(i){ libMap2[i] = 1; });
-      for(var f2 = 0; f2 < paso1.length; f2++){
-        if(!_esLineaEstructuralCierreWeb(paso1, f2, libMap2)) prosaFinal.push(f2);
-      }
-    }
-    if(prosaFinal.length && !paso1.some(function(x){ return x.trim() === AVISO_CORTE_LARGO_INFORME_WEB; })){
-      paso1.splice(prosaFinal[prosaFinal.length - 1] + 1, 0, AVISO_CORTE_LARGO_INFORME_WEB);
-    }
-  } else if(prosaFinal.length){
-    var ult = prosaFinal[prosaFinal.length - 1];
-    if(/:\s*$/.test(paso1[ult])){
-      var sigNoVacia = -1;
-      for(var z = ult + 1; z < paso1.length; z++){ if(paso1[z].trim()){ sigNoVacia = z; break; } }
-      var sigueBloque = sigNoVacia >= 0 && RE_CERCO.test(paso1[sigNoVacia]);
-      if(!sigueBloque) paso1[ult] = paso1[ult].replace(/:\s*$/, ".");
-    }
-  }
-  return paso1;
-}
-function esCajaAbstractaOEcoSinAccionWeb(texto, pregunta){
-  var s = String(texto || "").trim();
-  if(!s) return true;
-  var c = s.replace(/^\s*(?:[-*]\s+)?\**OPCI[OÓ]N\s+[A-P]\**\s*[:)\.]\**\s*/i, "").replace(/\*\*$/, "").trim();
-  c = c.replace(/^\[escupir(?:\s+[0-9a-f]{4,12})?\]\s*/i, "").replace(/\s*\[escupir(?:\s+[0-9a-f]{4,12})?\]$/i, "").trim();
-  c = c.replace(/\{[a-z0-9][a-z0-9_-]*\}/gi, " ");
-  c = c.replace(/\[\s*(?:modelo|motor|confianza|toca|hilo|contexto|depende\s+de|paralelo|serie|secuencia|excluyente)[^\]]*\]/gi, " ");
-  c = c.replace(/\s*\b(?:Sale|Corre|Queda\s+lista\s+para\s+correr|Espera\s+a\s+las\s+tareas)\s+ahora(?:\s+mismo)?(?:\s+en\s+paralelo)?[^.]*\.?\s*$/i, "");
-  c = c.replace(/,?\s*verificando\s+el\s+resultado\s+en\s+vivo\s+y\s+bloqueando\s+en\s+salida\s+confirmaciones\s+vac[ií]as\s+o\s+cajas\s+abstractas\s+sin\s+acci[oó]n\.?\s*$/i, "");
-  c = c.replace(/\s+/g, " ").trim().replace(/^[.,;:\s]+|[.,;:\s]+$/g, "");
-  if(!c) return true;
-  if(/\bimplementar\s+en\s+secuencia\s+primero\s+\[\s*confianza\s*:/i.test(s)) return true;
-  if(/^(?:solucionar|resolver|arreglar|reparar|corregir)(?:\s+(?:esto|eso|el\s+problema(?:\s+general(?:\s+reportado\s+en\s+el\s+hilo)?)?|la\s+falla|el\s+desv[ií]o|las\s+cosas))?(?:\s+de\s+ra[ií]z)?(?:\s+blab?\s*la|\s+bla\s*bla|\s+para\s+que\s+no\s+(?:pase|vuelva\s+a\s+pasar)\s+m[aá]s)?$/i.test(c)) return true;
-  if(/^ejecutar\s+en\s+c[oó]digo\s+la\s+soluci[oó]n\s+de\s+ra[ií]z\s+al\s+reclamo(?:\s+del\s+sistema)?$/i.test(c)) return true;
-  if(/^revisar\s+y\s+resolver\s+de\s+ra[ií]z\s*:\s*(?:que\s+(?:lo\s+tome\s+el\s+comandante|el\s+comandante\b|aplique\s+el\s+cambio|lo\s+resuelva|se\s+resuelva|te\s+resuma)|lo\s+que\s+ya\s+qued[oó]\s+resuelto|aplicar\s+el\s+cambio\s*$|resolver\s+el\s+problema\s*$)/i.test(c)) return true;
-  if(/^ejecutar\s+y\s+revisar\s+(?:es\s+imposible\s+laburar|qu[eé]\s+es\b|por\s+qu[eé]\b|c[oó]mo\b|cu[aá]ndo\b|d[oó]nde\b|qu[eé]\s+pedido\s+interpretaste|qu[eé]\s+rompiste|resolve\s+el\s+problema|hay\s+(?:dos|varias|\d+|algo)\s+cosas|entiendo\s+que\s+esto\s+significa|no\s+voy\s+a\s+leer)/i.test(c)) return true;
-  if(/(?:entiendo\s+que\s+esto\s+significa\s+que\s+no\s+hiciste\s+lo\s+que\s+te\s+ped[ií]|qu[eé]\s+caja\s+tengo\s+que\s+tocar\s+para\s+que\s+hagas\s+lo\s+que\s*t?\s*e\s+ped[ií]|no\s+hay\s+nada\s+de\s+esto\s+que\s+lo\s+podamos\s*\/\s*tenga(?:mos|oms)\s+que\s+hacer\s+nosotros|qu[eé]\s+mierda\s+pasa\s+con\s+el\s+ticket\s+que\s+supuestamente\s+no\s+est[aá]\s+en\s+live)/i.test(c)) return true;
-  if(/(?:hay\s+(?:dos|varias|\d+)\s+cosas\s+que\s+te\s+ped[ií]\s+y\s+que\s+no\s+hiciste|creo\s+(?:que\s+)?no\s+hiciste\s+nada(?:\s+de\s+hecho)?|te\s+quiero\s+preguntar\s+puntualmente\s+por\b|esa\s+tarea\s+est[aá]\s+en\s+rojo\s+y\s+no\s+te\s+quiero\s+volver\s+a\s+pedir|comandante\s*,\s*analiz[aá]\s+lo\s+que\s+se\s+est[aá]\s+resolviendo\s+ahora|no\s+me\s+ofrezcas\s+nada\s+que\s+se\s+pise\s+con\s+lo\s+que\s+ya\s+sucede|por\s+qu[eé]\s+est[aá]\s+todo\s+trabado\s+y\s+las\s+tareas\s+no\s+arrancan|qu[eé]\s+pedido\s+interpretaste\s+tan\s+mal\s+como\s+para\s+hacer\s+tal\s+estupidez)/i.test(c)) return true;
-  if(/(?:no\s+voy\s+a\s+leer\s+todo\s+eso|leelo\s+vos\s*,?\s*fijate\s+qu[eé]\s+ya\s+arreglaste|simplificame\s+las\s+cosas|no\s+voy\s+a\s+volver\s+a\s+pedirte\s+lo\s+que\s+ya\s+te\s+ped[ií]|hay\s+algo\s+de\s+todo\s+esto\s+que\s+te\s+ped[ií]\s+que\s+se\s+hizo\s+ok|solo\s+fueron\s+errores\s+tras\s+errores|si\s+tuvieras\s+que\s+resumir\s+en\s+\d+\s+cosas\s+los\s+errores\s+graves|por\s+qu[eé]\s+no\s+los\s+resolviste\s+a\s+pesar\s+de\s+vos\s+mismo|por\s+qu[eé]\s+no\s+iteraste\s+hasta\s+resolver\s+como\s+te\s+ped[ií]|lo\s+que\s+dice\s+la\s+caja\s+no\s+representa\s+lo\s+que\s+le\s+vas\s+a\s+decir)/i.test(c)) return true;
-  if(/(?:los\s+dos\s+pedidos\s+de\s+flos#2\s+sobre\s+el\s+reparto\s+de\s+once\s+g[eé]neros|sacar\s+el\s+bloqueo\s+remanente\s+que\s+fuerza\s+este\s+tema\s+a\s+un\s+solo\s+motor[\s\S]*opci[oó]n\s+de\s+cadena\s+por\s+pesta[ñn]a|activaci[oó]n\s+real\s+del\s+reparto\s+de\s+once\s+g[eé]neros\s+sin\s+bloqueos\s+por\s+tema\s+y\s+la\s+verificaci[oó]n\s+completa\s+de\s+la\s+opci[oó]n\s+de\s+cadena|verificaci[oó]n\s+integral\s+del\s+reparto\s+de\s+once\s+g[eé]neros\s+y\s+la\s+opci[oó]n\s+cadena\s+en\s+flos#2)/i.test(c)) return true;
-  if(/\b(?:mog[oó]lico|hijo\s+de\s+mil\s+puta|la\s+concha\s+de\s+tu\s+madre|la\s+cdtm|no\s+me\s+rompas\s+m[aá]s\s+las\s+pelotas|qu[eé]\s+dolor\s+de\s+huevos\s+me\s+das)\b/i.test(c)) return true;
-  if(/^(?:ok|dale|listo|entendido|recibido|ya\s+tomo\s+nota|lo\s+paso\s+en\s+limpio(?:\s+ahora\s+mismo)?|te\s+entiendo\s+y\s+ten[eé]s\s+toda\s+la\s+raz[oó]n)(?:[.,;:\s]+(?:lo\s+reviso|ya\s+lo\s+veo|sin\s+m[aá]s\s+vueltas|para\s+que\s+se\s+resuelva))?$/i.test(c)) return true;
-  if(pregunta){
-    var pSinCita = String(pregunta).split("\n").filter(function(l){ return !/^\s*>/.test(l); }).join(" ");
-    var pNorm = pSinCita.toLowerCase().replace(/[^a-z0-9áéíóúñü]+/gi, " ").replace(/\s+/g, " ").trim();
-    var cSinPref = c.replace(/^(?:ejecutar\s+y\s+revisar|revisar\s+y\s+resolver(?:\s+de\s+ra[ií]z)?\s*:?|resolver|solucionar|arreglar)\s+/i, "").toLowerCase().replace(/[^a-z0-9áéíóúñü]+/gi, " ").replace(/\s+/g, " ").trim();
-    if(pNorm.length >= 16 && cSinPref && (cSinPref === pNorm || (pNorm.length >= 24 && cSinPref.indexOf(pNorm) >= 0))){
-      if(/\?/.test(pSinCita) || /\b(?:por\s+qu[eé]|qu[eé]\s+es|no\s+hiciste|te\s+ped[ií]|en\s+rojo|trabado|rompiste|imposible\s+laburar|no\s+voy\s+a\s+leer|simplificame|volver\s+a\s+pedirte|errores|iteraste|explicame|no\s+representa)\b/i.test(pSinCita)) return true;
-    }
-  }
-  return false;
-}
-function _tramoRealDeTramosWeb(m, pregExt){
-  var trs = (m && Array.isArray(m.tramos)) ? m.tramos : [];
-  var preg = pregExt || (m && m.pregunta);
-  for(var t = trs.length - 1; t >= 0; t--){
-    var tr = trs[t];
-    if(!tr || tr.tipo !== "texto" || !tr.texto) continue;
-    var lns = String(tr.texto).split("\n"), dentro = false, halladas = [], vistas = {};
-    for(var i = 0; i < lns.length; i++){
-      var l = lns[i];
-      if(RE_CERCO.test(l)){ dentro = !dentro; continue; }
-      if(dentro) continue;
-      var mm = RE_OPCION.exec(l);
-      if(!mm) continue;
-      var letOpc = mm[1].toUpperCase(), raw = mm[2].replace(/\*\*$/, "").trim();
-      var esc = /^\[escupir(?:\s+[0-9a-f]{4,12})?\]\s*/i.test(raw) || /\s*\[escupir(?:\s+[0-9a-f]{4,12})?\]$/i.test(raw);
-      if(esc || esCajaAbstractaOEcoSinAccionWeb(raw, preg) || vistas[letOpc]) continue;
-      vistas[letOpc] = 1;
-      var slug = "";
-      var ms = /^\{([a-z0-9][a-z0-9-]{0,63})\}\s*(.*)$/i.exec(raw) || /^\[(?:titulo|nombre|slug):\s*([a-z0-9][a-z0-9-]{0,63})\]\s*(.*)$/i.exec(raw);
-      if(ms){ slug = ms[1].toLowerCase().slice(0, 40).replace(/-+$/, ""); raw = ms[2].trim(); }
-      var ordCmd = Boolean(slug || /\[\s*modelo\s*:/i.test(raw) || /\[\s*toca:[^\]]*\]/i.test(raw));
-      halladas.push({letra: letOpc, texto: raw, orden: ordCmd, escupir: false, slug: slug});
-    }
-    if(halladas.length){
-      halladas.sort(function(a, b){ return a.letra < b.letra ? -1 : 1; });
-      return {lista: halladas, texto: String(tr.texto)};
-    }
-  }
-  return null;
-}
-function rescatarCajasRealesDeTramosWeb(m){
-  var r = _tramoRealDeTramosWeb(m);
-  return r ? r.lista : [];
-}
-function sanearTextoAgenteWeb(texto, opsExternas, pregunta){
+function sanearTextoAgenteWeb(texto){
+  // Normalización mínima y NO destructiva de presentación:
+  // 1) separa cercos ``` pegados al prefijo `[tema]` en la misma línea;
+  // 2) acorta links `file://` y la nota interna `[agy codigo: ...]` fuera de bloques ```;
+  // 3) colapsa 3+ líneas en blanco a 2. Nunca borra bloques, tablas, prosa ni cajas.
   var orig = String(texto || "");
-  if(!orig) return orig;
-  RE_NOTA_VERIFICADOR_WEB.lastIndex = 0;
-  var esInf = esInformeTareaWeb(orig);
+  if(!orig) return "";
   RE_NOTA_VERIFICADOR_WEB.lastIndex = 0;
   var t = orig.replace(RE_NOTA_VERIFICADOR_WEB, function(m0, m1, m2, m3, m4){
-    return "Verificó `" + (m1 || m3) + "` (`" + (m2 || m4) + "`).";
+    return "Verificó `" + (m1 || m3 || "") + "` (`" + (m2 || m4 || "") + "`).";
   });
-  t = t.replace(/^(\s*(?:(?:vos|flaudio|claudio)\s*:\s*)?(?:\[[\w\/#-]+\]\s*)+|\s*(?:vos|flaudio|claudio)\s*:\s*)((?:```|~~~)\s*[a-z0-9_-]{0,20}\s*)$/gim, "$1\n$2");
-  var lineas = t.split("\n");
-  var libres = _fueraDeBloquesWeb(lineas), libMap = {};
-  libres.forEach(function(i){ libMap[i] = 1; });
-  for(var i = 0; i < libres.length; i++){
-    var li = libres[i];
-    if(lineas[li].indexOf("file://") >= 0) lineas[li] = limpiarLinksArchivoLineaWeb(lineas[li]);
+  var lnsIn = t.split("\n"), lnsSep = [];
+  for(var s = 0; s < lnsIn.length; s++){
+    var mp = RE_PREFIJO_CERCO_WEB.exec(lnsIn[s]);
+    if(mp){ lnsSep.push(mp[1].replace(/\s+$/, "")); lnsSep.push(mp[2].replace(/^\s+/, "")); }
+    else lnsSep.push(lnsIn[s]);
   }
-  var cajasLineas = [], cajasTxt = [];
-  libres.forEach(function(idx){
-    var m = RE_OPCION.exec(lineas[idx]);
-    if(m){
-      cajasLineas.push({idx: idx, raw: m[2]});
-      if(!RE_CAJA_REHACER_LINEA_WEB.test(lineas[idx])) cajasTxt.push(m[2]);
-    }
-  });
-  if(cajasLineas.length && cajasLineas.every(function(c){
-    var r = c.raw.replace(/\*\*$/, "").trim();
-    return /^\[escupir(?:\s+[0-9a-f]{8})?\]\s*/i.test(r) || /\s*\[escupir(?:\s+[0-9a-f]{8})?\]$/i.test(r);
-  })){
-    var ultEsc = cajasLineas[cajasLineas.length - 1].idx;
-    if(ultEsc + 1 < lineas.length){
-      var cons = lineas.slice(ultEsc + 1).filter(function(l, k){
-        return libMap[ultEsc + 1 + k] && /!\[[^\]]*\]\([^)]+\)|\[audio\]\(audio\/[^)]+\)/.test(l);
-      });
-      lineas = lineas.slice(0, ultEsc + 1).concat(cons);
-      libres = _fueraDeBloquesWeb(lineas); libMap = {};
-      libres.forEach(function(idx){ libMap[idx] = 1; });
+  var dentro = false;
+  for(var i = 0; i < lnsSep.length; i++){
+    if(RE_CERCO.test(lnsSep[i])){ dentro = !dentro; continue; }
+    if(!dentro && lnsSep[i].indexOf("file://") >= 0){
+      lnsSep[i] = limpiarLinksArchivoLineaWeb(lnsSep[i]);
     }
   }
-  (opsExternas || []).forEach(function(ox){
-    var tx = String((ox && ox.texto) || "").trim();
-    if(tx && !RE_TXT_REHACER_DRAFT_WEB.test(tx)) cajasTxt.push(tx);
-  });
-  var hayOferta = cajasTxt.some(_cajaOfreceDraftWeb);
-  var hayCajaUsaBloque = hayOferta || cajasTxt.some(function(c){
-    return /\b(?:del\s+bloque|en\s+el\s+bloque|este\s+bloque|ese\s+comando|este\s+comando|el\s+texto\s+de\s+arriba|ese\s+texto|este\s+texto)\b/i.test(c);
-  });
-  var quitar = {};
-  libres.forEach(function(idx){
-    if(RE_CERCO.test(lineas[idx])) quitar[idx] = 1;
-  });
-  _bloquesConLineasWeb(lineas).forEach(function(bl){
-    var kPrev = -1;
-    for(var k = bl.ini - 1; k >= 0; k--){ if(lineas[k].trim()){ kPrev = k; break; } }
-    var prev = kPrev >= 0 ? lineas[kPrev].trim() : "";
-    var anunciaRastro = _lineaAnunciaRastroWeb(prev);
-    var clase = clasificarBloqueInformeWeb(bl.lang, bl.cuerpo, _lineaAnunciaDraftWeb(prev), Boolean(hayOferta || hayCajaUsaBloque), esInf, anunciaRastro);
-    if(clase === "draft") return;
-    if(clase === "desenvolver"){
-      quitar[bl.ini] = 1; quitar[bl.fin] = 1;
-      return;
-    }
-    for(var z = bl.ini; z <= bl.fin; z++) quitar[z] = 1;
-    if(kPrev >= 0 && libMap[kPrev]){
-      if(RE_INTRO_SOLO_RASTRO_WEB.test(lineas[kPrev])) quitar[kPrev] = 1;
-      else if(/:\s*$/.test(lineas[kPrev])) lineas[kPrev] = lineas[kPrev].replace(/:\s*$/, ".");
-    }
-  });
-  if(Object.keys(quitar).length){
-    lineas = lineas.filter(function(_, idx){ return !quitar[idx]; });
-    libres = _fueraDeBloquesWeb(lineas); libMap = {};
-    libres.forEach(function(idx){ libMap[idx] = 1; });
-    for(var u = 0; u < libres.length; u++){
-      var lu = libres[u];
-      if(lineas[lu].indexOf("file://") >= 0) lineas[lu] = limpiarLinksArchivoLineaWeb(lineas[lu]);
-    }
-  }
-  if(esInf){
-    var RE_RUIDO_INF = /^\s*(?:integrado:\s+rama\s+\S+|Estoy esperando a que termine\b|Esperando (?:a que (?:termine|finalice)|el (?:resultado|cierre)|la (?:verificaci[oó]n|finalizaci[oó]n|salida))\b|No tools called\.\s*Waiting for background task\b|I have launched .* in the background and am waiting\b|[^\n]*(?:;\s*|\.\s+)(?:espero|aguardo)\s+(?:su\s+(?:finalizaci[oó]n|resultado|salida|cierre)|el\s+(?:cierre|resultado)|los\s+resultados|la\s+(?:finalizaci[oó]n|salida|verificaci[oó]n)|(?:a\s+)?que\s+(?:termine|terminen|finalice|finalicen|cierre|cierren))\b[^\n]*)/i;
-    var RE_GER_INF = /^(?:\[[\w\/#-]+\]\s*)?(?:Probando|Depurando|Verificando|Leyendo|Inspeccionando|Cargando|Completando|Abriendo|Iniciando|Descartando|Corriendo|Ejecutando|Revisando|Buscando|Chequeando|Auditando|Actualizando|Editando|Aplicando|Lanzando|Relanzando|Terminando|Saneando|Preparando|Validando|Confirmando|Capturando|Esperando|Aguardando|Consultando|Relevando|Analizando|Guardando|Limpiando|Cerrando|Publicando|Arreglando|Corrigiendo|Ajustando|Integrando|Descargando|Instalando|Configurando|Re-?ejecutando|Posteando)\b/;
-    var RE_GER_CONCL = /\b(?:qued[oó]|arregl[eé]|correg[ií]|verifiqu[eé]|encontr[eé]|resuelt[oa]s?|termin[oó]|fall[oó]|pas[oó]\s+en\s+verde)\b/i;
-    var RE_ENC_INF = /^(?:#\s*(?:tema\s+[\w\/#-]+:|[\w-]+,.*\brc=\d+\b|\{[\w-]+\})|integrado:\s*rama\b|(?:\[[^\]\n]+\]\s+)?(?:termin[oó]|fall[oó]|listo\s*\(|Verific[oó]\s+`))/i;
-    function _esGerProgresoWeb(s){
-      return Boolean(s && s.length <= 260 && !RE_OPCION.test(s) && !RE_CERCO.test(s) && RE_GER_INF.test(s) && !RE_GER_CONCL.test(s));
-    }
-    // 6957 {arreglar-circuito-cajas-y-tablero}: quitar pasos intermedios (esperas y bloque inicial en gerundio) antes del resumen final real
-    var gerIdxs = [], idxFinGer = -1, enRunGer = true;
-    for(var gi = 0; gi < lineas.length; gi++){
-      var sg = lineas[gi].trim();
-      if(!sg) continue;
-      if(!libMap[gi]){ enRunGer = false; break; }
-      if(RE_ENC_INF.test(sg) || RE_RUIDO_INF.test(sg)) continue;
-      if(enRunGer && _esGerProgresoWeb(sg)){ gerIdxs.push(gi); idxFinGer = gi; continue; }
-      enRunGer = false; break;
-    }
-    var quitarGer = {};
-    if(gerIdxs.length){
-      var tieneFinalDesp = false;
-      for(var gj = idxFinGer + 1; gj < lineas.length; gj++){
-        var sgj = lineas[gj].trim();
-        if(!sgj) continue;
-        if(!libMap[gj] || (!RE_ENC_INF.test(sgj) && !RE_RUIDO_INF.test(sgj) && !_esGerProgresoWeb(sgj))){
-          tieneFinalDesp = true; break;
-        }
-      }
-      if(tieneFinalDesp) gerIdxs.forEach(function(k){ quitarGer[k] = 1; });
-    }
-    if(Object.keys(quitarGer).length || libres.some(function(idx){ return RE_RUIDO_INF.test(lineas[idx].trim()); })){
-      lineas = lineas.filter(function(l, idx){
-        if(!libMap[idx]) return true;
-        if(quitarGer[idx]) return false;
-        return !RE_RUIDO_INF.test(l.trim());
-      });
-      libres = _fueraDeBloquesWeb(lineas); libMap = {};
-      libres.forEach(function(idx){ libMap[idx] = 1; });
-    }
-    var idxCierreWeb = -1;
-    for(var ciw = 0; ciw < libres.length; ciw++){
-      var scw = lineas[libres[ciw]].trim();
-      if(/^(?:[-*•]\s*)?(?:\*\*|`)*(?:pediste|qued[oó]\s+hecho)(?:\*\*|`)*\s*:/i.test(scw)){ idxCierreWeb = libres[ciw]; break; }
-    }
-    var prosaReal = 0, prosaRealLineas = 0;
-    libres.forEach(function(idx){
-      if(idxCierreWeb >= 0 && idx >= idxCierreWeb) return;
-      var s = lineas[idx].trim();
-      if(!s || RE_OPCION.test(s) || RE_RUIDO_INF.test(s) || RE_ENC_INF.test(s)) return;
-      if(/^(?:[-*•]\s*)?(?:\*\*|`)*(?:pediste|qued[oó]\s+hecho|no\s+qued[oó]|dos\s+lados)(?:\*\*|`)*\s*:/i.test(s)) return;
-      if(/^!\[.*\]\(.*\)$/.test(s)) return;
-      prosaReal += s.length;
-      prosaRealLineas += 1;
-    });
-    if(prosaReal >= 30){
-      var enColaRed = false, nuevasWeb = [];
-      for(var kw = 0; kw < lineas.length; kw++){
-        var l = lineas[kw];
-        if(!libMap[kw]){ enColaRed = false; nuevasWeb.push(l); continue; }
-        var s = l.trim();
-        if(!s){ nuevasWeb.push(l); continue; }
-        if(RE_RUIDO_INF.test(s)) continue;
-        var mQhR = /^(?:[-*•]\s*)?(?:\*\*|`)*qued[oó]\s+hecho(?:\*\*|`)*\s*:(?:\*\*|`)*\s*(.*)$/i.exec(s);
-        if(mQhR){
-          var cqR = mQhR[1].trim();
-          if(prosaRealLineas <= 1 && prosaReal < 140 && cqR.length >= Math.max(prosaReal + 40, Math.floor(prosaReal * 1.4))){
-            nuevasWeb.push(cqR.charAt(0).toUpperCase() + cqR.slice(1));
-            enColaRed = false;
-            continue;
-          }
-          enColaRed = true; continue;
-        }
-        if(/^(?:[-*•]\s*)?(?:\*\*|`)*(?:pediste|ped[ií]|pedido|dos\s+lados)(?:\*\*|`)*\s*:/i.test(s)){ enColaRed = true; continue; }
-        if(/^(?:[-*•]\s*)?(?:\*\*|`)*no\s+qued[oó](?:\*\*|`)*\s*:\s*(?:nada|ningun[oa]?|nada\s+pendiente|nada\s+de\s+lo\s+pedido)[^.\n]*\.?\s*$/i.test(s)){ enColaRed = false; continue; }
-        if(/^(?:[-*•]\s*)?(?:\*\*|`)*no\s+qued[oó](?:\*\*|`)*\s*:/i.test(s)){ enColaRed = false; nuevasWeb.push(l); continue; }
-        if(enColaRed){
-          if(RE_OPCION.test(l) || RE_CERCO.test(l) || /!\[[^\]]*\]\([^)]+\)|\[audio\]\(audio\/[^)]+\)/.test(s)){ enColaRed = false; nuevasWeb.push(l); continue; }
-          continue;
-        }
-        nuevasWeb.push(l);
-      }
-      lineas = nuevasWeb;
-      libres = _fueraDeBloquesWeb(lineas); libMap = {};
-      libres.forEach(function(idx){ libMap[idx] = 1; });
-    } else if(idxCierreWeb >= 0){
-      var estC = "", rescatadas = [];
-      for(var rw = 0; rw < lineas.length; rw++){
-        var lr = lineas[rw];
-        if(rw < idxCierreWeb || !libMap[rw]){ if(!libMap[rw]) estC = ""; rescatadas.push(lr); continue; }
-        var sr = lr.trim();
-        if(!sr){ if(estC !== "pediste" && estC !== "dos_lados") rescatadas.push(lr); continue; }
-        if(RE_OPCION.test(lr) || RE_CERCO.test(lr) || /!\[[^\]]*\]\([^)]+\)|\[audio\]\(audio\/[^)]+\)/.test(sr)){ estC = ""; rescatadas.push(lr); continue; }
-        if(/^(?:[-*•]\s*)?(?:\*\*|`)*pediste(?:\*\*|`)*\s*:/i.test(sr)){ estC = "pediste"; continue; }
-        var mQh = /^(?:[-*•]\s*)?(?:\*\*|`)*qued[oó]\s+hecho(?:\*\*|`)*\s*:(?:\*\*|`)*\s*(.*)$/i.exec(sr);
-        if(mQh){ estC = "quedo_hecho"; var cq = mQh[1].trim(); if(cq) rescatadas.push(cq.charAt(0).toUpperCase() + cq.slice(1)); continue; }
-        if(/^(?:[-*•]\s*)?(?:\*\*|`)*dos\s+lados(?:\*\*|`)*\s*:/i.test(sr)){ estC = "dos_lados"; continue; }
-        if(/^(?:[-*•]\s*)?(?:\*\*|`)*no\s+qued[oó](?:\*\*|`)*\s*:\s*(?:nada|ningun[oa]?|nada\s+pendiente|nada\s+de\s+lo\s+pedido)[^.\n]*\.?\s*$/i.test(sr)){ estC = ""; continue; }
-        if(/^(?:[-*•]\s*)?(?:\*\*|`)*no\s+qued[oó](?:\*\*|`)*\s*:/i.test(sr)){ estC = "no_quedo"; rescatadas.push(lr); continue; }
-        if(estC === "pediste" || estC === "dos_lados") continue;
-        rescatadas.push(lr);
-      }
-      lineas = rescatadas;
-      libres = _fueraDeBloquesWeb(lineas); libMap = {};
-      libres.forEach(function(idx){ libMap[idx] = 1; });
-    }
-    lineas = _quitarTablasInformeWeb(lineas);
-    libres = _fueraDeBloquesWeb(lineas); libMap = {};
-    libres.forEach(function(idx){ libMap[idx] = 1; });
-    lineas = _recortarResumenCortoWeb(lineas);
-    libres = _fueraDeBloquesWeb(lineas); libMap = {};
-    libres.forEach(function(idx){ libMap[idx] = 1; });
-  }
-  var hayDraft = _hayDraftEnJuegoWeb(lineas, libres, hayOferta, esInf);
-  if(!hayDraft){
-    var quitarG = {}, gIdx = 0;
-    while(gIdx < lineas.length){
-      if(libMap[gIdx] && /^\s*GUARD DE ESCRITURA:/i.test(lineas[gIdx])){
-        var j = gIdx + 1, dura = false;
-        while(j < lineas.length && libMap[j] && /^\s+(?:\[[a-z_]+\]\s+linea\s+\d+:|facundo:\s*"|-\s+)/i.test(lineas[j])){
-          if(/^\s+\[(?:circuito|memoria)\]/i.test(lineas[j])) dura = true;
-          j++;
-        }
-        if(!dura){
-          for(var q = gIdx; q < j; q++) quitarG[q] = 1;
-          while(j < lineas.length && !lineas[j].trim()){ quitarG[j] = 1; j++; }
-        }
-        gIdx = j; continue;
-      }
-      if(libMap[gIdx] && RE_CAJA_REHACER_LINEA_WEB.test(lineas[gIdx])) quitarG[gIdx] = 1;
-      gIdx++;
-    }
-    if(Object.keys(quitarG).length){
-      lineas = lineas.filter(function(_, idx){ return !quitarG[idx]; });
-      libres = _fueraDeBloquesWeb(lineas); libMap = {};
-      libres.forEach(function(idx){ libMap[idx] = 1; });
-    }
-  }
-  var tieneProsaSinTraza = libres.some(function(idx){
-    var s = lineas[idx].trim();
-    if(!s || RE_OPCION.test(s)) return false;
-    if(/^(?:\[[\w\/#-]+\]\s*)?agy\s+respondiendo\.?$/i.test(s) || /^»\s+(?:leyendo|buscando|esperando|consultando)\b/i.test(s)) return false;
-    return true;
-  });
-  var quitarAbs = {};
-  libres.forEach(function(idx){
-    var l = lineas[idx], s = l.trim();
-    if(tieneProsaSinTraza && (/^(?:\[[\w\/#-]+\]\s*)?agy\s+respondiendo\.?$/i.test(s) || /^»\s+(?:leyendo|buscando|esperando|consultando)\b/i.test(s))){
-      quitarAbs[idx] = 1; return;
-    }
-    var mOpc = RE_OPCION.exec(l);
-    if(mOpc && esCajaAbstractaOEcoSinAccionWeb(mOpc[2], pregunta)) quitarAbs[idx] = 1;
-  });
-  if(Object.keys(quitarAbs).length){
-    lineas = lineas.filter(function(_, idx){ return !quitarAbs[idx]; });
-  }
-  return lineas.join("\n").replace(/\n{3,}/g, "\n\n").replace(/\s+$/, "");
+  return lnsSep.join("\n").replace(/\n{3,}/g, "\n\n").replace(/\s+$/, "");
 }
-function opcionesDe(texto, pregunta, opsExternas){
+function opcionesDe(texto){
   var orig = String(texto || "");
-  var saneado = sanearTextoAgenteWeb(orig, opsExternas || null, pregunta);
+  var saneado = sanearTextoAgenteWeb(orig);
   var lista = [], fuera = [], vistas = {}, dentro = false, ultOpc = -1;
   saneado.split("\n").forEach(function(l){
     if(RE_CERCO.test(l)){ dentro = !dentro; fuera.push(l); return; }
     var mm = dentro ? null : RE_OPCION.exec(l);
-    if(mm && esCajaAbstractaOEcoSinAccionWeb(mm[2], pregunta)) return;
     if(mm && !vistas[mm[1].toUpperCase()]){
       vistas[mm[1].toUpperCase()] = 1;
       var raw = mm[2].replace(/\*\*$/, "").trim();
@@ -5225,15 +4555,8 @@ function opcionesDe(texto, pregunta, opsExternas){
   });
   lista.sort(function(a, b){ return a.letra < b.letra ? -1 : 1; });
   var soloEscupir = lista.length > 0 && lista.every(function(x){ return !!x.escupir; });
-  if(soloEscupir && ultOpc >= 0){
-    var antesEsc = fuera.slice(0, ultOpc);
-    var conservados = fuera.slice(ultOpc).filter(function(l){ return /!\[[^\]]*\]\([^)]+\)|\[audio\]\(audio\/[^)]+\)/.test(l); });
-    fuera = antesEsc.concat(conservados);
-  }
-  // 2026-10-15 (orden 3752 {cajas-redisenio-integral}) (facundo: "la explicacion de la diferencia este despues de las
-  // cajas"): la prosa que queda DEBAJO de la ultima caja (hasta el primer bloque ```, que sigue siendo draft) sale en
-  // `despues` y se pinta abajo de las cajas; `antes` es el cuerpo sin ella. `cuerpo` queda como siempre (todo junto)
-  // para las citas y las comparaciones que lo leen. abajo de `[escupir]` nunca se pinta texto residual.
+  // 2026-10-15 (orden 3752): la prosa que queda DEBAJO de la última caja (hasta el primer bloque ```)
+  // sale en `despues` y se pinta abajo de las cajas; `antes` es el cuerpo sin ella.
   var antes = null, despues = "";
   if(lista.length && ultOpc >= 0 && !soloEscupir){
     var cola = fuera.slice(ultOpc), f = cola.findIndex(function(l){ return RE_CERCO.test(l); });
@@ -5247,11 +4570,13 @@ function opcionesDe(texto, pregunta, opsExternas){
   var cuerpoFinal = (lista.length || saneado !== orig.replace(/\s+$/, "")) ? fuera.join("\n").replace(/\s+$/, "") : null;
   return {lista: lista, cuerpo: cuerpoFinal, antes: antes, despues: despues};
 }
-function draftsDe(texto, opsExternas, pregunta){
-  var esInf = esInformeTareaWeb(texto);
-  var saneado = sanearTextoAgenteWeb(texto, opsExternas || null, pregunta);
+function draftsDe(texto){
+  // Renderer fiel de bloques ``` / ~~~: todo bloque cerrado que manda el servidor se muestra íntegro
+  // en su caja copiable `.draft` en su posición natural (nunca censura código, comandos, `#104263`, etc.).
+  // Cercos sin cerrar se muestran como texto normal para no tragarse el resto del mensaje.
+  var saneado = sanearTextoAgenteWeb(texto);
   var fuera = [], bloques = [], partes = [], segTexto = [], vioDraft = false;
-  var cur = null, curLang = "", curPrev = "", idxUltimoDraft = -1;
+  var cur = null, idxUltimoDraft = -1;
   function volcarTexto(){
     var rawSeg = segTexto.join("\n").replace(/\n{3,}/g, "\n\n").replace(/^\s+|\s+$/g, "");
     segTexto = [];
@@ -5261,35 +4586,25 @@ function draftsDe(texto, opsExternas, pregunta){
     var m = RE_CERCO.exec(l);
     if(m){
       if(cur !== null){
-        var anunciaRastro = _lineaAnunciaRastroWeb(curPrev);
-        var clase = clasificarBloqueInformeWeb(curLang, cur, _lineaAnunciaDraftWeb(curPrev), true, esInf, anunciaRastro);
-        if(clase === "draft"){
-          var bTxt = cur.join("\n");
-          volcarTexto();
-          if(partes.length && partes[partes.length - 1].tipo === "draft"){
-            partes[partes.length - 1].bloques.push(bTxt);
-          } else {
-            partes.push({tipo: "draft", bloques: [bTxt]});
-          }
-          bloques.push(bTxt);
-          vioDraft = true;
-          idxUltimoDraft = fuera.length;
-        } else if(clase === "desenvolver"){
-          for(var k = 0; k < cur.length; k++){ fuera.push(cur[k]); segTexto.push(cur[k]); }
+        var bTxt = cur.join("\n");
+        volcarTexto();
+        if(partes.length && partes[partes.length - 1].tipo === "draft"){
+          partes[partes.length - 1].bloques.push(bTxt);
+        } else {
+          partes.push({tipo: "draft", bloques: [bTxt]});
         }
-        cur = null; curLang = ""; curPrev = "";
+        bloques.push(bTxt);
+        vioDraft = true;
+        idxUltimoDraft = fuera.length;
+        cur = null;
       } else {
-        cur = []; curLang = String(m[2] || "").trim().toLowerCase();
-        curPrev = "";
-        for(var kp = fuera.length - 1; kp >= 0; kp--){
-          if(String(fuera[kp] || "").trim()){ curPrev = String(fuera[kp]).trim(); break; }
-        }
+        cur = [];
       }
       return;
     }
     if(cur !== null) cur.push(l); else { fuera.push(l); segTexto.push(l); }
   });
-  // 6533 {cierre-limpio-de-raiz}: lo que viene sin cercos cerrados NUNCA se mete en el bloque de draft.
+  // 6533: lo que viene sin cercos cerrados NUNCA se mete en el bloque de draft.
   if(cur !== null){
     for(var u = 0; u < cur.length; u++){ fuera.push(cur[u]); segTexto.push(cur[u]); }
   }
@@ -5463,21 +4778,10 @@ function cajasDe(m){
      cc.tr === m.tramos && cc.trN === trLen && cc.pr === pregM){
     return cc.val;
   }
-  var o = opcionesDe(m.texto, pregM, m.opciones);
+  var o = opcionesDe(m.texto);
   if(m.opciones && m.opciones.length){
-    var lnsM = String(sanearTextoAgenteWeb(m.texto, m.opciones, pregM) || "").split("\n");
-    var libM = _fueraDeBloquesWeb(lnsM);
-    var ofrM = m.opciones.some(function(x){
-      var tx0 = String((x && x.texto) || "").trim();
-      return tx0 && !RE_TXT_REHACER_DRAFT_WEB.test(tx0) && _cajaOfreceDraftWeb(tx0);
-    });
-    var hayDrM = _hayDraftEnJuegoWeb(lnsM, libM, ofrM, esInformeTareaWeb(m.texto));
-    // 2026-10-06 (harness2 {cajas}): `orden` lo pone el server (la caja que DISPARA una orden), la web no lo adivina; 3685: `escupir` pasa al comandante
-    o.lista = m.opciones.filter(function(x){
-        if(!(x && /^[A-P]$/i.test(x.letra || ""))) return false;
-        if(!hayDrM && RE_TXT_REHACER_DRAFT_WEB.test(String(x.texto || "").trim())) return false;
-        return true;
-      })
+    // 2026-10-06 (harness2 {cajas}) + 2026-12-15 {frontend-tonto}: el servidor decide las opciones; la web las pinta tal cual.
+    o.lista = m.opciones.filter(function(x){ return !!(x && /^[A-P]$/i.test(x.letra || "")); })
       .map(function(x){
         var tx = String(x.texto || "");
         var esc = x.escupir === true || x.tipo === "escupir" || /^\[escupir(?:\s+[0-9a-f]{8})?\]\s*/i.test(tx) || /\s*\[escupir(?:\s+[0-9a-f]{8})?\]$/i.test(tx);
@@ -5490,22 +4794,6 @@ function cajasDe(m){
     o.lista.forEach(function(x){
       if(!x.escupir && (x.slug || RE_TAG_MODELO.test(x.texto) || /\[\s*(?:toca:|paralelo|serie|depende de)/i.test(x.texto))) x.orden = true;
     });
-  }
-  if(!o.lista.length || o.lista.some(function(x){ return esCajaAbstractaOEcoSinAccionWeb(x.texto, pregM); })){
-    var trReal = _tramoRealDeTramosWeb(m, pregM);
-    if(trReal && trReal.lista.length){
-      o.lista = trReal.lista;
-      var oTr = opcionesDe(trReal.texto, pregM);
-      if(oTr && oTr.cuerpo && String(oTr.cuerpo).length > String(o.cuerpo || "").length + 20){
-        var mTag = /^\s*(\[[^\]\n]{1,40}\]\s*)/.exec(String(m && m.texto || ""));
-        var pref = (mTag && !/^\s*\[/.test(oTr.cuerpo)) ? mTag[1] : "";
-        o.cuerpo = pref + oTr.cuerpo;
-        o.antes = oTr.antes ? (pref + oTr.antes) : null;
-        o.despues = oTr.despues || "";
-      }
-    } else {
-      o.lista = o.lista.filter(function(x){ return !esCajaAbstractaOEcoSinAccionWeb(x.texto, pregM); });
-    }
   }
   // 1658 {cajas}: una oportunidad se ofrece como cajas grandes con el texto de cada opcion adentro (nunca
   // mas los chips `op N X`). el toque sigue mandando el `op N X` crudo, que el daemon resuelve sin modelo.
@@ -7102,8 +6390,7 @@ function cajaVista(texto){
   if(/\[\s*paralelo\s*\]/i.test(raw)) meta.push("corre en paralelo");
   else if(dep && dep[1].trim()) meta.push("espera a " + dep[1].trim());
   var limpio = raw.replace(/\[\s*escupir(?:\s+[0-9a-f]{4,12})?\s*\]/ig, " ").replace(RE_TAG_MODELO, " ").replace(RE_TAGS_COLA, " ").replace(/[ \t]{2,}/g, " ").trim()
-    .replace(/^\{[a-z0-9][a-z0-9-]{0,63}\}\s*/i, "")   // el `{slug}` del principio es de la cola, no de facundo
-    .replace(/,?\s*verificando\s+el\s+resultado\s+en\s+vivo\s+y\s+bloqueando\s+en\s+salida\s+confirmaciones\s+vac[ií]as\s+o\s+cajas\s+abstractas\s+sin\s+acci[oó]n(?=\.?\s*(?:$|\b(?:Sale|Corre|Queda|Espera)\b))/i, "");
+    .replace(/^\{[a-z0-9][a-z0-9-]{0,63}\}\s*/i, "");   // el `{slug}` del principio es de la cola, no de facundo
   return {texto: limpio || raw, meta: meta.join(" · ")};
 }
 function nodoCajas(m, lista_){
@@ -23432,11 +22719,7 @@ window.__agente = {
   modHtml: modHtml, partes: function(){ return {vistas: partesVistas, ult: partesUlt}; },
   ponerPartes: function(p){ partesVistas = p || null; },
   partesDistintas: partesDistintas, partePintable: partePintable, aplicarPartes: aplicarPartes,
-  draftsDe: draftsDe, sanearTextoAgenteWeb: sanearTextoAgenteWeb, esBloqueDraftRealWeb: esBloqueDraftRealWeb,
-  esComentarioScriptWeb: esComentarioScriptWeb, clasificarBloqueInformeWeb: clasificarBloqueInformeWeb,
-  _pareceBloqueScriptORastroWeb: _pareceBloqueScriptORastroWeb, _lineaAnunciaDraftWeb: _lineaAnunciaDraftWeb,
-  _lineaAnunciaRastroWeb: _lineaAnunciaRastroWeb,
-  esCajaAbstractaOEcoSinAccionWeb: esCajaAbstractaOEcoSinAccionWeb, rescatarCajasRealesDeTramosWeb: rescatarCajasRealesDeTramosWeb,
+  draftsDe: draftsDe, sanearTextoAgenteWeb: sanearTextoAgenteWeb,
   lanBase: function(){ return lan.base; }, temaActivo: function(){ return temaActivo(); },
   suscribirStream: suscribirStream,
   camaraEstado: function(){ return {subiendo: subiendoFoto, cola: colaFotos.length, disabled: !!$("camara").disabled, grabador: !!(grabador && grabador.state !== "inactive")}; }
