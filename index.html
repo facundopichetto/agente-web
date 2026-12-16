@@ -13,8 +13,8 @@
 <meta http-equiv="expires" content="0">
 <meta name="referrer" content="no-referrer">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="agente-web-version" content="4.717">
-<link rel="manifest" href="manifest.json?v=4.717">
+<meta name="agente-web-version" content="4.718">
+<link rel="manifest" href="manifest.json?v=4.718">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -27,7 +27,7 @@
      el texto del chat va en la paleta fluo (resaltar()): **negrita** amarilla, `code` cian, ## magenta,
      tablas con cabecera y filas alternadas, --- verde tenue, [tag] verde, ORDEN:/PROPUESTA: amarillo.
      lo chequea `python3 -m recetas.prueba_web_color` (va adentro de prueba_web). -->
-<link id="cssppal" rel="stylesheet" href="estilos.css?v=4.717">
+<link id="cssppal" rel="stylesheet" href="estilos.css?v=4.718">
 <link id="csstema" rel="stylesheet" href="tema-facu.css?v=4.682">
 <link id="cssstreamv2" rel="stylesheet" href="stream-v2.css?v=6">
 <style id="css-dock-mac">
@@ -217,6 +217,7 @@ body.arrastrando-liscaja #sellistas {
       <button id="ver-votacion" class="ib mvi oculta" type="button" title="votar" aria-label="votar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M8 12.2l2.9 2.9L16.6 9"/></svg><span class="mvtxt">votar</span></button>
       <button id="ver-votar" class="ib mvi bglifo oculta" type="button" title="instatinder" aria-label="instatinder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22c-4 0-7-2.8-7-6.5 0-2.6 1.4-4.6 2.8-6.3.3 1.3 1 2.3 2 2.9-.3-3 .9-6.2 4.2-8.1-.2 2.6.9 4.2 2.4 5.7 1.5 1.6 2.6 3.3 2.6 5.8 0 3.7-3 6.5-7 6.5z"/><path d="M12 22c-1.7 0-3-1.3-3-3 0-1.4.8-2.4 1.6-3.3.5.9 1.1 1.4 1.9 1.7.8-.5 1.2-1.3 1.3-2.2.8 1.1 1.2 2.2 1.2 3.8 0 1.7-1.3 3-3 3z"/></svg><span class="mvtxt">instatinder</span></button>
       <button id="ver-podcast" class="ib mvi" type="button" title="podcast" aria-label="podcast"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v4"/></svg><span class="mvtxt">podcast</span></button>
+      <button id="ver-radio" class="ib mvi" type="button" title="radio" aria-label="radio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="12" rx="2"/><path d="M7 8l9-4"/><circle cx="8.5" cy="14" r="2"/><path d="M14 12.5h4"/><path d="M14 15.5h4"/></svg><span class="mvtxt">radio</span></button>
       <button id="ver-docs" class="ib mvi" type="button" title="docs" aria-label="docs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M9 12h6"/><path d="M9 16h6"/></svg><span class="mvtxt">docs</span></button>
       <button id="ver-claves" class="ib mvi" type="button" title="claves" aria-label="claves"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="12" r="4"/><path d="M12 12h9"/><path d="M17.5 12v3.5"/><path d="M20.5 12v2.5"/></svg><span class="mvtxt">claves</span></button>
       <button id="ver-tema" class="ib mvi" type="button" title="alternar tema (facu/nuevo)" aria-label="tema"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="M4.93 4.93l1.41 1.41"/><path d="M17.66 17.66l1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="M6.34 17.66l-1.41 1.41"/><path d="M19.07 4.93l-1.41 1.41"/></svg><span class="mvtxt">tema</span></button>
@@ -344,6 +345,11 @@ body.arrastrando-liscaja #sellistas {
   <div class="seltit mhead"><button id="podback" class="bglifo mesquina b-atras oculta" type="button" data-q="atras" aria-label="back" title="back"><span class="mglf">←</span></button><span id="podtitulo"></span><span id="podcuenta" class="mcuenta"></span><button id="podx" class="bglifo mesquina b-x" type="button" aria-label="cerrar" title="cerrar"></button></div>
   <div id="podvista"></div>
 </div></div>
+<div id="vista-radio"><div class="selcaja mcaja">
+  <div class="seltit mhead"><span id="radiotitulo">radio 60s</span><span id="radiocuenta" class="mcuenta"></span><button id="radiox" class="bglifo mesquina b-x" type="button" aria-label="cerrar" title="cerrar"></button></div>
+  <div id="radiovista"></div>
+</div></div>
+<div id="radio-mini" class="oculta" role="region" aria-label="Radio reproduciendo"></div>
 <!-- 1676 {vista}: la vista `docs` copia la estructura de `podcast` y de `home` (1922 / 2008 paso 10): la misma
      `.selcaja mcaja`, la misma cabecera con el `←` grande a la izquierda y la `✕` a la derecha (2002 {back}), y
      arranca DEBAJO de la barra de iconos (2133 {tapada}). adentro, dos sub-vistas: el indice (buscador + un grupo
@@ -21105,6 +21111,13 @@ function clavesVista(fresco){
   if(!m || !el) return null;
   return m.abrir(el, !!fresco);
 }
+function radioVista(){
+  var el = $("radiovista");
+  if(!el || !window.FlosRadio) return null;
+  return window.FlosRadio.abrir(el);
+}
+$("ver-radio").addEventListener("click", function(){ vistaPoner("radio"); });
+$("radiox").addEventListener("click", function(){ vistaVolver(); });
 $("ver-claves").addEventListener("click", function(){ vistaPoner("claves"); });
 $("clavesx").addEventListener("click", function(){ vistaVolver(); });
 $("docsx").addEventListener("click", function(){ docs.doc = null; vistaVolver(); });
@@ -21122,8 +21135,8 @@ $("docsback").addEventListener("click", function(){ if(docs.doc) docsCerrarDoc()
 // 1933 {instatinder} (facundo, 2026-09-17): la vista del votador de instagram se llama `instatinder` en todo lo
 // que ve facundo (la clave interna sigue siendo `tinder`) y `votar` es una vista propia: las votaciones puntuales
 // que NO son instagram (checkboxes: animaciones, tandas), con su icono fucsia en la barra.
-var VISTAS_TODAS = ["chat", "widgets", "tinder", "votar", "podcast", "home", "docs", "claves"];
-var VISTA_SOLAS = ["tinder", "votar", "podcast", "home", "docs", "claves"];       // ocupan la pantalla entera, nunca conviven con otra
+var VISTAS_TODAS = ["chat", "widgets", "tinder", "votar", "podcast", "radio", "home", "docs", "claves"];
+var VISTA_SOLAS = ["tinder", "votar", "podcast", "radio", "home", "docs", "claves"];       // ocupan la pantalla entera, nunca conviven con otra
 var VISTA_LS = "agente_vista";
 // 1930 {barra} (facundo, 2026-09-17): "lo que vos tenes que guardar es, en el caso de que yo me haya ido de la vista
 // de chat, lo que sea que este viendo de las dos opciones en el celular; y si es en el desktop queda por default chat".
@@ -21167,11 +21180,13 @@ function vistaPoner(n){
   if(vistaPrevia === "tinder" && n !== "tinder") tinderSalir();
   if(vistaPrevia === "votar" && n !== "votar") votacionSalir();   // 1933 {instatinder}
   if(vistaPrevia === "podcast" && n !== "podcast") pod.ep = null;
+  if(vistaPrevia === "radio" && n !== "radio" && window.FlosRadio) window.FlosRadio.alSalirVista();
   if(vistaPrevia === "docs" && n !== "docs") docs.doc = null;   // 1676: salir por la barra cierra el informe abierto
   tjFull();   // 2405 {tarjeta} paso 1: la barra de iconos solo se esconde con la tarjeta del votador a la vista
   vistaPintar();
   if(vistaEs("widgets") && Date.now() - widUlt > 15000) cargarWidgets().catch(function(){});
   if(vistaEs("podcast")) podVistaPintar();
+  if(vistaEs("radio")) radioVista();
   if(vistaEs("home")) homePintar();   // 2008 paso 10
   if(vistaEs("docs")){ docsPintar(); docsCargarIndice(); }   // 1676 {vista}: la cache pinta, el server manda (2143)
   if(vistaEs("claves")) clavesVista(true);   // 2190 {vista}: abrir la vista pide el listado fresco al server
@@ -21543,6 +21558,8 @@ capaRegistrar({nombre: "dd", el: "dd", cerrar: function(){ cerrarDd(); }});
 // 1922: `esc` adentro de un episodio vuelve al `home` del podcast; desde el `home` sale de la vista
 capaRegistrar({nombre: "vista-podcast", el: "vista-podcast", z: 1, abierta: function(){ return vistaEs("podcast"); },
                cerrar: function(){ if(pod.ep) podAbrirEp(null); else vistaVolver(); }});
+capaRegistrar({nombre: "vista-radio", el: "vista-radio", z: 1, abierta: function(){ return vistaEs("radio"); },
+               cerrar: function(){ vistaVolver(); }});
 // 1676 {vista}: `esc` adentro de un informe vuelve al indice; desde el indice sale de la vista
 capaRegistrar({nombre: "vista-docs", el: "vista-docs", z: 1, abierta: function(){ return vistaEs("docs"); },
                cerrar: function(){ if(docs.doc) docsCerrarDoc(); else vistaVolver(); }});
@@ -21760,6 +21777,7 @@ window.__agente = {
   docsPintar: docsPintar, docsCargarIndice: docsCargarIndice, docsAbrir: docsAbrir, docsCerrarDoc: docsCerrarDoc,
   // 2190 {vista}: la vista `claves` vive en el modulo; el shell solo la abre y deja mirar su estado (`prueba_web_claves`)
   clavesVista: clavesVista,
+  radioVista: radioVista,
   clavesEstado: function(){ var m = mods["claves"]; return m && m.estado ? m.estado() : null; },
   clavesFila: function(id){ var m = mods["claves"]; return m && m.abrirFila ? m.abrirFila(id) : null; },
   docsSolapa: docsSolapa, docsTilde: docsTilde, docsNota: docsNota, docsArchivar: docsArchivar,
@@ -22095,7 +22113,7 @@ window.__agente = {
     return {on: vistaSet(), elegida: vistaOn, previa: vistaPrevia, mobile: esVistaMobile(), doble: vistaDoble,
             clases: VISTAS_TODAS.filter(function(n){ return document.body.classList.contains("v-" + n); }),
             iconos: {chat: vis("ver-chat") || vis("mv-chat"), widgets: vis("ver-widgets"), tinder: vis("ver-votar"),
-                     votar: vis("ver-votacion"), podcast: vis("ver-podcast"), home: vis("ver-home"),
+                     votar: vis("ver-votacion"), podcast: vis("ver-podcast"), radio: vis("ver-radio"), home: vis("ver-home"),
                      claves: vis("ver-claves")},
             // 2405 {tarjeta} paso 1: la barra de iconos del board, que con una tarjeta del votador a la vista
             // no se pinta (`body.tjfull`)
@@ -22103,7 +22121,7 @@ window.__agente = {
                      return !!e && getComputedStyle(e).display !== "none"; })(),
             tjfull: document.body.classList.contains("tjfull"),
             paneles: {chat: visR("panel-chat"), widgets: visR("panel-widgets"), tinder: visR("selmodal"),
-                      votar: visR("selmodal") || visR("votar"), podcast: visR("vista-podcast"),
+                      votar: visR("selmodal") || visR("votar"), podcast: visR("vista-podcast"), radio: visR("vista-radio"),
                       home: visR("vista-home"), claves: visR("vista-claves")},
             guardada: (function(){ try{ return sessionStorage.getItem(VISTA_LS); }catch(x){ return null; } })()};
   },
@@ -22729,5 +22747,6 @@ window.__agente = {
 </script>
 <script src="stream-v2.js?v=14" defer></script>
 <script src="modulos/intervencion.js?v=1" defer></script>
+<script src="modulos/radio.js?v=3" defer></script>
 </body>
 </html>

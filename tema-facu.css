@@ -1977,7 +1977,7 @@
      `widgets` se vean las DOS lo decide aca el mismo media query de siempre, asi girar el celu o cambiar el tamaño de
      la ventana no puede dejar un layout viejo aunque no llegue ningun evento al js. `tinder` y `podcast` van siempre
      solas, a pantalla completa. cambiar de vista no recarga nada (1793). */
-  body.v-tinder #cuerpo,body.v-podcast #cuerpo,body.v-votar #cuerpo,body.v-docs #cuerpo,
+  body.v-tinder #cuerpo,body.v-podcast #cuerpo,body.v-radio #cuerpo,body.v-votar #cuerpo,body.v-docs #cuerpo,
   body.v-claves #cuerpo{display:none}
   /* 1933 {instatinder}: la vista `votar` es la misma idea que el tinder: el modal de checkboxes (o el votador de
      animaciones) deja de flotar sobre el chat y es el contenido de la vista, abajo de la barra de iconos */
@@ -2121,6 +2121,110 @@
   body.v-claves #vista-claves .seltit{width:100%;max-width:none;margin:0}
   body.v-claves #ver-claves{display:none}
   body.v-claves #cuerpo,body.v-claves #panel-chat,body.v-claves #panel-widgets,body.v-claves #sep{display:none}
+  /* vista radio california 60s (orden 7219): mismo molde de vista entera que docs/claves */
+  #vista-radio{display:none}
+  body.v-radio #vista-radio{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;
+    background:var(--fondo-chat);padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom) 0}
+  body.v-radio #vista-radio .selcaja{max-width:none;width:100%;flex:1 1 auto;min-height:0;
+    border-radius:0;box-shadow:none;display:flex;flex-direction:column;gap:6px;padding:6px 10px 10px 10px}
+  body.v-radio #vista-radio .seltit{width:100%;max-width:none;margin:0}
+  body.v-radio #ver-radio{display:none}
+  body.v-radio #cuerpo,body.v-radio #panel-chat,body.v-radio #panel-widgets,body.v-radio #sep{display:none}
+  #radiovista{flex:1 1 auto;min-height:0;overflow:hidden;display:flex;flex-direction:column;width:100%}
+  #radiovista .oculta,#radio-mini.oculta{display:none!important}
+  #radiovista .rv-wrap{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(310px,400px) minmax(0,1fr);gap:14px;align-items:stretch}
+  #radiovista .rv-deck{min-width:0;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:8px;
+    border:1px solid var(--linea);border-radius:6px;padding:10px;background:var(--fondo-caja)}
+  #radiovista .rv-deck > *{flex:0 0 auto}
+  #radiovista .rv-lib{min-width:0;min-height:0;display:flex;flex-direction:column;gap:8px;overflow:hidden}
+  #radiovista .rv-bar-top{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px}
+  #radiovista .rv-sync{color:var(--gris);padding:2px 7px;border:1px solid var(--linea);border-radius:99px;font-size:11px}
+  #radiovista .rv-sync.ok{color:var(--verde);border-color:var(--verde-tenue)}
+  #radiovista .rv-sync.err{color:var(--rojo);border-color:var(--rojo)}
+  #radiovista .rv-abrir-app{color:var(--cian);text-decoration:none;font-size:12px}
+  #radiovista .rv-banner{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 8px;
+    border:1px solid var(--cian);border-radius:4px;font-size:12px;color:var(--blanco);background:#0c1c22}
+  #radiovista .rv-traer{background:#000;color:var(--cian);border:1px solid var(--cian);border-radius:4px;padding:3px 8px;font:inherit;font-size:12px;cursor:pointer}
+  #radiovista .rv-art-box{position:relative;width:100%;aspect-ratio:16/9;border-radius:6px;overflow:hidden;border:1px solid var(--linea);background:#000}
+  #radiovista .rv-art{width:100%;height:100%;object-fit:cover;display:block}
+  #radiovista .rv-art-badge{position:absolute;left:6px;bottom:6px;padding:2px 7px;border-radius:4px;background:rgba(0,0,0,.84);
+    border:1px solid var(--amarillo,#d8b25a);color:var(--amarillo,#d8b25a);font-size:11px}
+  #radiovista .rv-kicker{color:var(--amarillo,#d8b25a);font-size:12px}
+  #radiovista .rv-tit{color:var(--blanco);font-size:15px;font-weight:600;line-height:1.3}
+  #radiovista .rv-dj{color:var(--gris);font-size:13px}
+  #radiovista .rv-now-cap{padding:4px 7px;border-radius:4px;border:1px solid var(--verde-tenue);background:#0c190c;color:var(--verde);font-size:12px}
+  #radiovista .rv-scrub{display:flex;flex-direction:column;gap:3px}
+  #radiovista .rv-scrub-tr{position:relative;padding:4px 0}
+  #radiovista .rv-seek{width:100%;margin:0;accent-color:var(--verde);cursor:pointer;height:24px}
+  #radiovista .rv-ticks{position:absolute;left:6px;right:6px;bottom:0;height:4px;pointer-events:none}
+  #radiovista .rv-tick{position:absolute;top:0;width:2px;height:4px;background:var(--amarillo,#d8b25a)}
+  #radiovista .rv-tiempos{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--gris)}
+  #radiovista .rv-ctls{display:flex;align-items:center;justify-content:center;gap:8px}
+  #radiovista .rv-btn{min-width:42px;min-height:42px;padding:0 10px;border-radius:99px;border:1px solid var(--linea-clara);
+    background:#000;color:var(--blanco);font:inherit;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+  #radiovista .rv-play{min-width:54px;min-height:48px;background:var(--verde);border-color:var(--verde);color:#000;font-size:17px;font-weight:700}
+  #radiovista .rv-opts{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px}
+  #radiovista .rv-chip{min-height:32px;padding:3px 9px;border-radius:4px;border:1px solid var(--linea);background:#000;
+    color:var(--gris);font:inherit;font-size:12px;cursor:pointer}
+  #radiovista .rv-chip.on{color:var(--verde);border-color:var(--verde)}
+  #radiovista .rv-caps-box{display:flex;flex-direction:column;gap:5px;border-top:1px solid var(--linea);padding-top:6px}
+  #radiovista .rv-caps-head{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--amarillo,#d8b25a);text-transform:uppercase}
+  #radiovista .rv-caps{display:flex;flex-direction:column;gap:3px;max-height:190px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+  #radiovista .rv-cap-btn{width:100%;display:flex;align-items:center;gap:8px;min-height:34px;padding:4px 7px;border-radius:4px;
+    border:1px solid transparent;background:#090b0a;color:var(--blanco);font:inherit;font-size:12px;text-align:left;cursor:pointer}
+  #radiovista .rv-cap-btn.activo{border-color:var(--verde);color:var(--verde);background:#0d1a0d}
+  #radiovista .rv-cap-t{flex:0 0 auto;color:var(--cian);min-width:42px}
+  #radiovista .rv-cap-nom{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #radiovista .rv-temas{display:flex;flex-wrap:wrap;gap:4px}
+  #radiovista .rv-tema{padding:2px 6px;border:1px solid var(--linea);border-radius:4px;font-size:12px;color:var(--gris)}
+  #radiovista .rv-vacio-cap{font-size:12px;color:var(--gris)}
+  #radiovista .rv-stats{border:1px solid var(--linea);border-radius:6px;padding:8px 10px;background:var(--fondo-caja);display:flex;flex-direction:column;gap:5px}
+  #radiovista .rv-stats-row{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;color:var(--blanco)}
+  #radiovista .rv-stats-horas{color:var(--gris);font-size:12px}
+  #radiovista .rv-barra{height:5px;border-radius:99px;background:#1a1e1a;overflow:hidden}
+  #radiovista .rv-barra-fill{height:100%;background:var(--verde)}
+  #radiovista .rv-filtros{display:flex;flex-direction:column;gap:6px;border:1px solid var(--linea);border-radius:6px;padding:8px 10px;background:var(--fondo-caja)}
+  #radiovista .rv-frow{display:flex;align-items:center;gap:6px}
+  #radiovista .rv-f2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  #radiovista .rv-sel,#radiovista .rv-q{width:100%;min-width:0;min-height:36px;background:#000;color:var(--blanco);
+    border:1px solid var(--linea-clara);border-radius:4px;padding:4px 8px;font:inherit;font-size:13px;box-sizing:border-box}
+  #radiovista .rv-chips{display:flex;align-items:center;flex-wrap:wrap;gap:5px}
+  #radiovista .rv-fchip{min-height:30px;padding:3px 9px;border-radius:99px;border:1px solid var(--linea);background:#000;
+    color:var(--gris);font:inherit;font-size:12px;cursor:pointer}
+  #radiovista .rv-fchip.on{color:#000;background:var(--verde);border-color:var(--verde);font-weight:600}
+  #radiovista .rv-linfo{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--gris)}
+  #radiovista .rv-limpiar{background:none;border:0;color:var(--cian);font:inherit;font-size:12px;cursor:pointer;padding:0}
+  #radiovista .rv-lista{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:6px;padding-right:2px}
+  #radiovista .rv-grupo{font-size:12px;color:var(--magenta);text-transform:uppercase;letter-spacing:.05em;border-bottom:1px solid var(--linea);padding:4px 2px 2px 2px}
+  #radiovista .rv-card{display:flex;align-items:center;gap:8px;padding:7px 8px;border:1px solid var(--linea);border-radius:6px;background:var(--fondo-caja);cursor:pointer}
+  #radiovista .rv-card.activo{border-color:var(--verde);background:#0c170c}
+  #radiovista .rv-card.escuchado{opacity:.72}
+  #radiovista .rv-card.escuchado.activo{opacity:1}
+  #radiovista .rv-thumb{width:64px;height:40px;object-fit:cover;border-radius:4px;flex:0 0 auto;border:1px solid var(--linea);background:#000}
+  #radiovista .rv-cbody{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px}
+  #radiovista .rv-ctop{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px}
+  #radiovista .rv-em{color:var(--amarillo,#d8b25a);font-weight:600}
+  #radiovista .rv-fec{color:var(--cian)}
+  #radiovista .rv-cappill{padding:0 5px;border:1px solid var(--linea-clara);border-radius:3px;color:var(--gris);font-size:11px}
+  #radiovista .rv-ctit{font-size:13px;color:var(--blanco);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #radiovista .rv-cmeta{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--gris)}
+  #radiovista .rv-ok{color:var(--verde)}
+  #radiovista .rv-curso{color:var(--cian)}
+  #radiovista .rv-mini-p{width:100%;height:3px;background:#1d221d;border-radius:99px;overflow:hidden}
+  #radiovista .rv-mini-p > i{display:block;height:100%;background:var(--cian)}
+  #radiovista .rv-card.escuchado .rv-mini-p > i{background:var(--verde)}
+  #radiovista .rv-chk{flex:0 0 auto;width:34px;height:34px;border-radius:99px;border:1px solid var(--linea-clara);background:#000;
+    color:var(--gris);font:inherit;font-size:14px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+  #radiovista .rv-chk.on{color:var(--verde);border-color:var(--verde)}
+  #radiovista .rv-vacio{color:var(--gris);font-size:13px;padding:14px 6px;text-align:center}
+  #radio-mini{position:fixed;right:12px;bottom:calc(68px + env(safe-area-inset-bottom,0px));z-index:45;display:flex;align-items:center;gap:6px;
+    max-width:320px;padding:5px 8px;border-radius:99px;border:1px solid var(--verde);background:rgba(8,12,8,.95);box-shadow:0 6px 20px rgba(0,0,0,.6)}
+  #radio-mini .rm-btn,#radio-mini .rm-x{width:32px;height:32px;border-radius:99px;border:1px solid var(--linea-clara);background:#000;
+    color:var(--verde);font:inherit;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}
+  #radio-mini .rm-x{color:var(--gris)}
+  #radio-mini .rm-info{flex:1 1 auto;min-width:0;border:0;background:none;color:var(--blanco);text-align:left;cursor:pointer;display:flex;flex-direction:column;font:inherit;font-size:12px}
+  #radio-mini .rm-tit{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--blanco)}
+  #radio-mini .rm-t{color:var(--cian);font-size:11px}
   #clavesvista{flex:1 1 auto;min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:6px;width:100%}
   #clavesvista .cvaviso{color:var(--amarillo,#d8b25a);font-size:13px}
   #clavesvista .cvq{width:100%;box-sizing:border-box;min-height:40px;background:none;border:1px solid var(--linea);
@@ -2216,7 +2320,7 @@
     color:var(--gris);font:inherit;font-size:13px;padding:1px 6px;cursor:pointer;max-width:220px;
     overflow:hidden;text-overflow:ellipsis;white-space:nowrap;-webkit-tap-highlight-color:transparent}
   #docsvista .dvnota.tiene{color:var(--cian);border-style:solid}
-  body.sinlogin #vista-podcast,body.sinlogin #vista-home,body.sinlogin #vista-docs{display:none!important}
+  body.sinlogin #vista-podcast,body.sinlogin #vista-radio,body.sinlogin #radio-mini,body.sinlogin #vista-home,body.sinlogin #vista-docs{display:none!important}
   /* vista mobile: una vista a la vez, la elige la barra de arriba. puro css, sin js de layout.
      entra cuando la ventana es angosta (celu) O cuando es mas alta que ancha (facundo, 2026-09-11:
      una ventana vertical en la compu, o el celu de pie, tambien quieren el toggle chat | widgets).
@@ -2225,6 +2329,12 @@
     /* 1691: el celu (y la ventana angosta o mas alta que ancha) no se parte en dos: una sola columna centrada,
        el indice y el informe como dos sub-vistas separadas, como estaba antes de la 1691 */
     body.v-docs #vista-docs .seltit{max-width:980px;margin:0 auto}
+    #radiovista{overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}
+    #radiovista .rv-wrap{grid-template-columns:minmax(0,1fr);overflow:visible;flex:0 0 auto}
+    #radiovista .rv-deck{overflow:visible}
+    #radiovista .rv-lib{overflow:visible}
+    #radiovista .rv-lista{overflow:visible}
+    #radiovista .rv-f2{grid-template-columns:minmax(0,1fr)}
     #docsvista{overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;max-width:980px;margin:0 auto}
     #docsvista .dvsplit{flex-direction:column;gap:6px;min-height:0}
     #docsvista .dvindice,#docsvista .dvdoc{flex:0 0 auto;overflow:visible;border-right:0;padding-right:0}
