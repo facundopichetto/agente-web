@@ -13,8 +13,8 @@
 <meta http-equiv="expires" content="0">
 <meta name="referrer" content="no-referrer">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="agente-web-version" content="4.719">
-<link rel="manifest" href="manifest.json?v=4.719">
+<meta name="agente-web-version" content="4.720">
+<link rel="manifest" href="manifest.json?v=4.720">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -27,7 +27,7 @@
      el texto del chat va en la paleta fluo (resaltar()): **negrita** amarilla, `code` cian, ## magenta,
      tablas con cabecera y filas alternadas, --- verde tenue, [tag] verde, ORDEN:/PROPUESTA: amarillo.
      lo chequea `python3 -m recetas.prueba_web_color` (va adentro de prueba_web). -->
-<link id="cssppal" rel="stylesheet" href="estilos.css?v=4.719">
+<link id="cssppal" rel="stylesheet" href="estilos.css?v=4.720">
 <link id="csstema" rel="stylesheet" href="tema-facu.css?v=4.682">
 <link id="cssstreamv2" rel="stylesheet" href="stream-v2.css?v=6">
 <style id="css-dock-mac">
@@ -3207,36 +3207,78 @@ function bajarImagen(src){
 }
 // 3022 {recibe}: una ruta del server (`/home/...`, `~/...`, `qa/...` del tema) se la pido al server, no 404
 function bajarLocal(src){
-  if(!lan.base || !token) return Promise.reject(new Error("sin server"));
+  if(!token) return Promise.reject(new Error("sin server"));
   var limpio = (src || "").split("?")[0];
-  return lanFetch(lan.base + "/local?ruta=" + encodeURIComponent(limpio) + "&tema=" + encodeURIComponent(temaActivo() || ""),
-                  {headers: {"authorization": "Bearer " + token}, cache: "no-store"})
-    .then(function(r){ if(!r.ok) throw new Error("http " + r.status); return r.blob(); });
+  return esperarLanAdjunto(false).then(function(){
+    if(!lan.base) throw new Error("sin server");
+    return lanFetch(lan.base + "/local?ruta=" + encodeURIComponent(limpio) + "&tema=" + encodeURIComponent(temaActivo() || ""),
+                    {headers: {"authorization": "Bearer " + token}, cache: "no-store"})
+      .then(function(r){ if(!r.ok) throw new Error("http " + r.status); return r.blob(); });
+  });
 }
-function cargarImagenes(nodo){
-  var spans = nodo.querySelectorAll ? nodo.querySelectorAll(".img[data-src]") : [];
-  Array.prototype.forEach.call(spans, function(sp){
-    var src = sp.dataset.src, alt = sp.dataset.alt || src;
-    bajarImagen(src).then(function(url){
-      var pego = pegadoAbajo(), ancla = pego ? null : anclaMedir();   // 1805
-      sp.innerHTML = "";
-      var im = document.createElement("img");
-      var dim = imgDimDe(src);
-      if(dim) im.style.aspectRatio = dim[0] + "/" + dim[1];      // el alto ya estaba reservado: no se mueve
-      im.src = url; im.alt = alt; im.title = alt;
-      im.addEventListener("click", function(){ verImagen(url, alt); });
-      im.addEventListener("load", function(){
-        imgDimGuardar(src, im);
-        if(pego) alFinal(); else if(ancla) anclaPoner(ancla);
-      });
-      var pie = document.createElement("span");
-      pie.className = "pie"; pie.textContent = alt;
-      sp.appendChild(im); sp.appendChild(pie);
-    }).catch(function(e){
-      if(sp.querySelector("img")) return;   // ya estaba pintada bien: una re-bajada que falla no la pisa
-      sp.innerHTML = '<span class="rota"></span>';
-      sp.firstChild.textContent = "no pude bajar la imagen (" + (e && e.message) + "): " + alt;
+var IMG_REINTENTOS_MS = [4000, 10000, 20000];
+function cargarSpanImagen(sp, forzarLan){
+  if(!sp || sp.querySelector("img") || sp.dataset.cargando === "1") return;
+  var src = sp.dataset.src, alt = sp.dataset.alt || src;
+  if(!src) return;
+  if(sp.querySelector(".rota")) sp.innerHTML = imgHueco(src);
+  sp.dataset.cargando = "1";
+  var antes = forzarLan && !lan.base ? esperarLanAdjunto(true) : Promise.resolve(lan.base);
+  antes.then(function(){ return bajarImagen(src); }).then(function(url){
+    delete sp.dataset.cargando;
+    delete sp.dataset.reintentos;
+    delete sp.dataset.recuperable;
+    var pego = pegadoAbajo(), ancla = pego ? null : anclaMedir();   // 1805
+    sp.innerHTML = "";
+    var im = document.createElement("img");
+    var dim = imgDimDe(src);
+    if(dim) im.style.aspectRatio = dim[0] + "/" + dim[1];      // el alto ya estaba reservado: no se mueve
+    im.src = url; im.alt = alt; im.title = alt;
+    im.addEventListener("click", function(){ verImagen(url, alt); });
+    im.addEventListener("load", function(){
+      imgDimGuardar(src, im);
+      if(pego) alFinal(); else if(ancla) anclaPoner(ancla);
     });
+    var pie = document.createElement("span");
+    pie.className = "pie"; pie.textContent = alt;
+    sp.appendChild(im); sp.appendChild(pie);
+  }).catch(function(e){
+    delete sp.dataset.cargando;
+    if(sp.querySelector("img")) return;   // ya estaba pintada bien: una re-bajada que falla no la pisa
+    var recuperable = !!(e && (e.transitorio || e.sinLan)) || (!lan.base && !!token);
+    if(recuperable) sp.dataset.recuperable = "1";
+    else delete sp.dataset.recuperable;
+    sp.innerHTML = '<span class="rota" role="button" tabindex="0" title="tocar para reintentar"></span>';
+    var rEl = sp.firstChild;
+    rEl.textContent = "no pude bajar la imagen (" + (e && e.message) + "): " + alt;
+    function reintentarAhora(){
+      delete sp.dataset.reintentos;
+      cargarSpanImagen(sp, true);
+    }
+    rEl.addEventListener("click", reintentarAhora);
+    rEl.addEventListener("keydown", function(ev){
+      if(ev.key === "Enter" || ev.key === " "){ ev.preventDefault(); reintentarAhora(); }
+    });
+    var n = parseInt(sp.dataset.reintentos || "0", 10) || 0;
+    if(recuperable && n < IMG_REINTENTOS_MS.length){
+      sp.dataset.reintentos = String(n + 1);
+      setTimeout(function(){
+        if(!sp.isConnected || sp.querySelector("img") || !sp.querySelector(".rota")) return;
+        cargarSpanImagen(sp, !lan.base);
+      }, IMG_REINTENTOS_MS[n]);
+    }
+  });
+}
+function cargarImagenes(nodo, forzarLan){
+  var spans = nodo && nodo.querySelectorAll ? nodo.querySelectorAll(".img[data-src]") : [];
+  Array.prototype.forEach.call(spans, function(sp){ cargarSpanImagen(sp, !!forzarLan); });
+}
+function reintentarImagenesRotas(todas){
+  if(!lan.base || !lista) return;
+  var sel = todas ? ".img[data-src]" : '.img[data-src][data-recuperable="1"]';
+  var spans = lista.querySelectorAll(sel);
+  Array.prototype.forEach.call(spans, function(sp){
+    if(sp.querySelector(".rota")) cargarSpanImagen(sp, false);
   });
 }
 // 1652 (facundo, 2026-09-15): pinch con dos dedos, arrastre con zoom, doble toque vuelve a 1x, rueda en desktop.
@@ -7518,7 +7560,10 @@ function lanPoner(x){
   // 3816 {foto-409-sync-cola}: apenas hay endpoint la cola se pide ya (el modulo olvida su backoff de hasta 60 s):
   // sin esto, con la lan de vuelta la caja seguia en `sin sync` hasta agotar la espera de un corte viejo
   if(lan.base && antes !== lan.base){ try{ colaReanudar(); }catch(x){} }
-  if(lan.base && antes !== lan.base && lista){ try{ cargarVideos(lista); }catch(x){} }
+  if(lan.base && antes !== lan.base && lista){
+    try{ reintentarImagenesRotas(true); }catch(x){}
+    try{ cargarVideos(lista); }catch(x){}
+  }
   if(antes !== lan.base) notificarStream("lan");
 }
 function probarLan(){
@@ -7684,7 +7729,20 @@ function apiLan(metodo, ruta, cuerpo, etag, accept){
     });
   }, function(e){ if(tmo) clearTimeout(tmo); throw caido((e && e.message) || "sin respuesta"); });
 }
-// bytes de `img/...` o `audio/...`: del endpoint si esta, si no (o si no lo tiene) del buzon
+// Espera a que el endpoint LAN/Tailscale/nube resuelva antes de caer a GitHub (cuando `respaldo_github`
+// esta activo las imagenes y audios nuevos viven en el server, no en el buzon). Comparte `lan.probando`
+// si ya hay un probe en vuelo y nunca bloquea sin token ni `lanStub`.
+function esperarLanAdjunto(forzar){
+  if(lan.base) return Promise.resolve(lan.base);
+  if(!token && !lanStub) return Promise.resolve(null);
+  if(lan.probando) return lan.probando.catch(function(){ return null; });
+  if(forzar || !lan.ult || (Date.now() - lan.ult) > LAN_CADA_VIEJA){
+    return probarLan().catch(function(){ return null; });
+  }
+  return Promise.resolve(null);
+}
+// bytes de `img/...`, `audio/...` o `video/...`: del endpoint si esta (esperando `probarLan` al arrancar),
+// si no (o si no lo tiene) del buzon
 function bajarBlob(repo){
   var qs = "";
   var qidx = (repo || "").indexOf("?");
@@ -7693,27 +7751,59 @@ function bajarBlob(repo){
     qs = rutaRepo.substring(qidx);
     rutaRepo = rutaRepo.substring(0, qidx);
   }
-  function github(){
-    if(!token) return Promise.reject(new Error("401"));
+  function github(lanErr, sinLan){
+    if(!token){
+      if(lanErr && lanErr.transitorio) return Promise.reject(lanErr);
+      return Promise.reject(new Error("401"));
+    }
     var ruta = API + "/repos/" + REPO + "/contents/" + rutaRepo.split("/").map(encodeURIComponent).join("/");
     return fetch(ruta, {headers: {"authorization": "Bearer " + token, "accept": "application/vnd.github.raw"}})
-      .then(function(r){ if(!r.ok) throw new Error("http " + r.status); return r.blob(); });
+      .then(function(r){
+        if(!r.ok){
+          var e = new Error("http " + r.status);
+          if(lanErr && lanErr.transitorio && r.status === 404){
+            e = new Error(lanErr.message || ("http " + r.status));
+            e.transitorio = true;
+          } else if(sinLan && r.status === 404){
+            e.sinLan = true;
+          }
+          throw e;
+        }
+        return r.blob();
+      });
+  }
+  function fetchLanConTimeout(url){
+    var ctl = typeof AbortController !== "undefined" ? new AbortController() : null, tmo = null;
+    var opts = {headers: {"authorization": "Bearer " + token}, cache: "no-store"};
+    if(ctl){ opts.signal = ctl.signal; tmo = setTimeout(function(){ ctl.abort(); }, LAN_FETCH_MS); }
+    return lanFetch(url, opts).then(function(r){
+      if(tmo) clearTimeout(tmo);
+      if(!r.ok){
+        var err = new Error("http " + r.status);
+        if(r.status >= 500 || r.status === 429 || r.status === 408) err.transitorio = true;
+        throw err;
+      }
+      return r.blob();
+    }, function(e){
+      if(tmo) clearTimeout(tmo);
+      var err = (e instanceof Error) ? e : new Error(String(e || "sin respuesta"));
+      err.transitorio = true;
+      throw err;
+    });
   }
   var esVid = /^video\//.test(rutaRepo);
   if(esVid){
-    var esperarLan = lan.base ? Promise.resolve(lan.base) : probarLan().catch(function(){ return null; });
-    return Promise.resolve(esperarLan).then(function(){
+    return esperarLanAdjunto(false).then(function(){
       if(!lan.base) throw new Error("hace falta conexión LAN para ver el video");
-      return lanFetch(lan.base + "/" + rutaRepo.split("/").map(encodeURIComponent).join("/") + qs,
-                      {headers: {"authorization": "Bearer " + token}, cache: "no-store"})
-        .then(function(r){ if(!r.ok) throw new Error("http " + r.status); return r.blob(); });
+      return fetchLanConTimeout(lan.base + "/" + rutaRepo.split("/").map(encodeURIComponent).join("/") + qs);
     });
   }
-  if(!lan.base || !/^(img|audio)\//.test(rutaRepo)) return github();
-  return lanFetch(lan.base + "/" + rutaRepo.split("/").map(encodeURIComponent).join("/") + qs,
-                  {headers: {"authorization": "Bearer " + token}, cache: "no-store"})
-    .then(function(r){ if(!r.ok) throw new Error("http " + r.status); return r.blob(); })
-    .catch(function(){ return github(); });
+  if(!/^(img|audio)\//.test(rutaRepo)) return github(null, false);
+  return esperarLanAdjunto(false).then(function(){
+    if(!lan.base) return github(null, true);
+    return fetchLanConTimeout(lan.base + "/" + rutaRepo.split("/").map(encodeURIComponent).join("/") + qs)
+      .catch(function(lanErr){ return github(lanErr, false); });
+  });
 }
 
 // `recetas/prueba_web_tabs` enchufa aca un POST falso para probar el envio sin tocar github.
@@ -8701,6 +8791,7 @@ function redVolvio(){
   if(!red.caida && !red.noti) return;
   red.caida = 0; red.fallos = 0;
   if(red.noti){ var id = red.noti; red.noti = null; notiLocalCerrar(id); }
+  if(lan.base){ try{ reintentarImagenesRotas(false); }catch(x){} }
 }
 // reintento al volver la red o la pestaña: la lan se vuelve a probar ya (sin esperar los 60 s de `tick`)
 function redProbar(){
@@ -8806,6 +8897,7 @@ function sincronizar(primera){
     asegurarPestanasEnCurso();
     if(chatPendiente() || primera){ mezclar(); render(); }
     if(primera) irDonde(); else restaurarVistas();
+    if(lan.base){ try{ reintentarImagenesRotas(); }catch(x){} }
     pintarSync(null);
   }).catch(function(e){
     pintarSync(null);
@@ -8819,6 +8911,7 @@ function alVolver(){
   if(document.hidden || !token) return;
   novedadesArrancar();   // {chat-celu-instantaneo}: de vuelta del segundo plano el aviso del server se reengancha
   colaReanudar();   // 3814 {cola-sin-desfase}: la cola se confirma ya, sin esperar el golpe de 2 s ni un backoff viejo
+  if(lan.base){ try{ reintentarImagenesRotas(); }catch(x){} }
   if(selTxViva()){ selTxSync = true; return; }   // 1622: volver al foco no le apaga la seleccion a facundo
   if(Date.now() - syncUlt < 1200) return;
   if(lan.base && ticAlgunaVisible()) ticketsFresco("foco");   // al volver al foco refresca CX/MVP/QA directo desde Jira
@@ -21639,6 +21732,7 @@ function arrancar(t){
   login.style.display = "none";
   document.body.classList.remove("sinlogin");
   msgsCom = []; msgsHist = {}; msgsVivos = []; chatIndex = null; etagChat = {}; chatReqSeq = {};
+  probarLan();   // arrancar el probe ANTES del render desde cache para que bajarBlob comparta `lan.probando`
   var desdeCache = 0;
   try{ desdeCache = chatCacheLeer(); }catch(x){ desdeCache = 0; }   // {chat-render-instantaneo}: pinta ya, la red solo corrige
   mezclar(); render(); vistos = {}; etagCom = null; etagIssue = null;
@@ -21646,7 +21740,6 @@ function arrancar(t){
   etagWid = null; widUlt = 0;
   etagTabs = null; shaTabs = null; tabsUlt = 0; tabsListo = false; tabsSync = true;
   // 1388/1407: la seleccion arranca aparte: si github falla al sincronizar (buzón lleno, freno), el modal y `votar` igual
-  probarLan();
   selArrancar();
   cargarIssue(true);
   sincronizar(true)   // arranca en paralelo con cargarIssue (estado y comentarios esperan issueEnVuelo)
@@ -22033,7 +22126,7 @@ window.__agente = {
               })};
     });
   },
-  srcBuzon: srcBuzon, cargarImagenes: cargarImagenes,   // imagenes: ruta local vieja -> img/ (prueba_web_tabs)
+  srcBuzon: srcBuzon, cargarImagenes: cargarImagenes, reintentarImagenesRotas: reintentarImagenesRotas,   // imagenes: ruta local vieja -> img/ (prueba_web_tabs)
   // notificaciones push (prueba_web_tabs lo chequea con un navegador simulado)
   pushEstado: pushEstado, pushTexto: pushTexto, activarPush: activarPush, pushVisto: pushVisto,
   irTemaPush: irTemaPush, pushSoportado: pushSoportado,

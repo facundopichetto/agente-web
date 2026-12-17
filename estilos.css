@@ -1060,7 +1060,7 @@
     display:block;max-width:100%;max-height:42vh;border:1px solid var(--linea-clara);
     border-radius:4px;background:#000
   }
-  .cuerpo .img .rota{color:var(--rojo)}
+  .cuerpo .img .rota{color:var(--rojo);cursor:pointer;text-decoration:underline dotted}
   /* 6949 {tablero-stream-cronologia-y-videos}: videos inline (.mov/.mp4/.webm) con reproductor y visor */
   .cuerpo .vid{display:block;margin:6px 0}
   .cuerpo .vid video{
