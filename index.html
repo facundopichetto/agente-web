@@ -13,8 +13,8 @@
 <meta http-equiv="expires" content="0">
 <meta name="referrer" content="no-referrer">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="agente-web-version" content="4.718">
-<link rel="manifest" href="manifest.json?v=4.718">
+<meta name="agente-web-version" content="4.719">
+<link rel="manifest" href="manifest.json?v=4.719">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -27,7 +27,7 @@
      el texto del chat va en la paleta fluo (resaltar()): **negrita** amarilla, `code` cian, ## magenta,
      tablas con cabecera y filas alternadas, --- verde tenue, [tag] verde, ORDEN:/PROPUESTA: amarillo.
      lo chequea `python3 -m recetas.prueba_web_color` (va adentro de prueba_web). -->
-<link id="cssppal" rel="stylesheet" href="estilos.css?v=4.718">
+<link id="cssppal" rel="stylesheet" href="estilos.css?v=4.719">
 <link id="csstema" rel="stylesheet" href="tema-facu.css?v=4.682">
 <link id="cssstreamv2" rel="stylesheet" href="stream-v2.css?v=6">
 <style id="css-dock-mac">
@@ -5086,6 +5086,7 @@ function _minInicialDifWeb(s){
 var _RE_ARRANQUE_CX_WEB = /^(?:Primero\s+(?:pasar|asignarle|confirmar)\s+(?:CX|MVP)-\d+[^;\n]{0,240}?\bantes\s+de\s+ejecutar\s+cambios;\s*luego\s+)+/i;
 var _RE_COLA_HORA_WEB = /(?:\s*[.;,]\s*|\s+)(?:corre|sale|queda\s+lista\s+para\s+correr)\s+ahora(?:\s+mismo)?(?:\s+en\s+paralelo)?\.?\s*$/i;
 var _PREPS_ARRASTRE_WEB = {a:1, al:1, con:1, de:1, del:1, el:1, en:1, hacia:1, la:1, las:1, los:1, para:1, por:1, sin:1, sobre:1, su:1, sus:1, un:1, una:1};
+var _INICIO_CLAUSULA_DIF_WEB = {y:1, e:1, o:1, pero:1, sin:1, no:1, ni:1, aunque:1, salvo:1, excepto:1, dejar:1, dejarlo:1, dejarla:1, dejarlos:1, dejando:1, mantener:1, manteniendo:1, omitir:1, omitiendo:1, evitar:1, evitando:1, pasar:1, pasarlo:1, pasarla:1, cambiar:1, cambiando:1, solo:1, solamente:1};
 function extraerDiferenciaCajasWeb(textoA, textoB, letraBase, letraB){
   var rawA = String(textoA || "").trim(), rawB = String(textoB || "").trim();
   if(!rawA || !rawB) return null;
@@ -5118,15 +5119,16 @@ function extraerDiferenciaCajasWeb(textoA, textoB, letraBase, letraB){
   var midA = toksA.slice(pref, endA), midB = toksB.slice(pref, endB);
   if(!midA.length && !midB.length) return null;
   if(midB.length > Math.max(12, Math.floor(toksB.length * 0.62))) return null;
-  if(midB.length && pref > 0 && (midB.length <= 4 || _PREPS_ARRASTRE_WEB[_normTokDifWeb(midB[0])])){
-    var retro = 0, pCur = pref;
+  var primMidB = midB.length ? _normTokDifWeb(midB[0]) : "";
+  if(midB.length && pref > 0 && !_INICIO_CLAUSULA_DIF_WEB[primMidB] && (midB.length <= 4 || _PREPS_ARRASTRE_WEB[primMidB])){
+    var retro = 0, pCur = pref, encontroPrep = false;
     while(retro < 3 && pCur > 0){
       var prevRaw = toksA[pCur - 1];
       if(/[.;:?!]$/.test(prevRaw)) break;
       pCur--; retro++;
-      if(/^(?:en|a|al|con|sin|para|por|sobre|hacia)$/.test(_normTokDifWeb(prevRaw))) break;
+      if(/^(?:en|a|al|con|sin|para|por|sobre|hacia)$/.test(_normTokDifWeb(prevRaw))){ encontroPrep = true; break; }
     }
-    if(pCur < pref){ midA = toksA.slice(pCur, endA); midB = toksB.slice(pCur, endB); }
+    if(pCur < pref && encontroPrep){ midA = toksA.slice(pCur, endA); midB = toksB.slice(pCur, endB); }
   }
   var cleanEdge = function(arr){ return arr.join(" ").trim().replace(/^[,;:\-–—]+|[,;:\-–—]+$/g, "").trim(); };
   var sA = cleanEdge(midA), sB = cleanEdge(midB);
