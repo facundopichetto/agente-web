@@ -13,8 +13,8 @@
 <meta http-equiv="expires" content="0">
 <meta name="referrer" content="no-referrer">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="agente-web-version" content="4.720">
-<link rel="manifest" href="manifest.json?v=4.720">
+<meta name="agente-web-version" content="4.721">
+<link rel="manifest" href="manifest.json?v=4.721">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -27,7 +27,7 @@
      el texto del chat va en la paleta fluo (resaltar()): **negrita** amarilla, `code` cian, ## magenta,
      tablas con cabecera y filas alternadas, --- verde tenue, [tag] verde, ORDEN:/PROPUESTA: amarillo.
      lo chequea `python3 -m recetas.prueba_web_color` (va adentro de prueba_web). -->
-<link id="cssppal" rel="stylesheet" href="estilos.css?v=4.720">
+<link id="cssppal" rel="stylesheet" href="estilos.css?v=4.721">
 <link id="csstema" rel="stylesheet" href="tema-facu.css?v=4.682">
 <link id="cssstreamv2" rel="stylesheet" href="stream-v2.css?v=6">
 <style id="css-dock-mac">
@@ -18183,17 +18183,89 @@ function ticketsFresco(motivo, forzar){
 
 // 1832: `cajaSombra` (el widget `models`) vive en `web/widgets/sombra.js` (la clave del setting y el id siguen `sombra`)
 
+// 7245 {propuestas-y-notificaciones-raiz}: propuestas curadas accionables (aprobar / descartar en un toque)
+var PROP_ACC_KEY = "agente_prop_acciones";
+var propAcciones = (function(){
+  try{
+    var d = JSON.parse(localStorage.getItem(PROP_ACC_KEY) || "{}");
+    var now = Date.now(), out = {};
+    Object.keys(d || {}).forEach(function(k){
+      if(d[k] && now - (+d[k].ts || 0) < 24 * 3600 * 1000) out[k] = d[k];
+    });
+    return out;
+  }catch(x){ return {}; }
+})();
+function propKey(p){ return (p && (p.slug || p.id)) ? String(p.slug || p.id) : ("chat-" + (p && p.n)); }
+function propAccionGuardar(){
+  try{ localStorage.setItem(PROP_ACC_KEY, JSON.stringify(propAcciones)); }catch(x){}
+}
+function propBuscar(key){
+  var lista = (widDatos && widDatos.propuestas) || [];
+  for(var i = 0; i < lista.length; i++){
+    if(propKey(lista[i]) === key) return lista[i];
+  }
+  return null;
+}
+function propActuar(p, accion){
+  if(!p) return false;
+  var k = propKey(p);
+  propAcciones[k] = {acc: accion, ts: Date.now()};
+  propAccionGuardar();
+  pintarWidgets(null);
+  var tema = (p.tema && esTema(p.tema)) ? normTema(p.tema) : "flos";
+  var msg, crudo = true;
+  if(p.fuente === "propuestas" && p.slug){
+    if(accion === "aprobar"){
+      msg = "orden: " + String(p.orden || ("tema " + tema + ": {" + p.slug + "} " + (p.detalle || p.titulo || ""))) +
+            " — al terminar ejecutar python3 -m recetas.sin_propuestas aprobar " + p.slug;
+    }else{
+      msg = "orden: tema flos: {descartar-propuesta-" + p.slug + "} [toca: propuestas.md, propuestas-archivo.md] " +
+            "ejecutar python3 -m recetas.sin_propuestas descartar " + p.slug + " y confirmar";
+      tema = "flos";
+    }
+  }else if(accion === "aprobar"){
+    msg = "dale " + p.n;
+  }else{
+    msg = "descartá la propuesta " + p.n + " («" + corto(p.orden, 90) + "»): borrala de propuestas-chat.md y no la encoles";
+    crudo = false;
+  }
+  mandarAparte = true;
+  try{
+    alEnviar((accMandarFn || mandar)(msg, tema, crudo), function(ok, r){
+      if(ok) return;
+      delete propAcciones[k];
+      propAccionGuardar();
+      pintarWidgets(null);
+      sistema("no salió (" + ((r && r.motivo) || "error") + ")", "error");
+    });
+  }finally{ mandarAparte = false; }
+  return true;
+}
 function cajaPropuestas(pr){
-  pr = pr || [];
+  pr = (pr || []).slice();
+  var vivos = {};
+  pr.forEach(function(p){ vivos[propKey(p)] = true; });
+  var lim = false;
+  Object.keys(propAcciones).forEach(function(k){
+    if(!vivos[k] && Date.now() - (+propAcciones[k].ts || 0) > 60000){ delete propAcciones[k]; lim = true; }
+  });
+  if(lim) propAccionGuardar();
+  pr = pr.filter(function(p){ return !propAcciones[propKey(p)]; });
   var tf = wset("propuestas", "tema");
   if(tf && tf !== "todos") pr = pr.filter(function(p){ return p.tema === tf; });
   var ese = '<span class="a b">' + pr.length + "</span> " +
             '<span class="g">esperando un dale' + (tf && tf !== "todos" ? " · " + esc(tf) : "") + "</span>";
-  if(!pr.length) return caja("propuestas", ese, vacio("nada esperando un dale"), false, "propuestas");
+  if(!pr.length) return caja("propuestas", ese, vacio("sin propuestas abiertas"), false, "propuestas");
+  var clsNivel = {urgente: "r", mejora: "c", higiene: "a", infra: "g"};
   return caja("propuestas", ese, limFilas("propuestas", pr.map(function(p){
+    var k = propKey(p);
+    var nv = String(p.nivel || "mejora").toLowerCase();
+    var tag = '<span class="' + (clsNivel[nv] || "a") + ' b">' + esc(nv) + "</span> ";
+    var txtP = unaLinea(p.titulo || p.detalle || p.orden || "", 135);
     return it({tipo: "propuesta", tema: p.tema, d: p},
-      '<span class="a b">' + p.n + '</span> <span class="g">' + esc(p.tema) + "</span> " +
-      esc(String(p.orden).slice(0, 220))) + "\n  " + boton("dale", "dale " + p.n, "dale");
+      tag + '<span class="g">' + esc(p.tema || "flos") + "</span> " + esc(txtP)) +
+      '\n  <button class="btn dale" type="button" data-prop-ok="' + esc(k) + '">aprobar</button> ' +
+      '<button class="btn" type="button" data-prop-no="' + esc(k) + '">descartar</button>';
   })).join("\n"), false, "propuestas");
 }
 
@@ -19040,10 +19112,17 @@ function notisAccion(ns){
   ns.forEach(function(n){
     if(claseNoti(n) !== "accion") return;
     var f = familiaNoti(n), g = f ? por[f] : null;
-    if(g){ g.n++; g.ids.push(n.id); return; }
+    if(g){ g.n++; g.ids.push(n.id); if(n.critica) g.noti = n; return; }
     g = {noti: n, n: 1, ids: [n.id], familia: f};
     if(f) por[f] = g;
     out.push(g);
+  });
+  // 7245 {propuestas-y-notificaciones-raiz}: caidas criticas (`critica: true`) siempre arriba de todo,
+  // conservando el orden mas-nuevo-arriba dentro de las criticas y dentro del resto.
+  out.sort(function(a, b){
+    var ca = a.noti && a.noti.critica ? 0 : 1, cb = b.noti && b.noti.critica ? 0 : 1;
+    if(ca !== cb) return ca - cb;
+    return 0;
   });
   return out;
 }
@@ -19067,8 +19146,14 @@ function textoNoti(n){ return String((n && n.texto) || "").replace(RE_MARCA_NOTI
 // se leen como ` · ` (el titulo es de una linea) y en el detalle vuelven a ser renglones de verdad.
 var RE_NL_NOTI = /\s*⏎\s*/g;
 function renglonesNoti(t){ return String(t || "").replace(RE_NL_NOTI, "\n"); }
-function tituloNoti(n){ return unaLinea((n.titulo || textoNoti(n)).replace(RE_NL_NOTI, " · "), 160); }
-function cortoNoti(n){ return unaLinea((n.titulo ? n.titulo + (n.cuerpo ? " · " + n.cuerpo : "") : textoNoti(n)).replace(RE_NL_NOTI, " · "), 200); }
+function tituloNoti(n){
+  var base = String((n && (n.titulo || textoNoti(n))) || "").split(RE_NL_NOTI)[0].replace(/^aviso\s*:\s*/i, "");
+  return unaLinea(base, 110);
+}
+function cortoNoti(n){
+  var base = String((n && (n.titulo || textoNoti(n))) || "").split(RE_NL_NOTI)[0].replace(/^aviso\s*:\s*/i, "");
+  return unaLinea(base, 140);
+}
 // repinta lo que depende de los avisos sin leer: el badge de la campana, su desplegable si esta abierto y el
 // modal de una push ya abierta. desde la 2151 {tira} no hay nada mas que pintar: el chat no muestra avisos.
 function pintarAvisos(){
@@ -19928,6 +20013,18 @@ widgetsEl.addEventListener("click", function(e){
   }
   var pod = e.target.closest("button[data-pod]");
   if(pod){ podAbierto = !abiertoPod(); pintarWidgets(null); return; }
+  var pok = e.target.closest("button[data-prop-ok]");
+  if(pok){
+    var pOk = propBuscar(pok.dataset.propOk);
+    if(pOk) propActuar(pOk, "aprobar");
+    return;
+  }
+  var pno = e.target.closest("button[data-prop-no]");
+  if(pno){
+    var pNo = propBuscar(pno.dataset.propNo);
+    if(pNo) propActuar(pNo, "descartar");
+    return;
+  }
   var b = e.target.closest("button[data-msg]");
   if(b){
     b.disabled = true;
@@ -20104,14 +20201,13 @@ function modalDe(o){
       m.acciones.push(["ver la cola entera", function(){ actuar(tema, "cola", true); }]);
     m.acciones.push(accHablar(o, "la tarea «" + corto(d.texto, 70) + "»"));
   } else if(o.tipo === "propuesta"){
-    m.titulo = "propuesta " + d.n;
-    m.cuerpo = esc(d.orden) + '\n\n<span class="g">tema</span> <span class="c">' + esc(tema) + "</span>";
-    m.acciones.push(["dale: encolala ahora", function(){ actuar(tema, "dale " + d.n, true); }, true]);
-    m.acciones.push(accHablar(o, "la propuesta " + d.n + " (" + corto(d.orden, 70) + ")"));
-    m.acciones.push(["descartarla", function(){
-      actuar(tema, "descartá la propuesta " + d.n + " («" + corto(d.orden, 90) +
-                   "»): borrala de propuestas-chat.md y no la encoles");
-    }]);
+    m.titulo = d.slug ? ((d.nivel ? "[" + d.nivel + "] " : "") + d.slug) : ("propuesta " + d.n);
+    m.cuerpo = esc(d.detalle || d.titulo || d.orden) +
+      (d.orden && d.orden !== d.detalle ? '\n\n<span class="g">orden</span> ' + esc(d.orden) : "") +
+      '\n\n<span class="g">tema</span> <span class="c">' + esc(tema) + "</span>";
+    m.acciones.push(["aprobar (dale): encolar ahora", function(){ cerrarModal(); propActuar(d, "aprobar"); }, true]);
+    m.acciones.push(accHablar(o, "la propuesta " + (d.slug || d.n) + " (" + corto(d.titulo || d.orden, 70) + ")"));
+    m.acciones.push(["descartar", function(){ cerrarModal(); propActuar(d, "descartar"); }]);
   } else if(o.tipo === "modelo"){
     var inf = d.info || {}, hoy = d.hoy || {}, med = inf.medidas || {};
     // 2240 {widgets} paso 2: una fila de la grilla es un MODELO, no un proveedor: el titulo lo dice (los chips
