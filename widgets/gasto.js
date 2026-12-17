@@ -269,7 +269,7 @@
       var rot = '<div class="cmod">' + f("cuenta", '<span class="c">' + esc(l.cuenta || "?") + "</span>") +
         "\n" + f("ahora", esc(sinPlata(l.sec))) +
         (l.cinco ? "\n" + f("minuto", esc(l.cinco.pct_txt || "?") + ' <span class="g">' + esc(sinPlata(l.cinco.detalle)) + (l.cinco.resetea ? " · reinicia " + esc(l.cinco.resetea) : "") + "</span>") : "") +
-        "\n" + f("dia", esc(l.consumo_txt || "?") + ' <span class="g">' + esc(sinPlata(l.dia_txt)) + (l.dia_resetea ? " · reinicia " + esc(l.dia_resetea) : "") + "</span>") +
+        "\n" + f("dia", esc(sinPlata(l.consumo_txt) || "?") + ' <span class="g">' + esc(sinPlata(l.dia_txt)) + (l.dia_resetea ? " · reinicia " + esc(l.dia_resetea) : "") + "</span>") +
         (l.motivo ? '\n<span class="r">' + esc(l.motivo) + "</span>" : "") + "</div>";
       cuAbierta = l.nombre;
       return cuModal.abrir({titulo: l.nombre + " · " + (l.cuenta || ""), cuenta: plan, html: rot, botones: []});
