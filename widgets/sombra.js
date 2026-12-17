@@ -14,7 +14,7 @@
   // 1832 (facundo, 2026-09-16 10:40 pm): la escalera por tarea. todo viene armado del server (`escalera.widget_cache`):
   // `% script` que ya sale sin modelo, el mejor gratis con su acierto y si es apto (piso 95), opus, fable, quien la hace
   // hoy y el plan B si claude cae. abajo el reparto de la semana por escalon y la meta. sin negrita en texto: color.
-  var CORTO = {"gemini": "gem", "groq": "groq", "openrouter": "orou", "local": "locl"};
+  var CORTO = {"agy": "agy", "gemini": "gem", "openrouter": "orou", "local": "locl"};
   function cortoCol(k){
     if(!k) return "-";
     var p = String(k).split(":")[0], m = String(k).split(":").slice(1).join(":");
@@ -182,7 +182,7 @@ function cajaSombra(sb){
   if(sb.error)
     return caja("models", "", '<span class="r">' + esc(sb.error) + "</span>", false, "sombra");
   // escala (facundo, 2026-09-14): el numero es la calidad normalizada, 100 = el mejor de esa categoria (uno solo)
-  var cols = sb.cols || [], cortos = {opus:"opus", fable:"fabl", gemini:"gem", groq:"groq", openrouter:"orou",
+  var cols = sb.cols || [], cortos = {opus:"opus", fable:"fabl", agy:"agy", gemini:"gem", openrouter:"orou",
                                       local:"locl", principal:"prin"};
   // 2176 paso 6: `sb.cols` ya viene sin los `HISTORICOS` (el server los saca): un proveedor que no se llama
   // mas ocupaba una columna entera de `off`. el detalle (`sb.modelos`) los sigue teniendo.

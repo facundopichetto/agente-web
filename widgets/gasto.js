@@ -151,13 +151,9 @@
     t = Math.max(0, Math.min(100, t));
     return '<span class="ub-tick" style="left:' + t + '%"></span>';
   }
-  // {modelos-barras-finas} (facundo, 2026-10-15: "que el widget de models muestre todos los limites de todo lo que
-  // hay, y todas las barritas pasan a ser tamano barrita chiquita; a la derecha solo cuanto falta para que
-  // renueve"): cada cuenta es el nombre a la izquierda y, al lado, UNA barrita fina (4 px) por limite que TENGA --
-  // en claude `5h`, `week` y `fable`; en gemini sus pozos; en groq el minuto y el dia --, todas del mismo
-  // tamano. el tiempo va a la derecha, en corto (`2h 15m`, `4d 14h`), sin `to renew`, sin `%` y sin plata (el `%`
-  // queda en el tooltip). un limite que la cuenta no tiene (`awtomic` sin `fable`, una ventana sin dato) NO se
-  // pinta: ni barra vacia ni etiqueta.
+  // {modelos-barras-finas} + 7264: widget MODELS compacto sin groq ni cuentas personales retiradas.
+  // cada cuenta muestra su nombre a la izquierda y a la derecha una barrita fina (4 px) por limite activo
+  // (`awtomic`: `week`; `agy`: pozos `gemini` y `terceros`), sin filas vacias ni huecos.
   // {color-awtomic} (facundo, 2026-10-15: "pone los indicadores de 5h week y eso a la derecha, junto con cuando
   // renuevan" y "a los dias poneles horas en la renovacion"): la gramatica pasa a `barra | etiqueta | tiempo`, la
   // barra arranca pegada al nombre y la etiqueta va a la derecha, al lado del tiempo; y un tiempo de dias lleva
@@ -297,9 +293,10 @@
   }
   // {limpiar}: las filas de las cadenas de modelos pasaron a su propio widget, `cadenas` (web/widgets/cadenas.js)
   function cajaGasto(u){
-    // {widget-usage} (2958): la cuenta excluida llega con `oculta` (la decide el server) y no se pinta; su fila y
-    // su conexion siguen en el json, asi vuelve sola cuando deja de estar excluida
-    var lineas = (u.lineas || []).filter(function(l){ return !l.oculta; }), html = "";
+    // {widget-usage} (2958) + 7264: filas ocultas o retiradas (`groq`) nunca se pintan ni dejan hueco.
+    var lineas = (u.lineas || []).filter(function(l){
+      return !l.oculta && !/^groq(\s|$)/i.test(String(l.nombre || ""));
+    }), html = "";
     var cuentas = (u.cuentas || []).filter(function(c){ return !c.excluida; });
     var soloCta = wset("gasto", "cuentas");
     if(soloCta && soloCta !== "todas"){

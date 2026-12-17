@@ -2782,3 +2782,8 @@
                   opacity:.7;white-space:nowrap}
 .ticfila .ticgente{color:var(--gris)}
 .ticfila .tictit{display:block;margin-top:3px;font-weight:400;color:var(--texto)}
+/* 7264 {sacar-groq-y-facundo-de-raiz}: caja MODELS compactada sin groq ni facundo (cero hueco al pie) */
+.caja[data-w="gasto"]{padding:6px 9px 7px 9px}
+.caja[data-w="gasto"] > .tit{margin:0 0 4px 0}
+.usage.gasto .gcu{margin:0 0 5px 0}
+.usage.gasto .gcu:last-child{margin-bottom:0}

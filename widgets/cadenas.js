@@ -1,9 +1,6 @@
-// widget `cadenas` del board ({limpiar}, facundo 2026-10-01): una fila por parte del chat (chat, entendi, acciones,
-// cola) con su modelo, y la cadena entera con el modelo REAL de cada eslabon (`groq` = `openai/gpt-oss-120b`,
-// `sonnet` = `claude-sonnet-5-5`). antes eran filas de abajo del widget `USAGE` (2569 {cadena}); ahora tiene su caja.
-// el desplegable manda el MISMO texto que el comando (`chat groq`, `acciones vuelve`) por `mandarAparte`, y el daemon
-// lo atiende sin modelo (`atajo_partes`). la cola no tiene desplegable: no se cambia desde aca. todo llega armado del
-// server (`modelo_partes.widget`): la web no decide ningun modelo. sin plata y sin pie ({sinpie}).
+// widget `cadenas` del board ({limpiar}, facundo 2026-10-01; retirado en 3801): una fila por parte del chat
+// con su modelo y la cadena entera (`agy` -> `opencode` -> `local`, sin groq desde 7264).
+// todo llega armado del server (`modelo_partes.widget`): la web no decide ningun modelo. sin plata y sin pie ({sinpie}).
 // modulo de widget (orden 1793): sin `export`, del shell solo usa `window.__board`.
 (function(){
   var B = (typeof window !== "undefined" ? window : self).__board;

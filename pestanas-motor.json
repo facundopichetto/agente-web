@@ -380,16 +380,6 @@
             "--effort",
             "low"
           ]
-        },
-        {
-          "motor": "groq",
-          "modelo": "groq",
-          "effort": "low"
-        },
-        {
-          "motor": "gemini",
-          "modelo": "gemini",
-          "effort": "low"
         }
       ]
     },
@@ -485,16 +475,6 @@
             "--effort",
             "low"
           ]
-        },
-        {
-          "motor": "groq",
-          "modelo": "groq",
-          "effort": "low"
-        },
-        {
-          "motor": "gemini",
-          "modelo": "gemini",
-          "effort": "low"
         }
       ]
     },
@@ -590,16 +570,6 @@
             "--effort",
             "low"
           ]
-        },
-        {
-          "motor": "groq",
-          "modelo": "groq",
-          "effort": "low"
-        },
-        {
-          "motor": "gemini",
-          "modelo": "gemini",
-          "effort": "low"
         }
       ]
     },
@@ -695,16 +665,6 @@
             "--effort",
             "low"
           ]
-        },
-        {
-          "motor": "groq",
-          "modelo": "groq",
-          "effort": "low"
-        },
-        {
-          "motor": "gemini",
-          "modelo": "gemini",
-          "effort": "low"
         }
       ]
     },
@@ -800,16 +760,6 @@
             "--effort",
             "low"
           ]
-        },
-        {
-          "motor": "groq",
-          "modelo": "groq",
-          "effort": "low"
-        },
-        {
-          "motor": "gemini",
-          "modelo": "gemini",
-          "effort": "low"
         }
       ]
     },
@@ -905,16 +855,6 @@
             "--effort",
             "low"
           ]
-        },
-        {
-          "motor": "groq",
-          "modelo": "groq",
-          "effort": "low"
-        },
-        {
-          "motor": "gemini",
-          "modelo": "gemini",
-          "effort": "low"
         }
       ]
     },
@@ -1010,16 +950,6 @@
             "--effort",
             "low"
           ]
-        },
-        {
-          "motor": "groq",
-          "modelo": "groq",
-          "effort": "low"
-        },
-        {
-          "motor": "gemini",
-          "modelo": "gemini",
-          "effort": "low"
         }
       ]
     },
@@ -1030,7 +960,7 @@
       "motor": "cadena",
       "modelo": "cadena",
       "effort": "low",
-      "cuenta": "personal",
+      "cuenta": null,
       "perfil_chat": "chat",
       "origen_motor": "cadena_fija",
       "origen_modelo": "cadena_fija",
@@ -1103,28 +1033,6 @@
             "--effort",
             "low"
           ]
-        },
-        {
-          "motor": "claude",
-          "modelo": "sonnet",
-          "effort": "low",
-          "cuenta": "personal",
-          "flags": [
-            "--model",
-            "sonnet",
-            "--effort",
-            "low"
-          ]
-        },
-        {
-          "motor": "groq",
-          "modelo": "groq",
-          "effort": "low"
-        },
-        {
-          "motor": "gemini",
-          "modelo": "gemini",
-          "effort": "low"
         }
       ]
     },
@@ -1135,7 +1043,7 @@
       "motor": "agy",
       "modelo": "gemini-4-neon",
       "effort": "xhigh",
-      "cuenta": "personal",
+      "cuenta": null,
       "origen_motor": "del_modelo",
       "origen_modelo": "selector_exacto",
       "origen_effort": "selector_exacto",
@@ -1157,7 +1065,7 @@
       "motor": "agy",
       "modelo": "gemini-4-neon",
       "effort": "xhigh",
-      "cuenta": "personal",
+      "cuenta": null,
       "origen_motor": "del_modelo",
       "origen_modelo": "default_fila",
       "origen_effort": "default_fila",
@@ -1179,7 +1087,7 @@
       "motor": "cadena",
       "modelo": "cadena",
       "effort": "low",
-      "cuenta": "personal",
+      "cuenta": null,
       "perfil_chat": "chat",
       "origen_motor": "cadena_fija",
       "origen_modelo": "cadena_fija",
@@ -1252,28 +1160,6 @@
             "--effort",
             "low"
           ]
-        },
-        {
-          "motor": "claude",
-          "modelo": "sonnet",
-          "effort": "low",
-          "cuenta": "personal",
-          "flags": [
-            "--model",
-            "sonnet",
-            "--effort",
-            "low"
-          ]
-        },
-        {
-          "motor": "groq",
-          "modelo": "groq",
-          "effort": "low"
-        },
-        {
-          "motor": "gemini",
-          "modelo": "gemini",
-          "effort": "low"
         }
       ]
     },
@@ -1284,7 +1170,7 @@
       "motor": "cadena",
       "modelo": "cadena",
       "effort": "low",
-      "cuenta": "personal",
+      "cuenta": null,
       "perfil_chat": "chat",
       "origen_motor": "cadena_fija",
       "origen_modelo": "cadena_fija",
@@ -1357,28 +1243,6 @@
             "--effort",
             "low"
           ]
-        },
-        {
-          "motor": "claude",
-          "modelo": "sonnet",
-          "effort": "low",
-          "cuenta": "personal",
-          "flags": [
-            "--model",
-            "sonnet",
-            "--effort",
-            "low"
-          ]
-        },
-        {
-          "motor": "groq",
-          "modelo": "groq",
-          "effort": "low"
-        },
-        {
-          "motor": "gemini",
-          "modelo": "gemini",
-          "effort": "low"
         }
       ]
     },
@@ -1389,7 +1253,7 @@
       "motor": "cadena",
       "modelo": "cadena",
       "effort": "low",
-      "cuenta": "personal",
+      "cuenta": null,
       "perfil_chat": "chat",
       "origen_motor": "cadena_fija",
       "origen_modelo": "cadena_fija",
@@ -1462,28 +1326,6 @@
             "--effort",
             "low"
           ]
-        },
-        {
-          "motor": "claude",
-          "modelo": "sonnet",
-          "effort": "low",
-          "cuenta": "personal",
-          "flags": [
-            "--model",
-            "sonnet",
-            "--effort",
-            "low"
-          ]
-        },
-        {
-          "motor": "groq",
-          "modelo": "groq",
-          "effort": "low"
-        },
-        {
-          "motor": "gemini",
-          "modelo": "gemini",
-          "effort": "low"
         }
       ]
     },
@@ -1494,7 +1336,7 @@
       "motor": "cadena",
       "modelo": "cadena",
       "effort": "low",
-      "cuenta": "personal",
+      "cuenta": null,
       "perfil_chat": "chat",
       "origen_motor": "cadena_fija",
       "origen_modelo": "cadena_fija",
@@ -1567,28 +1409,6 @@
             "--effort",
             "low"
           ]
-        },
-        {
-          "motor": "claude",
-          "modelo": "sonnet",
-          "effort": "low",
-          "cuenta": "personal",
-          "flags": [
-            "--model",
-            "sonnet",
-            "--effort",
-            "low"
-          ]
-        },
-        {
-          "motor": "groq",
-          "modelo": "groq",
-          "effort": "low"
-        },
-        {
-          "motor": "gemini",
-          "modelo": "gemini",
-          "effort": "low"
         }
       ]
     },
@@ -1599,7 +1419,7 @@
       "motor": "cadena",
       "modelo": "cadena",
       "effort": "low",
-      "cuenta": "personal",
+      "cuenta": null,
       "perfil_chat": "chat",
       "origen_motor": "cadena_fija",
       "origen_modelo": "cadena_fija",
@@ -1672,28 +1492,6 @@
             "--effort",
             "low"
           ]
-        },
-        {
-          "motor": "claude",
-          "modelo": "sonnet",
-          "effort": "low",
-          "cuenta": "personal",
-          "flags": [
-            "--model",
-            "sonnet",
-            "--effort",
-            "low"
-          ]
-        },
-        {
-          "motor": "groq",
-          "modelo": "groq",
-          "effort": "low"
-        },
-        {
-          "motor": "gemini",
-          "modelo": "gemini",
-          "effort": "low"
         }
       ]
     },
@@ -1704,7 +1502,7 @@
       "motor": "cadena",
       "modelo": "cadena",
       "effort": "low",
-      "cuenta": "personal",
+      "cuenta": null,
       "perfil_chat": "chat",
       "origen_motor": "cadena_fija",
       "origen_modelo": "cadena_fija",
@@ -1777,28 +1575,6 @@
             "--effort",
             "low"
           ]
-        },
-        {
-          "motor": "claude",
-          "modelo": "sonnet",
-          "effort": "low",
-          "cuenta": "personal",
-          "flags": [
-            "--model",
-            "sonnet",
-            "--effort",
-            "low"
-          ]
-        },
-        {
-          "motor": "groq",
-          "modelo": "groq",
-          "effort": "low"
-        },
-        {
-          "motor": "gemini",
-          "modelo": "gemini",
-          "effort": "low"
         }
       ]
     },
@@ -1809,7 +1585,7 @@
       "motor": "cadena",
       "modelo": "cadena",
       "effort": "low",
-      "cuenta": "personal",
+      "cuenta": null,
       "perfil_chat": "chat",
       "origen_motor": "cadena_fija",
       "origen_modelo": "cadena_fija",
@@ -1882,28 +1658,6 @@
             "--effort",
             "low"
           ]
-        },
-        {
-          "motor": "claude",
-          "modelo": "sonnet",
-          "effort": "low",
-          "cuenta": "personal",
-          "flags": [
-            "--model",
-            "sonnet",
-            "--effort",
-            "low"
-          ]
-        },
-        {
-          "motor": "groq",
-          "modelo": "groq",
-          "effort": "low"
-        },
-        {
-          "motor": "gemini",
-          "modelo": "gemini",
-          "effort": "low"
         }
       ]
     },
@@ -1914,7 +1668,7 @@
       "motor": "cadena",
       "modelo": "cadena",
       "effort": "low",
-      "cuenta": "personal",
+      "cuenta": null,
       "perfil_chat": "chat",
       "origen_motor": "cadena_fija",
       "origen_modelo": "cadena_fija",
@@ -1987,28 +1741,6 @@
             "--effort",
             "low"
           ]
-        },
-        {
-          "motor": "claude",
-          "modelo": "sonnet",
-          "effort": "low",
-          "cuenta": "personal",
-          "flags": [
-            "--model",
-            "sonnet",
-            "--effort",
-            "low"
-          ]
-        },
-        {
-          "motor": "groq",
-          "modelo": "groq",
-          "effort": "low"
-        },
-        {
-          "motor": "gemini",
-          "modelo": "gemini",
-          "effort": "low"
         }
       ]
     },
@@ -2019,7 +1751,7 @@
       "motor": "cadena",
       "modelo": "cadena",
       "effort": "low",
-      "cuenta": "personal",
+      "cuenta": null,
       "perfil_chat": "chat",
       "origen_motor": "cadena_fija",
       "origen_modelo": "cadena_fija",
@@ -2092,28 +1824,6 @@
             "--effort",
             "low"
           ]
-        },
-        {
-          "motor": "claude",
-          "modelo": "sonnet",
-          "effort": "low",
-          "cuenta": "personal",
-          "flags": [
-            "--model",
-            "sonnet",
-            "--effort",
-            "low"
-          ]
-        },
-        {
-          "motor": "groq",
-          "modelo": "groq",
-          "effort": "low"
-        },
-        {
-          "motor": "gemini",
-          "modelo": "gemini",
-          "effort": "low"
         }
       ]
     },
@@ -2124,7 +1834,7 @@
       "motor": "cadena",
       "modelo": "cadena",
       "effort": "low",
-      "cuenta": "personal",
+      "cuenta": null,
       "perfil_chat": "chat",
       "origen_motor": "cadena_fija",
       "origen_modelo": "cadena_fija",
@@ -2197,28 +1907,6 @@
             "--effort",
             "low"
           ]
-        },
-        {
-          "motor": "claude",
-          "modelo": "sonnet",
-          "effort": "low",
-          "cuenta": "personal",
-          "flags": [
-            "--model",
-            "sonnet",
-            "--effort",
-            "low"
-          ]
-        },
-        {
-          "motor": "groq",
-          "modelo": "groq",
-          "effort": "low"
-        },
-        {
-          "motor": "gemini",
-          "modelo": "gemini",
-          "effort": "low"
         }
       ]
     },
@@ -2229,7 +1917,7 @@
       "motor": "cadena",
       "modelo": "cadena",
       "effort": "low",
-      "cuenta": "personal",
+      "cuenta": null,
       "perfil_chat": "chat",
       "origen_motor": "cadena_fija",
       "origen_modelo": "cadena_fija",
@@ -2302,28 +1990,6 @@
             "--effort",
             "low"
           ]
-        },
-        {
-          "motor": "claude",
-          "modelo": "sonnet",
-          "effort": "low",
-          "cuenta": "personal",
-          "flags": [
-            "--model",
-            "sonnet",
-            "--effort",
-            "low"
-          ]
-        },
-        {
-          "motor": "groq",
-          "modelo": "groq",
-          "effort": "low"
-        },
-        {
-          "motor": "gemini",
-          "modelo": "gemini",
-          "effort": "low"
         }
       ]
     }
@@ -2331,8 +1997,8 @@
   "ultimos": {
     "awtomic": {
       "motor": "agy",
-      "modelo": "gemini-4-hydrogen",
-      "effort": "low"
+      "modelo": "gemini-4-neon",
+      "effort": "high"
     },
     "awtomic#100": {
       "motor": "claude",
@@ -2396,8 +2062,7 @@
     },
     "personal": {
       "motor": "agy",
-      "modelo": "gemini-4-hydrogen",
-      "effort": "low"
+      "modelo": "agy"
     },
     "plata": {
       "motor": "claude",
@@ -2414,7 +2079,7 @@
     },
     "server": {
       "motor": "claude",
-      "modelo": "fable"
+      "modelo": "sin modelo"
     },
     "tinder": {
       "motor": "agy",
@@ -2622,6 +2287,30 @@
         "low"
       ]
     },
+    "juez": {
+      "motor": "agy",
+      "modelo": "gemini-4-carbon",
+      "effort": "medium",
+      "rol": "mid",
+      "flags": [
+        "--model",
+        "gemini-4-carbon-medium",
+        "--effort",
+        "medium"
+      ]
+    },
+    "juicio_profundo": {
+      "motor": "agy",
+      "modelo": "gemini-4-neon",
+      "effort": "high",
+      "rol": "pro",
+      "flags": [
+        "--model",
+        "gemini-4-neon-high",
+        "--effort",
+        "high"
+      ]
+    },
     "rescate": {
       "motor": "agy",
       "modelo": "gemini-4-hydrogen",
@@ -2731,28 +2420,6 @@
         "--effort",
         "low"
       ]
-    },
-    {
-      "motor": "claude",
-      "modelo": "sonnet",
-      "effort": "low",
-      "cuenta": "personal",
-      "flags": [
-        "--model",
-        "sonnet",
-        "--effort",
-        "low"
-      ]
-    },
-    {
-      "motor": "groq",
-      "modelo": "groq",
-      "effort": "low"
-    },
-    {
-      "motor": "gemini",
-      "modelo": "gemini",
-      "effort": "low"
     }
   ],
   "cadena_fija": true
