@@ -253,26 +253,37 @@ devolvia tactil con `innerWidth <= 899`, asi que en la compu con la ventana ango
 lo chequea `recetas/prueba_web_tabs` (emula touch y metricas por cdp, cero tokens) en las cuatro ramas:
 desktop ancho, desktop angosto (600px, enter manda igual), tactil ancho (1200px, enter no manda) y celu.
 
-**lo que habilita enter es un teclado fisico de verdad, no la pantalla** (facundo, 2026-09-23, orden 1857
-{enter}: "che el teclsdo del celu otra vez envia con enter, arreglalo"). la 1789 adivinaba el teclado (una tecla
-que el de pantalla no tiene, el viewport que no se achicaba al enfocar) y guardaba el resultado en `localStorage`:
-en el iphone con la pwa eso daba falso positivo y no se apagaba nunca. ahora el handler llama a `tecladoFisico()`,
-que es una lectura **en cada keydown**, sin estado:
+**lo que habilita enter es un teclado fisico de verdad, no la pantalla** (2026-09-23 orden 2150 {enter}, y fix
+iPad 2026-12-18). la 1789 adivinaba el teclado con un timer de foco y guardaba `agente_teclado_fisico` en
+`localStorage`, lo que daba falso positivo en iPhone PWA; la 2150 lo saco y dejo solo `(pointer: fine)` +
+`(hover: hover)`, asumiendo erroneamente que un iPad con Magic Keyboard daba `pointer: fine`. en WebKit de iPadOS
+(`WebPageIOS.mm`), el puntero primario es SIEMPRE `pointer: coarse` y `hover: none` incluso con Magic Keyboard
+enchufado; el trackpad/mouse real se expone en vivo via `(any-pointer: fine)` + `(any-hover: hover)`
+(`WKMouseDeviceObserver`). ahora `tecladoFisico()` lee en cada `keydown`, sin `localStorage`:
 
-- `matchMedia("(pointer: fine)")` **y** `matchMedia("(hover: hover)")` = compu (mouse o trackpad): enter manda.
-- `pointer: coarse` = pantalla tactil: enter hace salto de linea, el mensaje sale con el boton `>_`. no hay forma
-  de prenderlo desde un teclado en pantalla, ni con una tecla rara ni enfocando.
-- si el navegador no contesta ninguna de las dos (`pointer: none`: chrome headless, kioscos) manda `!esTactil()`.
+- `(pointer: fine)` **y** `(hover: hover)` = compu (mouse o trackpad primario): enter manda, shift+enter nueva linea.
+- `(pointer: coarse)` = pantalla tactil:
+  - si hay teclado virtual abierto (`tecladoVirtualAbierto()`, `visualViewport` achicado > 120 px): enter NUNCA manda
+    (y resetea cualquier pista en memoria).
+  - `(any-pointer: fine)` **y** `(any-hover: hover)` = iPad con Magic Keyboard / trackpad / mouse conectado en vivo
+    (un Apple Pencil solo prende `any-pointer: fine` pero NO `any-hover: hover`, y al desacoplar cae solo a false):
+    enter manda, shift+enter nueva linea.
+  - iPad (`dispActual() === "ipad"`) con teclado fisico sin trackpad (Smart Keyboard Folio / Bluetooth): una tecla
+    imposible en cualquier teclado virtual de iPadOS (flechas, Escape, Home/End/PageUp/PageDown, Meta/Ctrl/Alt, F1-F12
+    o combos con Meta/Ctrl/Alt — nunca `Tab` ni `Shift`) lo prende SOLO en memoria y se apaga al instante si sube el
+    teclado virtual o se desconecta el trackpad.
+  - iPhone, Android y iPad con teclado virtual (acoplado o flotante): enter siempre hace salto de linea y el mensaje
+    sale con el boton `>_`.
+- si el navegador no contesta ninguna de las dos (`pointer: none`: chrome headless desktop, kioscos) manda `!esTactil()`.
 - `enterkeyhint` sigue diciendo lo que enter va a hacer (`tecladoHint()`, solo en tactil); se recalcula en
-  `resize` y cuando cambia `(pointer: coarse)`.
+  `resize`, cuando cambia `(pointer: coarse)`, `(any-pointer: fine)`, `(any-hover: hover)` o al abrir/cerrar teclado virtual.
 - `shift+enter` **nunca** manda, y `e.isComposing` / `keyCode 229` tampoco: mientras se compone un acento o
   kana, enter cierra la composicion.
-- un ipad con magic keyboard (trackpad) cae del lado de la compu, que es lo que la 1789 queria de entrada.
 
 el mismo criterio lo usan los otros dos textarea de una linea: la respuesta del modal de notificacion (`nmtxt`) y
 la nota del modal del spinner (`amtxt`). lo chequean `recetas/prueba_web_teclado` (chrome headless, cero tokens:
-celu, las teclas que antes prendian el flag y ya no, compu, y volver a tactil sin recargar) y
-`recetas/prueba_web_render` (que en el fuente no queden ni `agente_teclado_fisico` ni `tecladoMirarFoco`).
+iphone, ipad con Magic Keyboard, ipad con teclado virtual abierto, ipad con Apple Pencil solo, ipad desacoplado/flotante,
+ipad con teclado fisico sin trackpad, compu y volver a tactil sin recargar) y `recetas/prueba_web_render`.
 
 ## widget usage: barras contra la linea (facundo, 2026-09-11)
 

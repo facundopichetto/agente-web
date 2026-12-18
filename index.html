@@ -13,8 +13,8 @@
 <meta http-equiv="expires" content="0">
 <meta name="referrer" content="no-referrer">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="agente-web-version" content="4.725">
-<link rel="manifest" href="manifest.json?v=4.725">
+<meta name="agente-web-version" content="4.726">
+<link rel="manifest" href="manifest.json?v=4.726">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -27,7 +27,7 @@
      el texto del chat va en la paleta fluo (resaltar()): **negrita** amarilla, `code` cian, ## magenta,
      tablas con cabecera y filas alternadas, --- verde tenue, [tag] verde, ORDEN:/PROPUESTA: amarillo.
      lo chequea `python3 -m recetas.prueba_web_color` (va adentro de prueba_web). -->
-<link id="cssppal" rel="stylesheet" href="estilos.css?v=4.725">
+<link id="cssppal" rel="stylesheet" href="estilos.css?v=4.726">
 <link id="csstema" rel="stylesheet" href="tema-facu.css?v=4.682">
 <link id="cssstreamv2" rel="stylesheet" href="stream-v2.css?v=6">
 <style id="css-dock-mac">
@@ -1513,36 +1513,109 @@ function esTactil(){
   return (navigator.maxTouchPoints || 0) > 0;
 }
 
-// ---------- teclado fisico: quien decide si enter manda (facundo, 2026-09-23, orden 2150 {enter}) ----------
-// en una pantalla tactil enter NUNCA manda: hace salto de linea y el mensaje sale con el boton de enviar.
-// la 1789 trataba de adivinar el teclado (una tecla que el de pantalla no tiene, el viewport que no se
-// achica) y lo dejaba prendido en `localStorage`: en el iphone eso daba falso positivo y el enter volvia a
-// mandar sin querer, con el mensaje a medio escribir. ahora la señal es una que un teclado en pantalla no
-// puede falsear y se lee EN CADA keydown, sin flag persistido y sin medir nada: `(pointer: fine)` +
-// `(hover: hover)`, o sea hay puntero fino y hover de verdad (mouse o trackpad). en el iphone y en el ipad
-// con el teclado en pantalla las dos dan false; en una notebook dan true y enter manda como siempre.
+// el teclado del celu tapa el input: usamos el alto real del viewport visible (caso 19: referencia `vvBase`
+// por ancho para detectar teclado virtual incluso en android `resizes-content`, mas `innerHeight - alto`).
+var vv = window.visualViewport;
+var vvStub = null;                       // solo para `recetas/prueba_web_tabs` (visualViewport no se falsea)
+function vvActual(){ return vvStub || vv; }
+var TECLADO_MIN = 120;                   // px: menos que esto no es un teclado (barra de url, rebote del scroll)
+var vvBase = {w: 0, h: 0};
+function tecladoArriba(alto){
+  var v = vvActual(), w = Math.round((v && v.width) || window.innerWidth || 0);
+  if(w !== vvBase.w) vvBase = {w: w, h: alto};
+  else if(alto > vvBase.h) vvBase.h = alto;
+  return (vvBase.h - alto > TECLADO_MIN) || (window.innerHeight - alto > TECLADO_MIN);
+}
+
+// ---------- teclado fisico: quien decide si enter manda (2150 {enter} + fix teclado fisico ipad) ----------
+// - desktop (`pointer: fine` + `hover: hover`): enter manda, shift+enter nueva linea.
+// - pantalla tactil (`pointer: coarse`):
+//   1) si hay teclado virtual abierto en pantalla (`tecladoVirtualAbierto()`, viewport achicado > 120 px),
+//      enter NUNCA manda (y apaga cualquier pista en memoria de teclado fisico en ipad).
+//   2) en iPadOS WebKit (`WebPageIOS.mm`), el puntero primario es SIEMPRE `coarse`/`hover: none` incluso con
+//      Magic Keyboard conectado; el trackpad/mouse real se reporta en vivo en `(any-pointer: fine)` +
+//      `(any-hover: hover)` (`WKMouseDeviceObserver`, sin falsos positivos con Apple Pencil ni en iPhone, y se
+//      apaga en el acto al desacoplar el teclado).
+//   3) en iPad (`dispActual() === "ipad"`) con teclado fisico SIN trackpad (Smart Keyboard Folio / Bluetooth),
+//      una tecla imposible en cualquier teclado virtual de iPadOS (flechas, Escape, Home/End/PageUp/PageDown,
+//      Meta/Control/Alt, F1-F12 o combos con Meta/Ctrl/Alt — nunca `Tab` ni `Shift`, que existen en pantalla)
+//      habilita enter SOLO en memoria (NUNCA `localStorage`) y se apaga al instante si sube el teclado virtual.
+//   4) en iPhone / Android y en iPad con teclado virtual (acoplado o flotante), enter sigue haciendo nueva linea.
+// - navegador sin puntero (`pointer: none`: chrome headless desktop, kioscos, tv): manda `!esTactil()`.
+var TECLAS_FISICAS_IPAD = {
+  Escape: 1, ArrowUp: 1, ArrowDown: 1, ArrowLeft: 1, ArrowRight: 1,
+  PageUp: 1, PageDown: 1, Home: 1, End: 1,
+  Meta: 1, Control: 1, Alt: 1,
+  F1: 1, F2: 1, F3: 1, F4: 1, F5: 1, F6: 1, F7: 1, F8: 1, F9: 1, F10: 1, F11: 1, F12: 1
+};
+var tecladoFisicoIpad = false;           // solo en memoria (NUNCA localStorage), solo ipad sin trackpad
+function tecladoVirtualAbierto(){
+  try{
+    var v = vvActual();
+    if(v && typeof v.height === "number" && v.height > 0){
+      // en iPadOS WebKit el teclado virtual achica `visualViewport.height` y nunca `window.innerHeight`;
+      // en iPad medimos esa resta para no confundir achicar una ventana en Stage Manager con un teclado virtual.
+      if(dispActual() === "ipad") return ((window.innerHeight || 0) - v.height) > TECLADO_MIN;
+      if(tecladoArriba(v.height)) return true;
+      return ((window.innerHeight || 0) - v.height) > TECLADO_MIN;
+    }
+    if(document.body && document.body.classList.contains("teclado")) return true;
+  }catch(x){}
+  return false;
+}
 function tecladoFisico(){
   try{
     if(window.matchMedia && window.matchMedia("(pointer: fine)").matches
-       && window.matchMedia("(hover: hover)").matches) return true;   // mouse o trackpad: es una compu
-    // `coarse` o touch = pantalla tactil, y ahi enter NUNCA manda
-    if(window.matchMedia && window.matchMedia("(pointer: coarse)").matches) return false;
+       && window.matchMedia("(hover: hover)").matches) return true;   // mouse o trackpad primario: es una compu
+    if(window.matchMedia && window.matchMedia("(pointer: coarse)").matches){
+      if(tecladoVirtualAbierto()){ tecladoFisicoIpad = false; return false; }
+      // iPadOS con Magic Keyboard / trackpad / mouse: WebKit lo reporta en vivo via `any-pointer` + `any-hover`
+      if(window.matchMedia("(any-pointer: fine)").matches
+         && window.matchMedia("(any-hover: hover)").matches) return true;
+      // iPad con teclado fisico sin trackpad (Smart Keyboard / Bluetooth): pista solo en memoria en esta sesion
+      if(tecladoFisicoIpad && dispActual() === "ipad") return true;
+      return false;
+    }
   }catch(x){}
   // el navegador no contesta ninguna de las dos (`pointer: none`: chrome headless, kioscos, tv): manda el hardware
   return !esTactil();
 }
+function registrarTeclaFisicaIpad(e){
+  if(!e || dispActual() !== "ipad") return false;
+  if(tecladoVirtualAbierto()){ tecladoFisicoIpad = false; return false; }
+  try{
+    if(window.matchMedia && window.matchMedia("(any-pointer: fine)").matches
+       && window.matchMedia("(any-hover: hover)").matches) return false;
+  }catch(x){}
+  var k = String(e.key || "");
+  if(TECLAS_FISICAS_IPAD[k] !== 1 && !((e.metaKey || e.ctrlKey || e.altKey) && k.length === 1)) return false;
+  if(!tecladoFisicoIpad){
+    tecladoFisicoIpad = true;
+    tecladoHint();
+  }
+  return true;
+}
+document.addEventListener("keydown", registrarTeclaFisicaIpad, true);
 // el teclado de ios muestra `intro` o `enviar` segun lo que enter vaya a hacer de verdad. solo en pantalla
 // tactil: en la compu no hay teclado en pantalla y el atributo queda como viene del html (`enter`).
 function tecladoHint(){
   try{
     var t = document.getElementById("txt");
-    if(t && esTactil()) t.setAttribute("enterkeyhint", tecladoFisico() ? "send" : "enter");
+    if(t && esTactil()){
+      var h = tecladoFisico() ? "send" : "enter";
+      if(t.getAttribute("enterkeyhint") !== h) t.setAttribute("enterkeyhint", h);
+    }
   }catch(x){}
 }
-// el hint se recalcula cuando puede haber cambiado el hardware (enchufar un mouse, otra ventana): es
-// un atributo, no un estado, y tiene que decir siempre lo que enter va a hacer de verdad
+// el hint se recalcula cuando puede haber cambiado el hardware (enchufar/desacoplar Magic Keyboard o mouse):
+// al desconectar el trackpad (`any-hover` cae a false) tambien se limpia la pista en memoria del ipad.
 window.addEventListener("resize", tecladoHint);
 try{ window.matchMedia("(pointer: coarse)").addEventListener("change", tecladoHint); }catch(x){}
+try{ window.matchMedia("(any-pointer: fine)").addEventListener("change", tecladoHint); }catch(x){}
+try{ window.matchMedia("(any-hover: hover)").addEventListener("change", function(ev){
+  if(!ev.matches) tecladoFisicoIpad = false;
+  tecladoHint();
+}); }catch(x){}
 // 2044 {audiotodas}: si cambia el hardware (un ipad que enchufa mouse, o la emulacion de las pruebas), el pie
 // de tres botones y la alineacion whatsapp se recalculan sin esperar un render
 try{ window.matchMedia("(pointer: coarse)").addEventListener("change", function(){
@@ -2964,10 +3037,8 @@ hist.addEventListener("touchcancel", function(){ tocY = null; }, {passive:true})
 // emulador de chrome mobile y trackpad: rueda hacia arriba
 hist.addEventListener("wheel", function(e){ if(e.deltaY < 0) cerrarTeclado(); }, {passive:true});
 
-// el teclado del celu tapa el input: usamos el alto real del viewport visible
-var vv = window.visualViewport;
-var vvStub = null;                       // solo para `recetas/prueba_web_tabs` (visualViewport no se falsea)
-function vvActual(){ return vvStub || vv; }
+// el teclado del celu tapa el input: `vv`, `vvStub`, `vvActual`, `TECLADO_MIN`, `vvBase` y `tecladoArriba`
+// viven arriba (antes de `tecladoFisico`) para compartir una sola fuente de verdad.
 // la ventana no scrollea nunca (html/body van fijos): si ios la corre igual al abrir el teclado,
 // se la devuelve a 0 antes de medir, asi el body arranca pegado al borde de arriba del viewport
 // y lo unico que queda por compensar es el desplazamiento del viewport visible.
@@ -2977,26 +3048,10 @@ function trabarScroll(){
   if(sy || sx) window.scrollTo(0, 0);
   return sy;
 }
-// caso 19 (2026-10-11, "input pegado al teclado virtual en ios/android sin desacomodar la pantalla"): el
-// teclado se detectaba como `window.innerHeight - alto > 120`. en android con `interactive-widget=resizes-content`
-// (y en los chrome nuevos con barra de gestos, que SI reservan `safe-area-inset-bottom`) `innerHeight` se achica
-// JUNTO con el teclado, la resta daba 0 y `body.teclado` no se prendia nunca: el pie se quedaba con el padding del
-// safe-area y entre el input y el teclado quedaba una franja. ahora la referencia es el alto mas grande que se vio
-// del viewport visible CON ESTE ANCHO (`vvBase`): el teclado nunca cambia el ancho, rotar el celu si, y ahi arranca
-// una base nueva. la resta contra `innerHeight` queda como segunda pista (ios, firefox y chrome viejo, donde
-// `innerHeight` no se mueve con el teclado).
-var TECLADO_MIN = 120;                   // px: menos que esto no es un teclado (barra de url, rebote del scroll)
-var vvBase = {w: 0, h: 0};
-function tecladoArriba(alto){
-  var v = vvActual(), w = Math.round((v && v.width) || window.innerWidth || 0);
-  if(w !== vvBase.w) vvBase = {w: w, h: alto};
-  else if(alto > vvBase.h) vvBase.h = alto;
-  return (vvBase.h - alto > TECLADO_MIN) || (window.innerHeight - alto > TECLADO_MIN);
-}
 // caso 19: se escribe SOLO lo que cambio. ios dispara `scroll` del visualViewport en cada frame mientras el teclado
 // sube o baja, y reescribir `--alto` y el `transform` del body con el mismo valor forzaba un layout del board
 // entero por frame: la pantalla temblaba y el input se "desacomodaba" un instante antes de volver a su lugar.
-var vvUlt = {alto: null, off: null};
+var vvUlt = {alto: null, off: null, tec: null};
 // 4367 {viewport-al-volver} (facundo, 2026-11-04, IMG_8582: "a veces vuelvo a la app y queda asi, como que el teclado
 // se escondio pero no se estiro el viewport"): con la app de fondo ios baja el teclado sin avisar (el `resize` del
 // visualViewport y el `blur` del input no llegan, o llegan con la pestaña oculta y `vv.height` todavia viejo). al
@@ -3010,7 +3065,7 @@ function ajustarAlto(forzar){
   var v = vvActual();
   if(!v) return;
   trabarScroll();
-  if(forzar === true) vvUlt = {alto: null, off: null};
+  if(forzar === true) vvUlt = {alto: null, off: null, tec: null};
   var alto = v.height;
   // lo que queda de desplazamiento del viewport visible dentro del layout viewport
   var off = v.offsetTop || 0;
@@ -3019,7 +3074,13 @@ function ajustarAlto(forzar){
   if(off !== vvUlt.off){ document.body.style.transform = off ? "translateY(" + off + "px)" : ""; vvUlt.off = off; }
   // teclado arriba: ios sigue reservando el safe-area de abajo y queda una franja negra entre el
   // input y el teclado (facundo, 2026-09-11). con `body.teclado` el pie va pegado.
-  document.body.classList.toggle("teclado", tecladoArriba(alto));
+  var arriba = tecladoArriba(alto);
+  document.body.classList.toggle("teclado", arriba);
+  if(arriba !== vvUlt.tec){
+    vvUlt.tec = arriba;
+    if(arriba && tecladoFisicoIpad) tecladoFisicoIpad = false;
+    tecladoHint();
+  }
 }
 // caso 19: toda remedicion que achica o agranda `#hist` mide ANTES si la charla estaba al fondo y la devuelve ahi,
 // solo si ya estaba (1657 {pelado}). `vv.resize` ya lo hacia; el foco, el blur y la rotacion no, y por eso al abrir
@@ -22328,8 +22389,21 @@ window.__agente = {
   copiarSeguro: copiarSeguro, portapapelesApi: portapapelesApi, copiar: copiar,   // caso 13: sin https va por seleccion, sin lineas en el chat
   // enter en el celu hace salto de linea, no manda (prueba_web_tabs lo chequea)
   esTactil: esTactil, ajustarCaja: ajustarCaja, topeLineas: TOPE_LINEAS,
-  // 2150 {enter}: enter manda solo con teclado fisico de verdad (`pointer: fine` + `hover: hover`), leido en cada tecla
+  // 2150 {enter} + fix ipad: enter manda con teclado fisico real (desktop, iPad Magic Keyboard via `any-pointer` + `any-hover`,
+  // o teclado fisico en iPad sin trackpad solo en memoria), nunca con teclado virtual abierto ni con localStorage
   tecladoFisico: tecladoFisico,
+  tecladoVirtualAbierto: tecladoVirtualAbierto,
+  tecladoEstado: function(){
+    var mq = function(q){ try{ return !!(window.matchMedia && window.matchMedia(q).matches); }catch(x){ return false; } };
+    var t = document.getElementById("txt");
+    return {
+      fisico: tecladoFisico(), tactil: esTactil(), disp: dispActual(),
+      pointerFine: mq("(pointer: fine)"), pointerCoarse: mq("(pointer: coarse)"), hover: mq("(hover: hover)"),
+      anyPointerFine: mq("(any-pointer: fine)"), anyHover: mq("(any-hover: hover)"),
+      virtualAbierto: tecladoVirtualAbierto(), teclaIpad: tecladoFisicoIpad,
+      hint: t ? t.getAttribute("enterkeyhint") : null
+    };
+  },
   // pwa en la pantalla de inicio: sin barra de safari arriba del teclado (prueba_web_tabs lo chequea)
   esStandalone: esStandalone, marcarStandalone: marcarStandalone,
   // de donde se escribe: viaja como `[desde: celu abc123 ios/safari]` al final del mensaje
