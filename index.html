@@ -13,8 +13,8 @@
 <meta http-equiv="expires" content="0">
 <meta name="referrer" content="no-referrer">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="agente-web-version" content="4.724">
-<link rel="manifest" href="manifest.json?v=4.724">
+<meta name="agente-web-version" content="4.725">
+<link rel="manifest" href="manifest.json?v=4.725">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -27,7 +27,7 @@
      el texto del chat va en la paleta fluo (resaltar()): **negrita** amarilla, `code` cian, ## magenta,
      tablas con cabecera y filas alternadas, --- verde tenue, [tag] verde, ORDEN:/PROPUESTA: amarillo.
      lo chequea `python3 -m recetas.prueba_web_color` (va adentro de prueba_web). -->
-<link id="cssppal" rel="stylesheet" href="estilos.css?v=4.724">
+<link id="cssppal" rel="stylesheet" href="estilos.css?v=4.725">
 <link id="csstema" rel="stylesheet" href="tema-facu.css?v=4.682">
 <link id="cssstreamv2" rel="stylesheet" href="stream-v2.css?v=6">
 <style id="css-dock-mac">
@@ -13965,7 +13965,7 @@ window.addEventListener("keydown", function(ev){
 // en `chat/estado-<clave>.json` (clave = el tema del prefijo `tema x:` o `auto`, igual que
 // `recetas/chat_estado.clave_archivo`) y lo que falta para la respuesta (`8s`... `1s`). mientras hay uno en vuelo el estado se mira cada 1 s y
 // los comentarios cada 3 s. llega la respuesta (o el estado dice `listo` y pasan 15 s): el bloque se va.
-var GIRO = ["-", "\\", "|", "/"], VUELO_MAX_MS = 600000, VUELO_TECHO_MS = 3600000, VUELO_TECHO_DIRECT_MS = 24 * 3600 * 1000, VUELO_LISTO_MS = 30000, VUELO_LISTO_REINTENTO_MS = 2500;
+var GIRO = ["-", "\\", "|", "/"], VUELO_MAX_MS = 600000, VUELO_TECHO_MS = 3600000, VUELO_TECHO_DIRECT_MS = 24 * 3600 * 1000, VUELO_LISTO_MS = 30000, VUELO_LISTO_REINTENTO_MS = 2500, VUELO_GUARDANDO_MS = 25000;
 var vuelo = null, vuelos = {}, vueloGiro = null, vueloPoll = null, etagEstado = null;
 var vueloHidratando = false, vuelosHidratando = {}, vuelosHidratandoProm = {};
 var VIVOS_TOPE = 30, VIVOS_VIDA_MS = 6 * 3600 * 1000;
@@ -13978,6 +13978,27 @@ function vueloActividad(tema, conProsa){
     return true;
   }
   return false;
+}
+function vueloTurnDone(tema, opts){
+  var v = vueloDe(tema || temaActivo());
+  if(!v) return false;
+  var ahora = Date.now();
+  v.turnDoneAt = ahora;
+  v.esperandoComandante = !!(opts && opts.esperandoComandante);
+  if(!v.esperandoComandante){
+    vueloRefrescarChatListo(v, true);
+  }
+  return true;
+}
+function vueloServidorReiniciado(tema){
+  var v = vueloDe(tema || temaActivo());
+  if(!v) return false;
+  v.activoReal = false;
+  vueloRefrescarChatListo(v, true);
+  if(!v.listo && !v.recuperando){
+    v.listo = Date.now();
+  }
+  return true;
 }
 function textoVisibleDeVuelo(v){
   if(!v) return {texto: "", tramos: []};
@@ -14701,6 +14722,24 @@ function vueloExpirarSiCorresponde(v, ahora){
     vueloRefrescarChatListo({tema: tFinL}, true);
     return true;
   }
+  if(v.turnDoneAt && !v.esperandoComandante){
+    // 2026-12-18: tras `turn_done` del stream inline ("guardando respuesta…"), refrescar la charla
+    // activamente cada 2.5 s; si el server confirma que no hay turno vivo (`!v.activoReal && !v.recuperando`)
+    // y pasan >25 s sin que llegue la fila, preservar la prosa visible y cerrar `#vuelo` en vez de
+    // quedar tildado 21 minutos en "guardando respuesta…".
+    var refCada = v.activoReal ? 5000 : VUELO_LISTO_REINTENTO_MS;
+    if(!v.listoUltFetch || (ahora - v.listoUltFetch) >= refCada){
+      vueloRefrescarChatListo(v, true);
+    }
+    if(!v.activoReal && !v.recuperando && (ahora - v.turnDoneAt) > VUELO_GUARDANDO_MS){
+      var presG = preservarVueloVivo(v, "guardando-timeout");
+      var tFinG = v.tema;
+      vueloTerminar(tFinG);
+      if(presG){ mezclar(); render(); }
+      vueloRefrescarChatListo({tema: tFinG}, true);
+      return true;
+    }
+  }
   var esDirV = typeof esDirectTab === "function" && esDirectTab(v.tema);
   var techoMs = esDirV ? VUELO_TECHO_DIRECT_MS : VUELO_TECHO_MS;
   var faseActivaSrv = !!(v.fase && v.fase !== "listo" && v.fase !== "sin claude");
@@ -14761,8 +14800,22 @@ function recibirEstado(e, ahora, vTarget){
   // 6956 {estabilizar-sync-cambio-pestana}: descartar instantáneas atrasadas (menor `ts` o fase no final tras `listo`)
   if(v.listo && !esFinal && !srvActivoReal && (!e.ts_inicio || e.ts_inicio * 1000 <= (v.ref || v.t || 0) + 2000)) return false;
   if(e.ts && v.ultTs && Number(e.ts) < Number(v.ultTs) && !esFinal) return false;
-  v.ultAct = ahora;
+  var mismoPre = !!(e.ts && v.ultTs && Number(e.ts) === Number(v.ultTs));
+  var trAntes = v.tramos ? v.tramos.length : 0;
+  var trNuevos = Array.isArray(e.tramos) ? e.tramos.length : 0;
+  var srvPid = Number(e.server_pid || 0) || 0;
+  var pidCambio = !!(srvPid > 0 && v.serverPid > 0 && srvPid !== v.serverPid);
+  if(srvPid > 0) v.serverPid = srvPid;
+  v.recuperando = !!e.recuperando;
+  // 2026-12-18: no refrescar `v.ultAct` cuando el server repite la misma instantánea vieja con `activo_real: false`
+  // (antes mantenía `(ahora - v.ultAct) === 0` para siempre y congelaba "guardando respuesta…" por horas).
+  if(srvActivoReal || esFinal || !mismoPre || trNuevos > trAntes || (e.fase && e.fase !== v.fase)){
+    v.ultAct = ahora;
+  }
   v.activoReal = srvActivoReal && !esFinal;
+  if(pidCambio && !srvActivoReal && !e.recuperando && !esFinal){
+    vueloServidorReiniciado(v.tema);
+  }
   v.pendientesN = pendN;
   v.enCola = enColaN;
   v.turnoAnteriorActivo = !!e.turno_anterior_activo;
@@ -15029,6 +15082,8 @@ function vueloHidratarSiFalta(tema){
       paso: e.paso ? String(e.paso) : null,
       modelo: e.modelo || e.turno_anterior_modelo || (e.sv2 && e.sv2.modelo) || "",
       activoReal: activoRealH,
+      recuperando: !!e.recuperando,
+      serverPid: Number(e.server_pid || 0) || 0,
       pendientesN: pendH,
       enCola: Number(e.en_cola || 0) || 0,
       turnoAnteriorActivo: !!e.turno_anterior_activo,
@@ -22891,7 +22946,8 @@ window.__agente = {
   vueloIniciar: vueloIniciar, vueloTerminar: vueloTerminar, recibirEstado: recibirEstado,
   vueloHidratar: vueloHidratarSiFalta, vueloExpirarSiCorresponde: vueloExpirarSiCorresponde,
   vueloDe: vueloDe, vueloTramos: vueloTramos, vueloMirar: vueloMirar,
-  vueloActividad: vueloActividad, vueloRef: vueloRef, vueloInfo: vueloInfo, vuelosActivos: vuelosActivos, msgDeVuelo: msgDeVuelo,
+  vueloActividad: vueloActividad, vueloTurnDone: vueloTurnDone, vueloServidorReiniciado: vueloServidorReiniciado,
+  vueloRef: vueloRef, vueloInfo: vueloInfo, vuelosActivos: vuelosActivos, msgDeVuelo: msgDeVuelo,
   preservarVueloVivo: preservarVueloVivo, msgsVivos: function(){ return msgsVivos.slice(); },
   conservarFuera: conservarFuera, mezclarFilasDia: mezclarFilasDia, cvRepasar: cvRepasar,
   vueloOcultarActivo: vueloOcultarActivo, coincideAccionVuelo: coincideAccionVuelo,

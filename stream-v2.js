@@ -108,6 +108,18 @@
     return kept.join("\n").replace(/\n{3,}/g, "\n\n").trim();
   }
 
+  function shortFileLabel(label, ruta) {
+    var limpia = String(ruta || "").split("#")[0].split("?")[0].replace(/\/+$/, "");
+    var partes = limpia.split("/");
+    var corto = partes[partes.length - 1] || String(ruta || "").trim();
+    var etq = String(label || "").trim().replace(/^`+|`+$/g, "")
+      .replace(/(?:#L\d+(?:-L?\d+)?|:\d+(?:-\d+)?)$/i, "").trim();
+    if (etq.length >= 2 && etq.indexOf("/") < 0 && etq.toLowerCase().indexOf("file:") < 0 && !/\s/.test(etq)) {
+      return etq;
+    }
+    return corto || etq;
+  }
+
   function renderInlineMd(line) {
     var out = esc(line);
     var slots = [];
@@ -119,6 +131,15 @@
     // 1. Proteger código inline primero para no linkificar ni formatear lo que va entre backticks
     out = out.replace(/`([^`]+)`/g, function (_, code) {
       return stash("<code>" + code + "</code>");
+    });
+    // 1b. Links markdown a archivos locales [nombre](file:///...) -> chip de código limpio igual que web/index.html
+    out = out.replace(/\[([^\]]+)\]\((file:\/\/[^\s)]+)\)/gi, function (_, label, url) {
+      var corto = shortFileLabel(label, url);
+      return corto ? stash("<code>" + corto + "</code>") : _;
+    });
+    out = out.replace(/\bfile:\/\/[^\s<>"')]+/gi, function (url) {
+      var corto = shortFileLabel("", url);
+      return corto ? stash("<code>" + corto + "</code>") : url;
     });
     // 2. Links markdown [texto](https://...) con validación estricta de protocolo http(s)
     out = out.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, function (_, label, url) {
@@ -234,6 +255,7 @@
     this.inline = !!this.opts.inline;
     this.tab = this.opts.tab ? normTab(this.opts.tab) : "";
     this.onScrollNeeded = typeof this.opts.onScrollNeeded === "function" ? this.opts.onScrollNeeded : null;
+    this.onTurnDone = typeof this.opts.onTurnDone === "function" ? this.opts.onTurnDone : null;
     this.turns = {};
     this.currentTurnKey = null;
     this.turnOrder = [];
@@ -596,6 +618,8 @@
 
     if (type === "turn_start") {
       t.seeded = false;
+      t.turnDoneAt = 0;
+      t.esperandoComandante = false;
       var newTid = ev.turno_id != null ? String(ev.turno_id) : "";
       var esHandoff = !!(this.inline && t.lastTurnId && newTid && newTid !== t.lastTurnId);
       if (newTid) t.lastTurnId = newTid;
@@ -769,12 +793,14 @@
       if (shown) {
         this.hasVisibleContent = true;
         if (this.inline && /\bOPCION\s+[A-Z]\s*:\s*\[escupir\]/i.test(rawTxt)) {
+          t.esperandoComandante = true;
           this._setPhase(t, "pasando al comandante…");
         } else {
           this._setPhase(t, "escribiendo…");
         }
         t.activeText.el.innerHTML = renderMd(shown, true);
       } else if (this.inline && /\bOPCION\s+[A-Z]\s*:\s*\[escupir\]/i.test(rawTxt)) {
+        t.esperandoComandante = true;
         this._setPhase(t, "pasando al comandante…");
       }
     } else if (type === "steps_update") {
@@ -809,7 +835,13 @@
         if (ev.usage) {
           this._applyUsage(t, ev.usage, "done:" + (ev.turno_id || ""), false);
         }
+        t.turnDoneAt = Date.now();
         this._setPhase(t, "guardando respuesta…");
+        if (this.onTurnDone && !this._batching) {
+          try {
+            this.onTurnDone({ esperandoComandante: !!t.esperandoComandante, turnoId: ev.turno_id });
+          } catch (e) {}
+        }
       }
     }
 
@@ -1200,15 +1232,28 @@
             if (meta.turnos_excluidos[ei] != null) sess.excludedTurns[String(meta.turnos_excluidos[ei])] = true;
           }
         }
-        // 6959: si el daemon se reinició mientras estabas en otra pestaña y reinició `seq` en memoria,
-        // `meta.ultimo_seq` queda por debajo de `sess.lastSeq`; pedir resync atómico una sola vez.
+        // 6959 + 2026-12-18: si el daemon se reinició (cambió `server_pid` o reinició `ultimo_seq` a 0),
+        // resincronizar si hay turno activo, o avisar al board si el turno murió/terminó para no quedar
+        // congelado en "guardando respuesta…" durante 20 minutos.
         var srvSeq = Number(meta.ultimo_seq || 0);
-        if (meta.activo && sess.lastSeq > 0 && srvSeq > 0 && srvSeq < sess.lastSeq && !sess.seqResetRetried) {
+        var srvPid = Number(meta.server_pid || 0);
+        var pidCambio = !!(srvPid > 0 && sess.serverPid > 0 && srvPid !== sess.serverPid);
+        var seqReiniciado = !!(sess.lastSeq > 0 && srvSeq < sess.lastSeq);
+        if (srvPid > 0) sess.serverPid = srvPid;
+        if (meta.activo && (seqReiniciado || pidCambio) && !sess.seqResetRetried) {
           sess.seqResetRetried = true;
           sess.lastSeq = 0;
           sess.minSeq = null;
           sess.minServerTs = null;
           return true;
+        }
+        if (!meta.activo && !meta.turno_anterior_activo && (pidCambio || (sess.lastSeq > 0 && srvSeq === 0))) {
+          try {
+            var agR = window.__agente;
+            if (agR && typeof agR.vueloServidorReiniciado === "function") {
+              agR.vueloServidorReiniciado(sess.tab);
+            }
+          } catch (e) {}
         }
         if (sess.minSeq === null) {
           if (meta.activo && meta.t_inicio_turno) {
@@ -1484,6 +1529,14 @@
           var renderer = new StreamRenderer(mount, {
             inline: true,
             tab: tab,
+            onTurnDone: function (infoDone) {
+              try {
+                var agTd = window.__agente;
+                if (agTd && typeof agTd.vueloTurnDone === "function") {
+                  agTd.vueloTurnDone(tab, infoDone || {});
+                }
+              } catch (e) {}
+            },
             onScrollNeeded: function () {
               if (!hist) return;
               var nearBottom = (hist.scrollHeight - hist.scrollTop - hist.clientHeight) < 120;
@@ -1506,6 +1559,7 @@
             renderer: renderer,
             conn: null,
             lastSeq: 0,
+            serverPid: 0,
             minSeq: null,
             minServerTs: null,
             seqResetRetried: false,
