@@ -14,6 +14,7 @@
         "sonnet",
         "claude",
         "cadena",
+        "gemini-helium",
         "fast",
         "mid",
         "pro",
@@ -38,12 +39,12 @@
         "claude",
         "gemini-4-neon",
         "gemini-4-carbon",
+        "gemini-helium",
         "gemini-4-hydrogen",
         "claude-opus-5-5",
         "claude-sonnet-5-5",
         "gemini-pro-orchestrator-neon",
         "gemini-pro-orchestrator",
-        "gemini-pro-orchestrator-argon",
         "fast",
         "mid",
         "pro",
@@ -68,12 +69,12 @@
         "claude",
         "gemini-4-neon",
         "gemini-4-carbon",
+        "gemini-helium",
         "gemini-4-hydrogen",
         "claude-opus-5-5",
         "claude-sonnet-5-5",
         "gemini-pro-orchestrator-neon",
         "gemini-pro-orchestrator",
-        "gemini-pro-orchestrator-argon",
         "fast",
         "mid",
         "pro",
@@ -98,12 +99,12 @@
         "claude",
         "gemini-4-neon",
         "gemini-4-carbon",
+        "gemini-helium",
         "gemini-4-hydrogen",
         "claude-opus-5-5",
         "claude-sonnet-5-5",
         "gemini-pro-orchestrator-neon",
         "gemini-pro-orchestrator",
-        "gemini-pro-orchestrator-argon",
         "fast",
         "mid",
         "pro",
@@ -128,12 +129,12 @@
         "claude",
         "gemini-4-neon",
         "gemini-4-carbon",
+        "gemini-helium",
         "gemini-4-hydrogen",
         "claude-opus-5-5",
         "claude-sonnet-5-5",
         "gemini-pro-orchestrator-neon",
         "gemini-pro-orchestrator",
-        "gemini-pro-orchestrator-argon",
         "fast",
         "mid",
         "pro",
@@ -158,12 +159,12 @@
         "claude",
         "gemini-4-neon",
         "gemini-4-carbon",
+        "gemini-helium",
         "gemini-4-hydrogen",
         "claude-opus-5-5",
         "claude-sonnet-5-5",
         "gemini-pro-orchestrator-neon",
         "gemini-pro-orchestrator",
-        "gemini-pro-orchestrator-argon",
         "fast",
         "mid",
         "pro",
@@ -2040,7 +2041,7 @@
     },
     "flos": {
       "motor": "claude",
-      "modelo": "cadena"
+      "modelo": "fable"
     },
     "flos#2": {
       "motor": "claude",
@@ -2057,8 +2058,7 @@
     },
     "modelos": {
       "motor": "agy",
-      "modelo": "gemini-4-hydrogen",
-      "effort": "low"
+      "modelo": "agy"
     },
     "personal": {
       "motor": "agy",
@@ -2079,7 +2079,7 @@
     },
     "server": {
       "motor": "claude",
-      "modelo": "sin modelo"
+      "modelo": "fable"
     },
     "tinder": {
       "motor": "agy",
@@ -2094,6 +2094,12 @@
       "low"
     ],
     "gemini-4-carbon": [
+      "high",
+      "medium",
+      "low"
+    ],
+    "gemini-helium": [
+      "xhigh",
       "high",
       "medium",
       "low"
@@ -2115,8 +2121,7 @@
       "low"
     ],
     "gemini-pro-orchestrator-neon": [],
-    "gemini-pro-orchestrator": [],
-    "gemini-pro-orchestrator-argon": []
+    "gemini-pro-orchestrator": []
   },
   "roles_semanticos": [
     "fast",
