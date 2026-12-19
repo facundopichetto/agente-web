@@ -13,8 +13,8 @@
 <meta http-equiv="expires" content="0">
 <meta name="referrer" content="no-referrer">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="agente-web-version" content="4.726">
-<link rel="manifest" href="manifest.json?v=4.726">
+<meta name="agente-web-version" content="4.727">
+<link rel="manifest" href="manifest.json?v=4.727">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -27,7 +27,7 @@
      el texto del chat va en la paleta fluo (resaltar()): **negrita** amarilla, `code` cian, ## magenta,
      tablas con cabecera y filas alternadas, --- verde tenue, [tag] verde, ORDEN:/PROPUESTA: amarillo.
      lo chequea `python3 -m recetas.prueba_web_color` (va adentro de prueba_web). -->
-<link id="cssppal" rel="stylesheet" href="estilos.css?v=4.726">
+<link id="cssppal" rel="stylesheet" href="estilos.css?v=4.727">
 <link id="csstema" rel="stylesheet" href="tema-facu.css?v=4.682">
 <link id="cssstreamv2" rel="stylesheet" href="stream-v2.css?v=6">
 <style id="css-dock-mac">
@@ -954,6 +954,21 @@ function marcaDesde(){
 // texto mandado despues. epoch en ms y no texto: el reloj del celu y el del server no comparten zona.
 function marcaEnviado(ts){ return "[enviado: " + (ts || Date.now()) + "]"; }
 var RE_ENVIADO = /\s*\[enviado:\s*(\d{10,16})\]\s*$/;
+var ADELANTO_ENVIO_MAX_MS = 120000;    // igual que daemon.ADELANTO_ENVIO_MAX (2 min)
+var DESFASE_ENVIO_MAX_MS = 86400000;   // igual que daemon.DESFASE_ENVIO_MAX (24 h)
+// 2026-12-19: mismo filtro de desfase que `daemon.marca_enviado`: un reloj de iPad/celu adelantado
+// (>2 min respecto del server/`created_at`) o corrido >24 h se ignora y manda la hora del server,
+// evitando duplicados en `consumirDup()` y spinners `#vuelo` atascados por timestamp futuro.
+function enviadoValido(enviadoMs, refMs){
+  var e = Number(enviadoMs || 0);
+  if(!e || isNaN(e)) return null;
+  var r = typeof refMs === "number" ? refMs : fecha(refMs);
+  if(r && !isNaN(r)){
+    var d = e - r;
+    if(d > ADELANTO_ENVIO_MAX_MS || d < -DESFASE_ENVIO_MAX_MS) return null;
+  }
+  return e;
+}
 // saca la marca del texto que se pinta: {texto, enviado} (`enviado` = epoch ms o null)
 function sacarEnviado(t){
   var m = RE_ENVIADO.exec(t || "");
@@ -4051,13 +4066,19 @@ function mezclar(){
     if(!cands || !cands.length) return false;
     var mTema = normTema(m.tag || m.tema || "");
     var ventana = m.clase === "yo" ? (m.enviando ? 15000 : CERCA_YO) : CERCA;
+    var tsCreado = (m.clase === "yo" && m.creado) ? (fecha(m.creado) || 0) : 0;
+    var tsRefResp = (m.clase === "yo" && tsCreado) ? Math.min(ts || tsCreado, tsCreado) : ts;
     var mejor = -1, mejorDist = Infinity;
     for(var i = 0; i < cands.length; i++){
       var c = cands[i];
       if(c.usado) continue;
       if(!esCierre && !temaCompatibleDedup(c.tema, mTema)) continue;
-      if(m.clase === "yo" && c.ts_resp && ts > c.ts_resp + 2000) continue;
+      if(m.clase === "yo" && c.ts_resp && tsRefResp > c.ts_resp + 2000) continue;
       var dist = Math.abs(c.ts - ts);
+      if(tsCreado){
+        var distC = Math.abs(c.ts - tsCreado);
+        if(distC < dist) dist = distC;
+      }
       if(dist < ventana && dist < mejorDist){ mejor = i; mejorDist = dist; }
     }
     if(mejor < 0) return false;
@@ -8004,9 +8025,12 @@ function agregar(c, arriba){
       if(oc && oc.tema) tg = oc.tema;
     }
     // la hora de ENVIO manda sobre la que le puso github al comentario (1191): un audio se postea
-    // recien cuando termino de subir, asi que `created_at` llega tarde
+    // recien cuando termino de subir, asi que `created_at` llega tarde. 2026-12-19: se valida el
+    // desfase contra `created_at` igual que `daemon.marca_enviado` y se preserva `creado` para `#vuelo`/dedup.
+    var envOk = enviadoValido(se.enviado, c.created_at);
     m = {id: c.id, clase: "yo", quien: QUIEN_F, texto: texto,
-         iso: se.enviado ? new Date(se.enviado).toISOString() : c.created_at, tag: tg,
+         iso: envOk ? new Date(envOk).toISOString() : c.created_at,
+         creado: c.created_at || null, tag: tg,
          desde: sd.desde, disp: dispDe(sd.desde) || null, modo: modoDe(sd.desde) || null};
   }
   if(arriba) msgsCom.unshift(m); else msgsCom.push(m);
@@ -8427,9 +8451,14 @@ function recibirChat(tema, d){
     audSegsPoner(f.audios_seg);   // 2086: la duracion de cada audio de la fila, medida por el server
     // `(aviso de claudio)`, `(tarea 12: ...)`, `(menu de claudio)`: filas que escribe el agente solo, no son de f
     // 1237: el fin de tarea ahora dice `(tarea <nombre>: ...)` y trae `fuente: tarea`; la linea queda en el jsonl
-    // como contexto del chat pero no se pinta como mensaje de f
-    var propia = f.fuente === "tarea" || f.fuente === "menu" ||
-        /^\((aviso de [fc]laudio|menu de [fc]laudio|turno nocturno|tarea [^:()\s]+:)/.test(String(f.pregunta || ""));
+    // como contexto del chat pero no se pinta como mensaje de f. 2026-12-19: una fila real de usuario (`origen` web/
+    // telegram/whatsapp/tui sin prefijo `(tarea ...)` ni `f.tarea`) nunca se oculta aunque un cache viejo trajera `fuente: tarea`.
+    var pregRaw = String(f.pregunta || "");
+    var esPrefijoPropia = /^\((aviso de [fc]laudio|menu de [fc]laudio|turno nocturno|tarea [^:()\s]+:)/.test(pregRaw);
+    var origLow = String(f.origen || "").toLowerCase();
+    var esOrigenUsuario = origLow === "web" || origLow === "telegram" || origLow === "whatsapp" || origLow === "tui" || origLow === "consola";
+    var propia = f.fuente === "menu" || esPrefijoPropia || !!f.tarea ||
+        (f.fuente === "tarea" && !esOrigenUsuario);
     if(f.pregunta && !propia) out.push({id: "h:" + fila + ":q", fila: fila + ":q", filaTema: filaTema,
                              clase: "yo", quien: QUIEN_F, texto: f.pregunta,
                              iso: f.ts, ts_resp: f.ts_llegada ? fecha(f.ts_llegada) : 0,
@@ -14275,7 +14304,7 @@ function vueloIniciar(m, cuerpo){
     preservado = preservarVueloVivo(prev, "reemplazado", t0);
   }
   var v = {id: m.id, tema: temaV, iso: m.iso, t: t0, ultAct: t0, ultProsaTs: 0, ref: fecha(m.creado) || t0, clave: cl,
-           etag: null, subprocesoSeq: 0, listoChatPed: false,
+           etag: null, subprocesoSeq: 0, listoChatPed: false, vioActivoSrv: false, srvDijoInactivo: false,
            palabra: "", paso: null, eta: null, fin: 0, giro: 0, listo: 0, anim: animSpinner(),   // 1373: sin animaciones, la ruedita. 1842: arranca solo la animacion, sin texto
            tramos: []};   // 1776: lo ya pintado del hilo, en orden; solo crece
   vuelos[kTab] = v;
@@ -14803,10 +14832,14 @@ function vueloExpirarSiCorresponde(v, ahora){
   }
   var esDirV = typeof esDirectTab === "function" && esDirectTab(v.tema);
   var techoMs = esDirV ? VUELO_TECHO_DIRECT_MS : VUELO_TECHO_MS;
-  var faseActivaSrv = !!(v.fase && v.fase !== "listo" && v.fase !== "sin claude");
-  var vivoPorSrv = !!(v.activoReal || (esDirV && faseActivaSrv));
-  var sinAct = !vivoPorSrv && (ahora - (v.ultAct || v.t)) > VUELO_MAX_MS;
-  var pasoTecho = (ahora - v.t) > techoMs && !v.activoReal;
+  var faseLargaDir = (v.fase === "modelo" || v.fase === "recuperando");
+  var tBaseV = Math.min(v.t || ahora, ahora);
+  var ultActV = Math.min(v.ultAct || tBaseV, ahora);
+  // 2026-12-19: si el server autoritativo (LAN) informo `activo_real: false` (`v.srvDijoInactivo`),
+  // una fase vieja en `direct` jamas mantiene el vuelo inmortal durante 24 h.
+  var vivoPorSrv = !!(v.activoReal || (esDirV && faseLargaDir && !v.srvDijoInactivo));
+  var sinAct = !vivoPorSrv && (ahora - ultActV) > VUELO_MAX_MS;
+  var pasoTecho = (ahora - tBaseV) > techoMs && !v.activoReal;
   if(sinAct || pasoTecho){
     // 6945 + 2026-12-09: jamás cerrar un vuelo vencido sin preservar primero la prosa visible y refrescar la charla
     var presT = preservarVueloVivo(v, "timeout");
@@ -14835,6 +14868,7 @@ function recibirEstado(e, ahora, vTarget){
   }
   var pendN = Number(e.pendientes_n || 0) || 0;
   var enColaN = Number(e.en_cola || 0) || 0;
+  var tieneBoolActivo = (typeof e.activo_real === "boolean");
   var srvActivoReal = !!(e.activo_real || pendN > 0 || (e.sv2 && e.sv2.activo));
   ahora = ahora === undefined ? Date.now() : ahora;
   if(e.ts_inicio && e.ts_inicio * 1000 < v.ref - 15000){
@@ -14843,6 +14877,8 @@ function recibirEstado(e, ahora, vTarget){
     if(srvActivoReal || e.turno_anterior_activo){
       v.ultAct = ahora;
       v.activoReal = true;
+      v.vioActivoSrv = true;
+      v.srvDijoInactivo = false;
       v.pendientesN = Math.max(pendN, 1);
       v.enCola = enColaN;
       v.turnoAnteriorActivo = true;
@@ -14854,6 +14890,19 @@ function recibirEstado(e, ahora, vTarget){
       }
       if(typeof deEstaTab !== "function" || typeof temaActivo !== "function" || deEstaTab(v.tema, temaActivo())) pintarVuelo();
       return true;
+    }
+    // 2026-12-19: si el server autoritativo confirma `activo_real: false` sin recuperacion ni turno previo,
+    // jamas dejar congelado `v.activoReal = true` (un `v.ref` desfasado o un turno ya cerrado pasaba 17h vivo).
+    if(tieneBoolActivo && !e.recuperando){
+      v.activoReal = false;
+      v.srvDijoInactivo = true;
+      if(v.vioActivoSrv && !v.listo){
+        v.listo = ahora;
+        if(!v.listoChatPed){
+          v.listoChatPed = true;
+          vueloRefrescarChatListo(v, true);
+        }
+      }
     }
     return false;
   }
@@ -14874,7 +14923,13 @@ function recibirEstado(e, ahora, vTarget){
     v.ultAct = ahora;
   }
   v.activoReal = srvActivoReal && !esFinal;
-  if(pidCambio && !srvActivoReal && !e.recuperando && !esFinal){
+  if(v.activoReal){
+    v.vioActivoSrv = true;
+    v.srvDijoInactivo = false;
+  } else if(tieneBoolActivo && !e.recuperando && !e.turno_anterior_activo){
+    v.srvDijoInactivo = true;
+  }
+  if((pidCambio || (tieneBoolActivo && v.vioActivoSrv && !esFinal)) && !srvActivoReal && !e.recuperando && !e.turno_anterior_activo){
     vueloServidorReiniciado(v.tema);
   }
   v.pendientesN = pendN;
@@ -14998,11 +15053,12 @@ function mirarUnVuelo(v){
     if(vuelos[kTab] !== v || reqEst !== v.estadoReqSeq) return;
     if(!r) return;
     if(r.status === 304){
-      // El server recalcula `aislar_estado_pestana` en cada GET: un 304 mientras `activoReal` es true
-      // (o en `direct` con fase activa vía GitHub sin LAN) confirma que el turno sigue vivo y no expira a los 10 min.
+      // El server LAN recalcula `aislar_estado_pestana` en cada GET: un 304 mientras `activoReal` es true
+      // confirma que el turno sigue vivo; en `direct` via GitHub sin LAN, solo si sigue en fase larga sin
+      // que LAN haya reportado inactividad.
       var esDir304 = typeof esDirectTab === "function" && esDirectTab(v.tema);
-      var faseAct304 = !!(v.fase && v.fase !== "listo" && v.fase !== "sin claude");
-      if(!v.listo && (v.activoReal || (esDir304 && faseAct304))) v.ultAct = Date.now();
+      var faseLarga304 = (v.fase === "modelo" || v.fase === "recuperando");
+      if(!v.listo && (v.activoReal || (esDir304 && !v.srvDijoInactivo && faseLarga304 && !r.viaLan))) v.ultAct = Date.now();
       return;
     }
     v.etag = r.etag;
@@ -15087,8 +15143,11 @@ function vueloHidratarSiFalta(tema){
     if(m.clase === "yo"){
       if(esMensajeCaja(m.texto) && ordenCajaMsg(m.texto)) continue;
       var tY = fecha(m.iso) || 0;
-      var yaContestado = (ultAgenteSinEnvio > 0 && tY > 0 && ultAgenteSinEnvio >= tY - 2000)
-        || (tY > 0 && contestadosEnvio.some(function(te){ return Math.abs(te - tY) <= 15000; }));
+      var tYC = (m.creado && fecha(m.creado)) || 0;
+      var tRefY = (tY && tYC) ? Math.min(tY, tYC) : (tYC || tY);
+      var yaContestado = (ultAgenteSinEnvio > 0 && tRefY > 0 && ultAgenteSinEnvio >= tRefY - 2000)
+        || (tY > 0 && contestadosEnvio.some(function(te){ return Math.abs(te - tY) <= 15000; }))
+        || (tYC > 0 && contestadosEnvio.some(function(te){ return Math.abs(te - tYC) <= 15000; }));
       if(yaContestado) return Promise.resolve(false);
       ultYo = m;
       break;
@@ -15096,8 +15155,9 @@ function vueloHidratarSiFalta(tema){
   }
   if(!ultYo || ultYo.enviando) return Promise.resolve(false);
   var tMsg = fecha(ultYo.iso) || Date.now();
+  var tRefMsg = (ultYo.creado && fecha(ultYo.creado)) || tMsg;
   var techoHid = (typeof esDirectTab === "function" && esDirectTab(tema)) ? VUELO_TECHO_DIRECT_MS : VUELO_TECHO_MS;
-  if(Date.now() - tMsg > techoHid) return Promise.resolve(false);
+  if(Date.now() - Math.min(tMsg, tRefMsg) > techoHid) return Promise.resolve(false);
 
   var clave = claveEstado(ultYo.texto);
   if(clave === "auto"){
@@ -15133,9 +15193,9 @@ function vueloHidratarSiFalta(tema){
       tema: normTema(ultYo.tema || tema) || AUTO,
       iso: ultYo.iso,
       t: t0,
-      inicio: (e.ts_inicio && e.ts_inicio * 1000 >= tMsg - 15000) ? e.ts_inicio * 1000 : t0,
+      inicio: (e.ts_inicio && e.ts_inicio * 1000 >= tRefMsg - 15000) ? e.ts_inicio * 1000 : tRefMsg,
       ultAct: ahora,
-      ref: fecha(ultYo.creado) || t0,
+      ref: tRefMsg,
       clave: clave,
       etag: r.etag || null,
       subprocesoSeq: 0,
@@ -15143,6 +15203,8 @@ function vueloHidratarSiFalta(tema){
       paso: e.paso ? String(e.paso) : null,
       modelo: e.modelo || e.turno_anterior_modelo || (e.sv2 && e.sv2.modelo) || "",
       activoReal: activoRealH,
+      vioActivoSrv: activoRealH,
+      srvDijoInactivo: (e.activo_real === false && !e.recuperando && !e.turno_anterior_activo),
       recuperando: !!e.recuperando,
       serverPid: Number(e.server_pid || 0) || 0,
       pendientesN: pendH,
@@ -15257,16 +15319,20 @@ function mandar(texto, tema, crudo, tsEnvio){
       });
       if(r && r.json && (!vistos[rid] || !yaEnCom)){
         if(rid) vistos[rid] = true;
-        // la hora que se pinta es la de ENVIO, no la que le puso github al comentario (1191)
+        // la hora que se pinta es la de ENVIO, no la que le puso github al comentario (1191),
+        // salvo reloj del cliente adelantado >2 min o corrido >24 h (misma regla que daemon.marca_enviado).
         var provId = m.id;
         if(rid) m.id = rid;
         m.creado = r.json.created_at || null; m.enviando = false;
+        if(m.creado && !enviadoValido(tsEnvio, m.creado)) m.iso = m.creado;
         if(aparte){ msgsCom.push(m); msgs.push(m); pintarMsg(m, false); }
         else {
           var vAct = vueloDe(tema);
           if(vAct && vAct.id === provId){
             vAct.id = m.id;
+            vAct.iso = m.iso;
             vAct.ref = fecha(m.creado) || vAct.t;
+            if(m.creado && !enviadoValido(vAct.t, m.creado)) vAct.t = fecha(m.creado) || vAct.t;
             vAct.ultAct = Date.now();
             render();
             pintarVuelo();
@@ -15330,9 +15396,10 @@ function vaciarSalida(){
       if(r.json && !vistos[r.json.id]){
         vistos[r.json.id] = true;
         // lo que espero al freno de github sale con la hora en que facundo lo mando, no la de ahora
-        var ye = sacarEnviado(sacarDesde(m.cuerpo).texto).enviado;
+        var ye = enviadoValido(sacarEnviado(sacarDesde(m.cuerpo).texto).enviado, r.json.created_at);
         var y = {id: r.json.id, clase: "yo", quien: QUIEN_F, texto: m.texto,
                  iso: ye ? new Date(ye).toISOString() : r.json.created_at,
+                 creado: r.json.created_at || null,
                  explicito: true, tema: m.tema, disp: dispDe(sacarDesde(m.cuerpo).desde) || null,
                  modo: modoDe(sacarDesde(m.cuerpo).desde) || null};
         msgsCom.push(y); msgs.push(y); pintarMsg(y, false); alFinal();
@@ -22409,7 +22476,7 @@ window.__agente = {
   // de donde se escribe: viaja como `[desde: celu abc123 ios/safari]` al final del mensaje
   desde: desdeActual, marcaDesde: marcaDesde, sacarDesde: sacarDesde, cuerpoMsg: cuerpoMsg,
   // la hora de envio del cliente (1191)
-  marcaEnviado: marcaEnviado, sacarEnviado: sacarEnviado,
+  marcaEnviado: marcaEnviado, sacarEnviado: sacarEnviado, enviadoValido: enviadoValido,
   // `f · hh:mm · iphone` (1140): dispositivo corto por userAgent/toques/pantalla y desde un `desde` guardado
   dispActual: dispActual, dispDe: dispDe, nodoMsg: nodoMsg, modoActual: modoActual, modoDe: modoDe,
   esVistaMobile: esVistaMobile, sincronizarVista: sincronizarVista, mqMobile: MQ_MOBILE,

@@ -1247,10 +1247,17 @@
           sess.minServerTs = null;
           return true;
         }
-        if (!meta.activo && !meta.turno_anterior_activo && (pidCambio || (sess.lastSeq > 0 && srvSeq === 0))) {
+        var estancadoSinEventos = !!(
+          !sess.hasRealEvents &&
+          sess.vueloRefSec > 0 &&
+          ((Date.now() / 1000) - sess.vueloRefSec) > 45
+        );
+        if (!meta.activo && !meta.turno_anterior_activo && (pidCambio || (sess.lastSeq > 0 && srvSeq === 0) || estancadoSinEventos)) {
           try {
             var agR = window.__agente;
-            if (agR && typeof agR.vueloServidorReiniciado === "function") {
+            var infR = (agR && typeof agR.vueloInfo === "function") ? agR.vueloInfo(sess.tab) : null;
+            var sinPendientesReales = !infR || (!infR.activoReal && !infR.pendientesN && !infR.turnoAnteriorActivo);
+            if (agR && typeof agR.vueloServidorReiniciado === "function" && (pidCambio || (sess.lastSeq > 0 && srvSeq === 0) || sinPendientesReales)) {
               agR.vueloServidorReiniciado(sess.tab);
             }
           } catch (e) {}
