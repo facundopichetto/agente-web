@@ -2894,3 +2894,158 @@ body #cabecera #nodos{gap:14px}
 @media (max-width:420px){
   body #cabecera #nodos{gap:9px}
 }
+
+/* === css-dock-mac (extraido de web/index.html, orden 7353) === */
+/* {board-dock-fullscreen} (facundo, 2026-11-16): en la mac a pantalla completa el dock asoma al empujar el puntero
+   contra el borde de abajo; el pie del board llegaba hasta el ultimo pixel y el gesto se perdia. con puntero fino
+   (mouse o trackpad, nunca el celu) el `html` fijo deja 3 px libres abajo. */
+@media (hover:hover) and (pointer:fine) {
+  html { bottom: 3px !important; }
+}
+
+/* === css-listas-drag (extraido de web/index.html, orden 7353) === */
+#sync, #sync.oculta, #sync.off { display: none !important; }
+body.sincronizando #lista, body.sincronizando #widgets, body.sincronizando #tabs .tab { opacity: 1 !important; }
+#sellistas, #sellistas * {
+  user-select: none !important;
+  -webkit-user-select: none !important;
+}
+#sellistas img {
+  -webkit-user-drag: none !important;
+  user-select: none !important;
+  pointer-events: none !important;
+}
+#sellistas input, #sellistas #lisarrinp {
+  user-select: text !important;
+  -webkit-user-select: text !important;
+}
+#sellistas .liscaja.toca {
+  cursor: pointer;
+}
+#sellistas .lishandle {
+  cursor: grab !important;
+  touch-action: none !important;
+}
+#sellistas .liscaja.arrastrando .lishandle {
+  cursor: grabbing !important;
+}
+#sellistas .liscaja.fantasma {
+  opacity: 0.25 !important;
+  border: 1px dashed var(--cian, #00f0ff) !important;
+  background: rgba(0, 240, 255, 0.05) !important;
+  box-shadow: none !important;
+}
+#sellistas .liscaja.arrastrando {
+  opacity: 0.95 !important;
+  box-shadow: 0 12px 36px rgba(0,0,0,0.9) !important;
+  cursor: grabbing !important;
+  border-color: var(--cian, #00f0ff) !important;
+}
+body.arrastrando-liscaja, body.arrastrando-liscaja * {
+  cursor: grabbing !important;
+  user-select: none !important;
+  -webkit-user-select: none !important;
+}
+body.arrastrando-liscaja #sellistas {
+  overflow: hidden !important;
+}
+
+/* === css-cajas-dif (extraido de web/index.html, orden 7353) === */
+/* 7003 {cajas-multiples-diferencial}: contraste visual para variantes diferenciales ("como A, pero ...") */
+.opciones .opc.dif .dif-pill {
+  display: inline-block;
+  font-size: 11px;
+  line-height: 1.3;
+  font-weight: 600;
+  padding: 1px 6px;
+  margin: 0 0 6px 0;
+  border-radius: 3px;
+  border: 1px solid var(--bc, currentColor);
+  color: var(--bc, currentColor);
+  background: rgba(34, 211, 238, 0.12);
+  letter-spacing: 0.01em;
+}
+.opciones .opc.C.dif .dif-pill,
+.opciones .opc.F.dif .dif-pill,
+.opciones .opc.I.dif .dif-pill {
+  background: rgba(255, 79, 216, 0.12);
+}
+.opciones .opc.A.dif .dif-pill,
+.opciones .opc.D.dif .dif-pill,
+.opciones .opc.G.dif .dif-pill {
+  background: rgba(57, 255, 20, 0.12);
+}
+.opciones .opc.dif .dif-txt {
+  display: block;
+  border-left: 2px solid var(--bc, currentColor);
+  padding: 4px 6px 4px 8px;
+  background: rgba(34, 211, 238, 0.07);
+  border-radius: 0 3px 3px 0;
+  color: var(--blanco, #e8e8e8);
+}
+.opciones .opc.C.dif .dif-txt,
+.opciones .opc.F.dif .dif-txt,
+.opciones .opc.I.dif .dif-txt {
+  background: rgba(255, 79, 216, 0.07);
+}
+.opciones .opc.dif .dif-vs {
+  display: block;
+  margin-top: 6px;
+  font-size: 12px;
+  line-height: 1.35;
+  color: #b8c4cc;
+}
+.opciones .opc.dif .dif-vs b {
+  font-weight: 600;
+  color: var(--amarillo, #ffd60a);
+}
+.opciones .opc .dif-base-hi {
+  background: rgba(57, 255, 20, 0.14);
+  color: var(--blanco, #e8e8e8);
+  border-bottom: 1px solid var(--verde, #39ff14);
+  padding: 0 2px;
+  border-radius: 2px;
+}
+.opciones .opc.sel .dif-pill {
+  color: #000;
+  border-color: #000;
+  background: rgba(0, 0, 0, 0.12);
+}
+.opciones .opc.sel .dif-txt {
+  color: #000;
+  border-left-color: #000;
+  background: rgba(0, 0, 0, 0.08);
+}
+.opciones .opc.sel .dif-vs,
+.opciones .opc.sel .dif-vs b,
+.opciones .opc.sel .dif-base-hi {
+  color: #000;
+  background: rgba(0, 0, 0, 0.10);
+  border-bottom-color: #000;
+}
+
+/* === css-derivado (extraido de web/index.html, orden 7353) === */
+/* 2026-12-14 {derivar-antes-del-modelo}: salto de un toque a la pestaña destino cuando se deriva un mensaje */
+.deriv-bar { margin: 6px 0 2px 0; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.deriv-ir {
+  background: rgba(57, 255, 20, 0.08);
+  color: var(--verde, #39ff14);
+  border: 1px solid var(--verde-tenue, #1d6b10);
+  border-radius: 4px;
+  padding: 3px 10px;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.35;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+.deriv-ir:hover, .deriv-ir:focus-visible {
+  background: rgba(57, 255, 20, 0.16);
+  border-color: var(--verde, #39ff14);
+  outline: none;
+}
+@media (pointer: coarse) {
+  .deriv-ir { min-height: 36px; padding: 4px 12px; }
+}

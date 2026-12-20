@@ -13,8 +13,8 @@
 <meta http-equiv="expires" content="0">
 <meta name="referrer" content="no-referrer">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="agente-web-version" content="4.727">
-<link rel="manifest" href="manifest.json?v=4.727">
+<meta name="agente-web-version" content="4.728">
+<link rel="manifest" href="manifest.json?v=4.728">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -27,164 +27,9 @@
      el texto del chat va en la paleta fluo (resaltar()): **negrita** amarilla, `code` cian, ## magenta,
      tablas con cabecera y filas alternadas, --- verde tenue, [tag] verde, ORDEN:/PROPUESTA: amarillo.
      lo chequea `python3 -m recetas.prueba_web_color` (va adentro de prueba_web). -->
-<link id="cssppal" rel="stylesheet" href="estilos.css?v=4.727">
+<link id="cssppal" rel="stylesheet" href="estilos.css?v=4.728">
 <link id="csstema" rel="stylesheet" href="tema-facu.css?v=4.682">
 <link id="cssstreamv2" rel="stylesheet" href="stream-v2.css?v=6">
-<style id="css-dock-mac">
-/* {board-dock-fullscreen} (facundo, 2026-11-16): en la mac a pantalla completa el dock asoma al empujar el puntero
-   contra el borde de abajo; el pie del board llegaba hasta el ultimo pixel y el gesto se perdia. con puntero fino
-   (mouse o trackpad, nunca el celu) el `html` fijo deja 3 px libres abajo. */
-@media (hover:hover) and (pointer:fine) {
-  html { bottom: 3px !important; }
-}
-</style>
-<style id="css-listas-drag">
-#sync, #sync.oculta, #sync.off { display: none !important; }
-body.sincronizando #lista, body.sincronizando #widgets, body.sincronizando #tabs .tab { opacity: 1 !important; }
-#sellistas, #sellistas * {
-  user-select: none !important;
-  -webkit-user-select: none !important;
-}
-#sellistas img {
-  -webkit-user-drag: none !important;
-  user-select: none !important;
-  pointer-events: none !important;
-}
-#sellistas input, #sellistas #lisarrinp {
-  user-select: text !important;
-  -webkit-user-select: text !important;
-}
-#sellistas .liscaja.toca {
-  cursor: pointer;
-}
-#sellistas .lishandle {
-  cursor: grab !important;
-  touch-action: none !important;
-}
-#sellistas .liscaja.arrastrando .lishandle {
-  cursor: grabbing !important;
-}
-#sellistas .liscaja.fantasma {
-  opacity: 0.25 !important;
-  border: 1px dashed var(--cian, #00f0ff) !important;
-  background: rgba(0, 240, 255, 0.05) !important;
-  box-shadow: none !important;
-}
-#sellistas .liscaja.arrastrando {
-  opacity: 0.95 !important;
-  box-shadow: 0 12px 36px rgba(0,0,0,0.9) !important;
-  cursor: grabbing !important;
-  border-color: var(--cian, #00f0ff) !important;
-}
-body.arrastrando-liscaja, body.arrastrando-liscaja * {
-  cursor: grabbing !important;
-  user-select: none !important;
-  -webkit-user-select: none !important;
-}
-body.arrastrando-liscaja #sellistas {
-  overflow: hidden !important;
-}
-</style>
-<style id="css-cajas-dif">
-/* 7003 {cajas-multiples-diferencial}: contraste visual para variantes diferenciales ("como A, pero ...") */
-.opciones .opc.dif .dif-pill {
-  display: inline-block;
-  font-size: 11px;
-  line-height: 1.3;
-  font-weight: 600;
-  padding: 1px 6px;
-  margin: 0 0 6px 0;
-  border-radius: 3px;
-  border: 1px solid var(--bc, currentColor);
-  color: var(--bc, currentColor);
-  background: rgba(34, 211, 238, 0.12);
-  letter-spacing: 0.01em;
-}
-.opciones .opc.C.dif .dif-pill,
-.opciones .opc.F.dif .dif-pill,
-.opciones .opc.I.dif .dif-pill {
-  background: rgba(255, 79, 216, 0.12);
-}
-.opciones .opc.A.dif .dif-pill,
-.opciones .opc.D.dif .dif-pill,
-.opciones .opc.G.dif .dif-pill {
-  background: rgba(57, 255, 20, 0.12);
-}
-.opciones .opc.dif .dif-txt {
-  display: block;
-  border-left: 2px solid var(--bc, currentColor);
-  padding: 4px 6px 4px 8px;
-  background: rgba(34, 211, 238, 0.07);
-  border-radius: 0 3px 3px 0;
-  color: var(--blanco, #e8e8e8);
-}
-.opciones .opc.C.dif .dif-txt,
-.opciones .opc.F.dif .dif-txt,
-.opciones .opc.I.dif .dif-txt {
-  background: rgba(255, 79, 216, 0.07);
-}
-.opciones .opc.dif .dif-vs {
-  display: block;
-  margin-top: 6px;
-  font-size: 12px;
-  line-height: 1.35;
-  color: #b8c4cc;
-}
-.opciones .opc.dif .dif-vs b {
-  font-weight: 600;
-  color: var(--amarillo, #ffd60a);
-}
-.opciones .opc .dif-base-hi {
-  background: rgba(57, 255, 20, 0.14);
-  color: var(--blanco, #e8e8e8);
-  border-bottom: 1px solid var(--verde, #39ff14);
-  padding: 0 2px;
-  border-radius: 2px;
-}
-.opciones .opc.sel .dif-pill {
-  color: #000;
-  border-color: #000;
-  background: rgba(0, 0, 0, 0.12);
-}
-.opciones .opc.sel .dif-txt {
-  color: #000;
-  border-left-color: #000;
-  background: rgba(0, 0, 0, 0.08);
-}
-.opciones .opc.sel .dif-vs,
-.opciones .opc.sel .dif-vs b,
-.opciones .opc.sel .dif-base-hi {
-  color: #000;
-  background: rgba(0, 0, 0, 0.10);
-  border-bottom-color: #000;
-}
-</style>
-<style id="css-derivado">
-/* 2026-12-14 {derivar-antes-del-modelo}: salto de un toque a la pestaña destino cuando se deriva un mensaje */
-.deriv-bar { margin: 6px 0 2px 0; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.deriv-ir {
-  background: rgba(57, 255, 20, 0.08);
-  color: var(--verde, #39ff14);
-  border: 1px solid var(--verde-tenue, #1d6b10);
-  border-radius: 4px;
-  padding: 3px 10px;
-  font: inherit;
-  font-size: 12px;
-  line-height: 1.35;
-  cursor: pointer;
-  user-select: none;
-  -webkit-user-select: none;
-  touch-action: manipulation;
-}
-.deriv-ir:hover, .deriv-ir:focus-visible {
-  background: rgba(57, 255, 20, 0.16);
-  border-color: var(--verde, #39ff14);
-  outline: none;
-}
-@media (pointer: coarse) {
-  .deriv-ir { min-height: 36px; padding: 4px 12px; }
-}
-</style>
 </head>
 <body>
 
@@ -409,21 +254,23 @@ body.arrastrando-liscaja #sellistas {
   </div>
 </div>
 
+<script src="modulos/utils.js?v=1"></script>
+<script src="modulos/estado.js?v=1"></script>
 <script src="modulos/clones.js?v=3"></script>
 <script>
 (function(){
 "use strict";
 
-var REPO = "facundopichetto/agente-buzon";
+// 7353 (Ola 1 modularizacion): utilidades puras y estado base en web/modulos/utils.js y web/modulos/estado.js
+var U = window.FlosUtils;
+var E = window.FlosEstado;
+var _estadoBase = E.crearEstadoBase();
+
+var REPO = E.REPO;
 // los nombres que se pintan (facundo, 2026-09-13): el agente es `claudio` y facundo es `f`. las claves del
 // jsonl y del buzon no cambian, solo lo que se ve.
-var QUIEN_F = "f", QUIEN_AGENTE = "flaudio";   // antes claudio (2026-09-14, etapa 1 del rename)
-var ISSUE = 1;
-// el buzón ROTA de issue (2026-09-15 02:40: github cortó el #1 con "Commenting is disabled on issues with more
-// than 2500 comments" y la web quedó muda). el número vivo está en `buzon.json` del repo (lo escribe el daemon
-// al rotar, `buzon_rotar`): se arranca con el último conocido (localStorage), se relee al entrar, cada 5 min
-// desde `tick` y en el acto cuando github contesta ese 403 o 404 del issue (y el pedido se repite al nuevo).
-try{ ISSUE = parseInt(localStorage.getItem("agente_issue"), 10) || ISSUE; }catch(x){}
+var QUIEN_F = E.QUIEN_F, QUIEN_AGENTE = E.QUIEN_AGENTE;   // antes claudio (2026-09-14, etapa 1 del rename)
+var ISSUE = _estadoBase.issue;
 var issueUlt = 0, issueEnVuelo = null;
 function cargarIssue(forzar){
   if(!forzar && Date.now() - issueUlt < 300000) return Promise.resolve(false);
@@ -441,8 +288,8 @@ function cargarIssue(forzar){
     .then(function(c){ issueEnVuelo = null; return c; });
   return issueEnVuelo;
 }
-var MARCA = "<!--agente-->";
-var API = "https://api.github.com";
+var MARCA = E.MARCA;
+var API = E.API;
 
 var $ = function(id){ return document.getElementById(id); };
 // ---------- molde de modales y overlays (facundo, 2026-09-15, orden 1558) ----------
@@ -481,7 +328,7 @@ function capaMostrar(id, fondo){ $(id).classList.remove("oculta"); if(fondo) $(f
 // 1642 (facundo, 2026-09-15 18:55): centro optico solo si sobra lugar. la caja sube al 45% (`.optico`) si deja al
 // menos 5% libre arriba y abajo, o sea si mide hasta el 80% del alto; si no, centro real y nunca se corta arriba.
 // se recalcula cuando cambia el alto de la caja (otra tarjeta) o de la pantalla
-var CAPA_OPTICO_MAX = 0.8, capaRO = window.ResizeObserver ? new ResizeObserver(function(es){
+var CAPA_OPTICO_MAX = E.CAPA_OPTICO_MAX, capaRO = window.ResizeObserver ? new ResizeObserver(function(es){
   es.forEach(function(e){ capaOptico(e.target.classList.contains("capa") ? e.target : e.target.parentElement); });
 }) : null;
 function capaOptico(capa){
@@ -497,26 +344,9 @@ function capaOcultar(id, fondo){ $(id).classList.add("oculta"); if(fondo) $(fond
   if(id === "selmodal") tjFull(); }
 // 1657 (facundo, 2026-09-15): `-_-` es maybe y va en la fila de votos; `←` es el back y va en otro contexto
 // 1801 (facundo, 2026-09-16): los tres procesos del votador votan con la misma gramatica: flecha roja hacia abajo a
-// la izquierda (baja de lista), el medio sin movimiento (`-_-` maybe en candidatas, `=` en los otros dos) y flecha
-// verde hacia arriba a la derecha (sube de lista). que lista es cada una la decide el server (`ig_embudo.PROCESOS`)
-var GLIFOS = {no: ["✕", "no va"], maybe: ["-_-", "maybe"], queda: ["🔥", "queda"], atras: ["←", "back"],
-  bajar: ["↓", "baja de lista"], igual: ["=", "queda igual"], subir: ["↑", "sube de lista"],
-  // 2051 {votador}: `follow` es un voto grande desde que `super candidatas` tiene cuatro (antes solo vivia en el
-  // renglon chico, que se pinta con su propio molde). sin esto caia en el `else` de `moldeBoton` y salia como una
-  // caja verde llena al lado de tres glifos: un boton del pie se pinta como los otros tres del pie
-  follow: ["+", "le mando el follow"],
-  // 2182 {foto}: los tres de la tanda de ETIQUETADO de genero. ninguno es una flecha de lista ni una `✕`: aca no
-  // sube, no baja y no se saca a nadie, solo se guarda lo que facundo ve en la foto. los dos que deciden van con
-  // el signo de venus y el de marte (svg, 1883: el iphone no dibuja igual un glifo de fuente) y el que no decide
-  // es un `?` ascii, mas apagado que los otros dos.
-  mujer: ["\u2640", "es una mujer"], varon: ["\u2642", "es un varón"], nose: ["?", "no se puede decidir"]};
-// 2002 {back} (facundo, 2026-09-18): "igual de grande, arriba a la derecha una X. esa X en votar significa cerrar
-// ese modal sin enviar los votos actuales. FACIL. todos los modales tienen que tener estas cosas". la `✕` (y el `←`)
-// son parte del molde: svg con `currentColor` y nunca un glifo de fuente ni un emoji (1883: el iphone no los dibuja),
-// del porte de los votos de la tarjeta (`--modal-esquina`, 52 px) y siempre en el mismo lugar: el back arriba a la
-// IZQUIERDA, la `✕` arriba a la DERECHA.
-var SVG_X = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" ' +
-  'stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 6 18 18"/><path d="M18 6 6 18"/></svg>';
+// 1657 / 1801 / 2002 / 2051 / 2182: glifos y svg base definidos en web/modulos/estado.js
+var GLIFOS = E.GLIFOS;
+var SVG_X = E.SVG_X;
 // las `✕` que ya estan en el html (votador, podcast, votar) salen del mismo string: un solo svg en todo el board
 [].forEach.call(document.querySelectorAll("button.b-x"), function(b){ if(!b.innerHTML.trim()) b.innerHTML = SVG_X; });
 function moldeBoton(o){
@@ -683,39 +513,22 @@ var PALABRAS = {
   "flos": ["claude", "iterm", "fish", "chrome", "tui", "consola", "daemon", "agente", "receta", "recetas", "skill", "terminal", "tmux", "widget", "widgets", "web terminal", "mision", "cola", "launchd", "pesta[\u00f1n]a", "pesta[\u00f1n]as", "interfaz", "chat"],
 };
 /* /TEMAS-JS */
-// 6918 {board-en-flos-y-centrado}: pestañas raíz absorbidas como subpestaña existente de otro tema.
-// Arrancan pobladas acá (para offline/file://) y además se sincronizan desde `/clones` (`migradas`).
-var TEMAS_MIGRADAS = {"board": "flos#12"};
-var CLON_VIS_DEFAULT = {"flos#12": "f/board"};
-var AUTO = "auto";
-// la general: puerta de entrada sin tema fijo. en el layout se guarda como `auto`, se muestra `general`
-var ETIQUETA = {auto: "general"};
-var RE_TEMA = /^\s*tema\s+([\w\/#-]+)\s*:\s*/i;
-// nombres (NOMBRES.md): un **motor** es `tema/motor` (`awtomic/qa`) y tiene su propia pestaña y su propio
-// log (`logs/chat-awtomic-qa.jsonl`), completamente aislado de su tema padre (`awtomic`). `awtomic-qa` es el alias viejo.
-// 2265 {clon} (facundo, 2026-09-23: "dos pestañas de awtomic a la vez"): un **clon** es `tema#N`
-// (`awtomic#2`). es la MISMA pestaña dos veces: mismo tema, misma carpeta, mismas reglas, misma cuenta;
-// lo unico propio es la charla (`logs/chat-awtomic#2.jsonl`) y el carril de la cola. el alta y la baja
-// viven en el server (`pestanas_clon.json`, `GET/POST/DELETE /clones`): esta lista **no** se edita a mano.
-var RE_CLON = /^(.+?)#(\d+)$/;
-var CLONES = [];                       // los que el server dio de alta (se pide al abrir y despues de crear/borrar)
-// 2300 {visible} (facundo, 2026-09-24): un clon puede tener un **nombre visible** (`t/impresora` para
-// `flos#2`). es SOLO lo que se pinta: `data-tema`, el `tema x:` que se manda, el carril de la cola y
-// `logs/chat-flos#2.jsonl` siguen con el id. el mapa lo manda el server en `/clones` (`visibles`).
-// 2277 {cambios} (facundo, 2026-09-28: "a veces se ven como `tema#N` hasta que cambio de pestaña y
-// vuelvo"): el mapa llega del server (`/clones`), o sea DESPUES del primer pintado, asi que la barra
-// arrancaba con el id crudo. queda cacheado en localStorage: el primer pintado ya sale con el nombre de
-// la ultima vez y el del server lo pisa apenas llega (`clonVisPoner` repinta la barra sola).
-var CLON_VIS_LS = "agente_clon_vis";
-var CLON_INFO = {};
-var CLON_VIS = (function(){
-  try{ var m = JSON.parse(localStorage.getItem(CLON_VIS_LS) || "{}"); return (m && typeof m === "object") ? m : {}; }
-  catch(x){ return {}; }
-})();                                  // {id: visible}, solo las pestañas con nombre puesto
-// lo que se PINTA de una pestaña. nadie imprime el id crudo: la general tiene su etiqueta, un clon con
-// nombre su visible, y el resto es su propio nombre.
-// 2277 {cambios}: un clon SIN nombre tampoco muestra su id (`plata#2`): se pinta `<tema> N` (`$ 2`), con
-// el tema como se ve (un tema renombrado manda: `tools` -> `flos`). el id interno no cambia nunca.
+// 6918 / 7353: constantes y gestor de temas en web/modulos/estado.js
+var TEMAS_MIGRADAS = _estadoBase.temasMigradas;
+var CLON_VIS_DEFAULT = E.CLON_VIS_DEFAULT;
+var AUTO = E.AUTO;
+var ETIQUETA = E.ETIQUETA;
+var RE_TEMA = E.RE_TEMA;
+var RE_CLON = E.RE_CLON;
+var CLONES = _estadoBase.clones;
+var CLON_VIS_LS = E.CLON_VIS_LS;
+var CLON_INFO = _estadoBase.clonInfo;
+var CLON_VIS = _estadoBase.clonVis;
+var _temasMod = E.crearGestorTemas({
+  TEMAS: TEMAS, PRIORIDAD: PRIORIDAD, MODOS_TAB: MODOS_TAB,
+  PROVEEDORES_TAB: PROVEEDORES_TAB, ALIAS: ALIAS, PALABRAS: PALABRAS,
+  TEMAS_MIGRADAS: TEMAS_MIGRADAS, AUTO: AUTO
+});
 function ticketDeTema(t){
   if(CLON_INFO && CLON_INFO[t] && CLON_INFO[t].nombre) return CLON_INFO[t].nombre;
   var list = msgsHist[t] || (temaActivo() === t ? msgs : []);
@@ -754,193 +567,60 @@ function visibleTab(t){
   }
   return t;
 }
-function esClon(t){ return RE_CLON.test(normTema(t)); }
-function baseTema(t){ var m = RE_CLON.exec(normTema(t)); return m ? m[1] : normTema(t); }
-function clonN(t){ var m = RE_CLON.exec(normTema(t)); return m ? parseInt(m[2], 10) : 0; }
-function normTema(t){
-  t = (t || "").trim().toLowerCase();
-  var m = RE_CLON.exec(t);
-  if(!m){
-    var a = (ALIAS && ALIAS[t]) || t;
-    return (typeof TEMAS_MIGRADAS !== "undefined" && TEMAS_MIGRADAS && TEMAS_MIGRADAS[a]) || a;
-  }
-  return ((ALIAS && ALIAS[m[1]]) || m[1]) + "#" + parseInt(m[2], 10);
-}
-// el padre de un motor (`awtomic/qa` -> `awtomic`). un clon **no tiene padre**: es su propia pestaña, si no
-// lo que se escribe en `awtomic#2` se pintaria tambien en `awtomic` (`deEstaTab`) y el clon no serviria.
-function padreTema(t){ t = normTema(t); return esClon(t) ? t : t.split("/")[0]; }
-// un clon vale como pestaña si su base es un tema. no se exige que este en `CLONES`: sin lan (o antes de
-// que llegue la lista) el layout guardado tiene que seguir pintando sus pestañas igual.
-function esTema(t){
-  t = normTema(t);
-  if(TEMAS.indexOf(t) >= 0) return true;
-  return esClon(t) && TEMAS.indexOf(baseTema(t)) >= 0 && !esProveedorTab(baseTema(t));
-}
-function esProveedorTab(t){
-  return (typeof PROVEEDORES_TAB !== "undefined" ? PROVEEDORES_TAB : []).indexOf(normTema(t)) >= 0;
-}
-// una pestaña que puede tener clones: un tema de verdad (ni la general, ni un modo, ni un proveedor)
-function clonable(t){
-  return t && t !== AUTO && !esClon(t) && TEMAS.indexOf(normTema(t)) >= 0
-         && !esProveedorTab(t) && !esModo(t);
-}
-// 7033 {renombrar-sos-a-direct}: True para `direct`, sus clones `direct#N` y los alias legados (`flos/sos`).
-function esDirectTab(t){
-  var b = baseTema(t);
-  return b === "direct";
-}
-// 1959 {audio}: un **modo** es una pestaña que existe pero no clasifica nada (`MODOS_TAB`, generado con
-// el resto del bloque). 2044 {audiotodas}: `audio` dejo de ser pestaña y tema (facundo, 2026-09-18), la
-// lista queda vacia y esto es siempre false; el audio es un modo de TODAS las pestañas (ver `audModo`).
-function esModo(t){ return (typeof MODOS_TAB !== "undefined" ? MODOS_TAB : []).indexOf(normTema(t)) >= 0; }
-// lo que el daemon atiende por texto exacto (sin modelo): sale crudo, sin `tema x:` adelante
-var RE_CRUDO = /^(status|estado|pausa|segu[ií]|log|cola|[oó]rdenes|ordenes|propuestas|avisos|reinicia|reiniciar|cuenta(\s+\S+)?|op\s+\d+\s+[a-dA-D]|dale\s+\d+)$/i;
+function esClon(t){ return _temasMod.esClon(t); }
+function baseTema(t){ return _temasMod.baseTema(t); }
+function clonN(t){ return _temasMod.clonN(t); }
+function normTema(t){ return _temasMod.normTema(t); }
+function padreTema(t){ return _temasMod.padreTema(t); }
+function esTema(t){ return _temasMod.esTema(t); }
+function esProveedorTab(t){ return _temasMod.esProveedorTab(t); }
+function clonable(t){ return _temasMod.clonable(t); }
+function esDirectTab(t){ return _temasMod.esDirectTab(t); }
+function esModo(t){ return _temasMod.esModo(t); }
+var RE_CRUDO = E.RE_CRUDO;
+function porPalabras(txt){ return _temasMod.porPalabras(txt); }
+function clasificar(txt){ return _temasMod.clasificar(txt); }
 
-var _re = {};
-(function(){
-  // equivale al (?<!\w)p(?!\w) de la receta, sin lookbehind (safari viejo no lo tiene)
-  for(var t in PALABRAS) _re[t] = PALABRAS[t].map(function(p){
-    return new RegExp("(^|[^\\w])(?:" + p + ")($|[^\\w])", "i");
-  });
-})();
-function porPalabras(txt){
-  var puntajes = {}, mejor = 0;
-  for(var t in _re){
-    var n = 0;
-    _re[t].forEach(function(r){ if(r.test(txt || "")) n++; });
-    puntajes[t] = n;
-    if(n > mejor) mejor = n;
-  }
-  if(!mejor) return null;
-  for(var i = 0; i < PRIORIDAD.length; i++) if(puntajes[PRIORIDAD[i]] === mejor) return PRIORIDAD[i];
-  return null;
-}
-// {tema, fuente}: prefijo | palabras | default. el default lo pone la pestaña, no la ultima charla.
-function clasificar(txt){
-  var m = RE_TEMA.exec(txt || "");
-  if(m && esTema(m[1])) return {tema: normTema(m[1]), fuente: "prefijo"};
-  var t = porPalabras(txt);
-  if(t) return {tema: normTema(t), fuente: "palabras"};
-  return {tema: null, fuente: "default"};
-}
-
-// ---------- estado de las pestañas, compartido entre dispositivos (facundo, 2026-09-11) ----------
-// antes vivia solo en localStorage y por eso el celu y el desktop veian pestañas distintas. ahora el
-// layout se publica en el buzon como `tabs.json` (mismo repo y mismo token que `widgets.json`) y
-// localStorage queda de **cache offline**: pinta al instante al abrir y sirve si github no contesta.
-// resolucion de conflictos: **el ultimo que escribe gana**, por el `ts` de cada layout.
-// el chat es un panel UNICO (facundo, 2026-09-12: "las pestañas del chat no tienen que poder ser
-// dragandropeables"): no hay segundo panel ni arrastre, solo la pestaña activa.
-var tabs = ["flos", AUTO], activo = "flos";   // 2044: la pestaña `audio` se fue; la general sigue fija
-var layoutTs = 0;                 // cuando se escribio el layout que estoy mostrando
-var layoutBaseTs = 0;             // 6451: ultimo ts remoto recibido, para distinguir remoto nuevo de pisada local
-var tabsAbiertas = {}, tabsCerradas = {};   // 6451: {tema: ts} de aperturas y cierres explicitos por pestaña
-var tabsLecturaEnVuelo = null;    // 6451: promesa de lectura remota en vuelo (frena escrituras con cache viejo)
-var shaTabs = null;               // sha del tabs.json remoto (para el PUT)
-var etagTabs = null, tabsUlt = 0; // poll con etag, como los widgets
-var tabsSync = true;              // si el token no puede escribir el repo, queda en local y no insiste
-var aplicando = false;            // pintando un layout remoto: no volver a publicarlo
-var layoutFirma = null;           // firma de lo ultimo guardado: si no cambio, el `ts` no se toca
+// ---------- estado de las pestañas, compartido entre dispositivos (estado base en web/modulos/estado.js, orden 7353) ----------
+var tabs = _estadoBase.tabs, activo = _estadoBase.activo;
+var layoutTs = _estadoBase.layoutTs;
+var layoutBaseTs = _estadoBase.layoutBaseTs;
+var tabsAbiertas = _estadoBase.tabsAbiertas, tabsCerradas = _estadoBase.tabsCerradas;
+var tabsLecturaEnVuelo = null;
+var shaTabs = null;
+var etagTabs = null, tabsUlt = 0;
+var tabsSync = true;
+var aplicando = false;
+var layoutFirma = null;
 var tabsPendiente = null, tabsPub = 0;
-var TABS_ARCHIVO = "tabs.json";
-var TABS_DEBOUNCE = 1500, TABS_MINIMO = 8000;   // agrupar cambios seguidos y no pegarle a la api
-var BORRA_DEBOUNCE = 1000;        // lo que se esta tipeando se publica mas seguido que el layout
-var CACHE_DEBOUNCE = 300;         // 2149 {pestana}: y el cache a disco espera a que facundo suelte la tecla
-var BORRA_TOPE = 8000;            // un borrador mas largo que esto no se sincroniza entero
-var BORRA_VIDA = 172800000;       // 2 dias: un borrador vacio mas viejo que esto se poda
-// borradores del input, uno por pestaña: `{tema: {texto, ts}}`. viajan en el mismo `tabs.json` pero se
-// resuelven **por tema y no por layout**: gana el `ts` mas nuevo de cada borrador, asi lo que escribiste
-// en el celu no lo pisa un cambio de pestañas hecho en la compu (facundo, 2026-09-11: "quiero dejar de
-// escribir esto desde la compu y sin tocar enviar terminar este mensaje desde el celu").
-var borradores = {};
-var temaCaja = null;              // de que pestaña es lo que hay ahora en la caja
-var enviando = 0;                 // hay un mensaje saliendo: ese texto ya no es borrador
-// donde estabas leyendo cada pestaña: `{tema: {ancla, abajo, ts}}`. viaja en el mismo `tabs.json` y se
-// resuelve como los borradores, por tema y por `ts` mas nuevo (facundo, 2026-09-11: "quiero abrir el
-// telefono o la compu y estar en el mismo lugar"). la posicion NO se guarda en pixeles: los alto de
-// pantalla no coinciden entre celu y desktop. se guarda el **id del comentario** que quedo arriba de
-// la vista, y al restaurar se scrollea hasta ese mensaje.
-var vistas = {};
-// notificaciones leidas o cerradas (1162): `{id: ts}`. viajan en el mismo `tabs.json` y se **suman** entre
-// dispositivos (una leida no vuelve a no leida), asi lo que cerraste en el celu no reaparece en la mac.
-var avLeidos = {};
-// 1553: hora en que cada respuesta llego y se dibujo, `{tema|hash: [ms dibujada, ms server]}` (ver `horaLlegada`)
-var llegadas = {};
-var LLEG_TOPE = 400, LLEG_FRESCA = 120000;
-var AVL_TOPE = 400;              // ids guardados como mucho (los mas nuevos): avisos.md se poda solo
-// ancho de los dos paneles (chat | widgets): el porcentaje de #cuerpo que ocupa el chat, elegido
-// arrastrando el separador
-// (facundo, 2026-09-11). viaja en el mismo `tabs.json` y se resuelve **por su propio `ts`**, como los
-// borradores y las vistas: mover el separador en la compu no se lleva puestas las pestañas del celu.
-// `null` = nunca se toco: quedan los anchos de siempre (chat elastico, widgets 420px).
-var split = null;                 // {pct, ts}
-var SPLIT_MIN = 280;              // px minimos por panel
-var VISTA_DEBOUNCE = 4000;        // leer scrollea todo el tiempo: no se le pega a la api por eso
-var VISTA_VIDA = 604800000;       // 7 dias: una vista mas vieja que esto ya no dice nada
-// id corto de este dispositivo: sirve para no re-aplicarme lo que acabo de publicar yo
-var DISPOSITIVO = (function(){
-  try{
-    var d = localStorage.getItem("agente_dispositivo");
-    if(!d){ d = Math.random().toString(36).slice(2, 8); localStorage.setItem("agente_dispositivo", d); }
-    return d;
-  }catch(x){ return Math.random().toString(36).slice(2, 8); }
-})();
+var TABS_ARCHIVO = E.TABS_ARCHIVO;
+var TABS_DEBOUNCE = E.TABS_DEBOUNCE, TABS_MINIMO = E.TABS_MINIMO;
+var BORRA_DEBOUNCE = E.BORRA_DEBOUNCE;
+var CACHE_DEBOUNCE = 300; // = E.CACHE_DEBOUNCE
+var BORRA_TOPE = E.BORRA_TOPE;
+var BORRA_VIDA = E.BORRA_VIDA;
+var borradores = _estadoBase.borradores;
+var temaCaja = null;
+var enviando = 0;
+var vistas = _estadoBase.vistas;
+var avLeidos = _estadoBase.avLeidos;
+var llegadas = _estadoBase.llegadas;
+var LLEG_TOPE = E.LLEG_TOPE, LLEG_FRESCA = E.LLEG_FRESCA;
+var AVL_TOPE = E.AVL_TOPE;
+var split = _estadoBase.split;
+var SPLIT_MIN = E.SPLIT_MIN;
+var VISTA_DEBOUNCE = E.VISTA_DEBOUNCE;
+var VISTA_VIDA = E.VISTA_VIDA;
+var DISPOSITIVO = _estadoBase.dispositivo;
 
-// de donde escribe facundo (facundo, 2026-09-12: "deberias poder saber de donde te escribo"):
-// `celu` o `compu` por HARDWARE (el mismo `esTactil()` que decide si enter manda, nunca el ancho de
-// la ventana), mas el id corto del dispositivo y un nombre corto de navegador/os sacado del userAgent.
-// viaja pegado al final del mensaje como `[desde: celu abc123 ios/safari]`: el daemon lo saca del texto
-// antes de cualquier cosa (asi `status` y los comandos crudos siguen matcheando exacto), lo guarda en
-// `logs/chat-<tema>.jsonl` como `desde` y se lo pasa al modelo.
-function navCorto(){
-  var ua = (navigator.userAgent || "").toLowerCase(), os = "", nav = "";
-  if(/iphone|ipad|ipod/.test(ua)) os = "ios";
-  else if(/android/.test(ua)) os = "android";
-  else if(/mac os x|macintosh/.test(ua)) os = "mac";
-  else if(/windows/.test(ua)) os = "win";
-  else if(/linux/.test(ua)) os = "linux";
-  if(/edg\//.test(ua)) nav = "edge";
-  else if(/opr\/|opera/.test(ua)) nav = "opera";
-  else if(/firefox|fxios/.test(ua)) nav = "firefox";
-  else if(/chrome|crios/.test(ua)) nav = "chrome";
-  else if(/safari/.test(ua)) nav = "safari";
-  return [os, nav].filter(Boolean).join("/") || "otro";
-}
-// el dispositivo corto de la cabecera `f · hh:mm · iphone` (1140): iphone e ipad por userAgent, y el ipados
-// que se hace pasar por mac (userAgent `Macintosh`) por los puntos tactiles; si el userAgent no lo dice, el
-// tamaño de pantalla (lado corto >= 700 = ipad).
-var DISPOSITIVOS = ["iphone", "ipad", "mac", "android", "pc"];
-function dispActual(ua, toques, lado){
-  ua = String(ua === undefined ? navigator.userAgent || "" : ua).toLowerCase();
-  toques = toques === undefined ? (navigator.maxTouchPoints || 0) : toques;
-  if(lado === undefined){ try{ lado = Math.min(screen.width, screen.height); }catch(x){ lado = 0; } }
-  if(/ipad/.test(ua)) return "ipad";
-  if(/iphone|ipod/.test(ua)) return lado >= 700 ? "ipad" : "iphone";
-  if(/android/.test(ua)) return "android";
-  if(/mac os x|macintosh/.test(ua)) return toques > 1 ? "ipad" : "mac";
-  return "pc";
-}
-// lo mismo desde un `desde` guardado (filas del historial, mensajes de otros dispositivos): el `disp` que
-// mando la web gana; las marcas viejas sin `disp` se deducen por celu/compu + os. sin marca: "".
-function dispDe(d){
-  if(!d) return "";
-  if(d.disp) return String(d.disp);
-  var os = String(d.nav || "").split("/")[0], celu = d.tipo === "celu";
-  if(os === "ios") return celu ? "iphone" : "ipad";
-  if(os === "mac") return celu ? "ipad" : "mac";
-  if(os === "android") return "android";
-  return celu || !os ? "" : "pc";
-}
-// app o navegador (orden 1215): `app` si corre como pwa (`esStandalone()`), `safari` si es safari pelado y
-// `navegador` cualquier otro. viaja como quinto tramo de la marca y sale en la cabecera `f · hh:mm · iphone · app`.
-var MODOS = ["app", "safari", "navegador"];
-function modoActual(standalone, nav){
-  if(standalone === undefined) standalone = esStandalone();
-  if(standalone) return "app";
-  nav = nav === undefined ? navCorto() : String(nav || "");
-  return /(^|\/)safari$/.test(nav) ? "safari" : "navegador";
-}
-function modoDe(d){ return d && MODOS.indexOf(d.modo) >= 0 ? d.modo : ""; }
+// 7353: helpers de dispositivo/modo y marcas [enviado]/[desde] en web/modulos/utils.js
+function navCorto(){ return U.navCorto(); }
+var DISPOSITIVOS = U.DISPOSITIVOS;
+function dispActual(ua, toques, lado){ return U.dispActual(ua, toques, lado); }
+function dispDe(d){ return U.dispDe(d); }
+var MODOS = U.MODOS;
+function modoActual(standalone, nav){ return U.modoActual(standalone === undefined ? esStandalone() : standalone, nav); }
+function modoDe(d){ return U.modoDe(d); }
 function desdeActual(){
   return {tipo: esTactil() ? "celu" : "compu", id: DISPOSITIVO, nav: navCorto(), disp: dispActual(), modo: modoActual()};
 }
@@ -948,69 +628,18 @@ function marcaDesde(){
   var d = desdeActual();
   return "[desde: " + d.tipo + " " + d.id + " " + d.nav + " " + d.disp + " " + d.modo + "]";
 }
-// la hora en que facundo apreto mandar (facundo, 2026-09-13, orden 1191): viaja como
-// `[enviado: <epoch ms>]` arriba de `[desde: ...]`. sin esto el chat quedaba ordenado por la hora de
-// LLEGADA al server, y un audio (que se sube y se transcribe antes de escribirse) caia abajo de un
-// texto mandado despues. epoch en ms y no texto: el reloj del celu y el del server no comparten zona.
-function marcaEnviado(ts){ return "[enviado: " + (ts || Date.now()) + "]"; }
-var RE_ENVIADO = /\s*\[enviado:\s*(\d{10,16})\]\s*$/;
-var ADELANTO_ENVIO_MAX_MS = 120000;    // igual que daemon.ADELANTO_ENVIO_MAX (2 min)
-var DESFASE_ENVIO_MAX_MS = 86400000;   // igual que daemon.DESFASE_ENVIO_MAX (24 h)
-// 2026-12-19: mismo filtro de desfase que `daemon.marca_enviado`: un reloj de iPad/celu adelantado
-// (>2 min respecto del server/`created_at`) o corrido >24 h se ignora y manda la hora del server,
-// evitando duplicados en `consumirDup()` y spinners `#vuelo` atascados por timestamp futuro.
-function enviadoValido(enviadoMs, refMs){
-  var e = Number(enviadoMs || 0);
-  if(!e || isNaN(e)) return null;
-  var r = typeof refMs === "number" ? refMs : fecha(refMs);
-  if(r && !isNaN(r)){
-    var d = e - r;
-    if(d > ADELANTO_ENVIO_MAX_MS || d < -DESFASE_ENVIO_MAX_MS) return null;
-  }
-  return e;
-}
-// saca la marca del texto que se pinta: {texto, enviado} (`enviado` = epoch ms o null)
-function sacarEnviado(t){
-  var m = RE_ENVIADO.exec(t || "");
-  if(!m) return {texto: t || "", enviado: null};
-  return {texto: (t || "").slice(0, m.index).replace(/\s+$/, ""), enviado: +m[1]};
-}
+function marcaEnviado(ts){ return U.marcaEnviado(ts); }
+var RE_ENVIADO = U.RE_ENVIADO;
+var ADELANTO_ENVIO_MAX_MS = U.ADELANTO_ENVIO_MAX_MS;
+var DESFASE_ENVIO_MAX_MS = U.DESFASE_ENVIO_MAX_MS;
+function enviadoValido(enviadoMs, refMs){ return U.enviadoValido(enviadoMs, refMs); }
+function sacarEnviado(t){ return U.sacarEnviado(t); }
+var RE_DESDE = U.RE_DESDE;
+function sacarDesde(t){ return U.sacarDesde(t); }
 
-// la forma es cerrada (celu|compu + id + navegador): un mensaje que termine en "[desde: casa]" es
-// texto de facundo y no se toca. misma regex que `RE_DESDE` de daemon.py.
-var RE_DESDE = /\s*\[desde:\s*(celu|compu)\s+([\w.-]{1,24})(?:\s+([\w./+-]{1,32}))?(?:\s+(iphone|ipad|mac|android|pc))?(?:\s+(app|safari|navegador))?\]\s*$/i;
-// saca la marca del texto que se muestra: {texto, desde}
-function sacarDesde(t){
-  var m = RE_DESDE.exec(t || "");
-  if(!m) return {texto: t || "", desde: null};
-  var d = {tipo: m[1].toLowerCase(), id: m[2], nav: m[3] || ""};
-  if(m[4]) d.disp = m[4].toLowerCase();
-  if(m[5]) d.modo = m[5].toLowerCase();
-  return {texto: (t || "").slice(0, m.index).replace(/\s+$/, ""), desde: d};
-}
-
-// {tabs, activo} saneado: solo temas conocidos, sin repetidos, la activa dentro de tabs.
-// las reglas de siempre: una pestaña por tema, y la general (`auto`) es una mas de la lista.
-// los layouts viejos traian `paneles` y `foco` (el split al lado de los widgets, ya sacado): se
-// leen solo para saber en que pestaña estabas y no se vuelven a escribir.
-function sanearLayout(L){
-  if(!L || !L.tabs || !L.tabs.length) return null;
-  var ts = [];
-  L.tabs.forEach(function(t){
-    t = t === AUTO ? AUTO : normTema(t);                 // `awtomic-qa` viejo -> `awtomic/qa`
-    if((esTema(t) || t === AUTO) && ts.indexOf(t) < 0) ts.push(t);
-  });
-  if(!ts.length) return null;
-  // 1959 {audio}: los modos son pestañas fijas, como la general: si el layout viene sin `audio` (un tabs.json
-  // de antes, o un dispositivo que la cerro) igual esta, a la derecha de las de tema y a la izquierda de la general
-  MODOS_TAB.forEach(function(m){ if(ts.indexOf(m) < 0) ts.splice(Math.max(0, ts.indexOf(AUTO) < 0 ? ts.length : ts.indexOf(AUTO)), 0, m); });
-  var a = L.activo || (L.paneles || [])[0] || ts[0];
-  a = a === AUTO ? AUTO : normTema(a);
-  if(ts.indexOf(a) < 0) a = ts[0];
-  return {tabs: ts, activo: a};
-}
+function sanearLayout(L){ return _temasMod.sanearLayout(L); }
 function layoutActual(){ return {tabs: tabs, activo: activo}; }
-function firmaLayout(L){ return JSON.stringify([L.tabs, L.activo]); }
+function firmaLayout(L){ return E.firmaLayout(L); }
 function marcarTabAbierta(tema, ts){
   tema = tema === AUTO ? AUTO : normTema(tema);
   if(!tema) return;
@@ -1168,21 +797,10 @@ function asegurarPestanasEnCurso(sinPublicar){
   if(!sinPublicar && tabsListo) publicarTabs();
   return true;
 }
-var streamListeners = [];
-function notificarStream(evento, detalle){
-  if(!streamListeners.length) return;
-  for(var i = 0; i < streamListeners.length; i++){
-    try{ streamListeners[i](evento, detalle); }catch(x){}
-  }
-}
-function suscribirStream(fn){
-  if(typeof fn !== "function") return function(){};
-  if(streamListeners.indexOf(fn) < 0) streamListeners.push(fn);
-  return function(){
-    var idx = streamListeners.indexOf(fn);
-    if(idx >= 0) streamListeners.splice(idx, 1);
-  };
-}
+var _streamBus = E.crearBusStream();
+var streamListeners = _streamBus.listeners;
+function notificarStream(evento, detalle){ _streamBus.notificar(evento, detalle); }
+function suscribirStream(fn){ return _streamBus.suscribir(fn); }
 // pinta un layout (venga del cache o del buzon) sin dispararme una publicacion de vuelta
 function aplicarLayout(L, ts){
   var s = sanearLayout(L);
@@ -1236,7 +854,7 @@ function guardarLayout(){
 // ---------- vista mobile: una vista a la vez (facundo, 2026-09-11) ----------
 // el mismo media query que el css: angosta (celu) O mas alta que ancha (ventana vertical en la
 // compu, celu de pie). todo el js decide el layout por aca, nunca leyendo `innerWidth` suelto.
-var MQ_MOBILE = "(max-width:899px), (max-aspect-ratio: 1/1)";
+var MQ_MOBILE = E.MQ_MOBILE;
 var mqMobile = null;
 try{ mqMobile = window.matchMedia ? window.matchMedia(MQ_MOBILE) : null; }catch(x){ mqMobile = null; }
 function esVistaMobile(){
@@ -1302,46 +920,14 @@ function recibirSplit(rem){
 // widget. viajan en `tabs.json` como los borradores y el split, **resueltas una por una por su `ts`**
 // (cambiar el filtro de tickets en la compu no pisa el plegado que dejaste en el celu) y localStorage
 // queda de cache offline.
-var wsets = {};                   // {clave: {valores..., ts}}
-var WSETS_DEBOUNCE = 1200;
-// que se puede tocar en cada widget. `tipo`: bool (si/no) u opciones (una lista, se cicla).
-// `filas: 0` = todas. la tercera de cada uno es la especifica que pidio facundo.
-var WSETS = {
-  server:      [{k: "log", et: "mostrar el log", tipo: "bool", def: true}],
-  salud:       [{k: "solo_problemas", et: "solo rojo y amarillo", tipo: "bool", def: false}],
-  gasto:       [{k: "cuentas", et: "cuentas", tipo: "opciones", def: "todas", ops: ["todas"]}],
-  agent:       [{k: "cola", et: "mostrar la cola", tipo: "bool", def: true}],
-  // 1932 {jira}: CX ya viene filtrada por estado del server (need eng / in progress), asi que no lleva filtro.
-  // MVP y QA arrancan en `abiertos` (esconden los cerrados de los ultimos 14 dias que trae la jql).
-  tickets_cx:  [],
-  tickets_mvp: [{k: "estado", et: "filtro de estado", tipo: "opciones", def: "abiertos", ops: ["abiertos"]}],
-  tickets_qa:  [{k: "estado", et: "filtro de estado", tipo: "opciones", def: "abiertos", ops: ["abiertos"]}],
-  propuestas:  [{k: "tema", et: "filtro de tema", tipo: "opciones", def: "todos", ops: ["todos"]}],
-  podcast:     [{k: "abierto", et: "abierto por default", tipo: "bool", def: false}],
-  dj:          [{k: "cola", et: "mostrar la cola", tipo: "bool", def: true}],
-  mail:        [{k: "pendientes", et: "mostrar los pendientes", tipo: "bool", def: true}],
-  que_ver:     [{k: "fuentes", et: "fuentes", tipo: "opciones", def: "todas", ops: ["todas"]},
-                {k: "por_fuente", et: "cu\u00e1ntas por fuente", tipo: "opciones", def: 2, ops: [1, 2, 3]},
-                {k: "solo_nuevos", et: "solo lo nuevo", tipo: "bool", def: false},
-                {k: "falta_login", et: "avisar que fuente falta", tipo: "bool", def: true}],
-  igcola:      [{k: "hechas", et: "mostrar las que ya salieron", tipo: "bool", def: true}],
-  madrugada:   [{k: "filas", et: "cu\u00e1ntas filas", tipo: "opciones", def: 0, ops: [0, 3, 5, 10]}],
-  inversiones: [], standup: [],
-  verificaciones: [], sombra: []
-};
-// 2144 {oportunidades} / 3801 {chat-cadena-fija}: widgets retirados del board (`cadenas` retirado en 3801).
-// la clave puede seguir en el `tabs.json` del buzon (o en el cache de localStorage) de cuando existian:
-// se filtra al leer y al publicar, asi la config guardada queda limpia sola en la primera pasada.
-var WIDGETS_FUERA = {oportunidades: 1, decided: 1, tickets: 1, cadenas: 1};   // `tickets` se partio en tres (1932 {jira}); `cadenas` retirado (3801)
-function widgetFuera(c){ return !!WIDGETS_FUERA[c]; }
-// 2175 {gasto}: el widget `usage` pasa a llamarse `gasto` (ya no es solo claude). la clave vieja puede
-// seguir viva en el `tabs.json` del buzon o en el cache de localStorage: se traduce al leer, asi la
-// setting y el lugar en el orden que facundo ya habia dejado no se pierden con el renombre.
-var WIDGETS_ALIAS = {usage: "gasto"};
-function claveW(c){ return WIDGETS_ALIAS[c] || c; }
-var WSETS_COMUNES = [{k: "plegado", et: "plegado por default", tipo: "bool", def: false},
-                     {k: "filas", et: "filas visibles", tipo: "opciones", def: 0, ops: [0, 3, 5, 8, 12]},
-                     {k: "oculto", et: "ocultar este widget", tipo: "bool", def: false}];
+var wsets = _estadoBase.wsets;                   // {clave: {valores..., ts}}
+var WSETS_DEBOUNCE = E.WSETS_DEBOUNCE;
+var WSETS = E.WSETS;
+var WIDGETS_FUERA = E.WIDGETS_FUERA;
+function widgetFuera(c){ return E.widgetFuera(c); }
+var WIDGETS_ALIAS = E.WIDGETS_ALIAS;
+function claveW(c){ return E.claveW(c); }
+var WSETS_COMUNES = E.WSETS_COMUNES;
 // la lista entera de un widget: las dos comunes primero, despues la suya
 function setsDe(clave){
   return WSETS_COMUNES.concat(WSETS[clave] || []).map(function(s){
@@ -1403,8 +989,8 @@ function recibirWsets(rem){
 // (`{ids, ts}`, gana el `ts` mas nuevo, igual que el split), asi el celu y la compu ven las cajas
 // en el mismo orden. un widget nuevo que no este en la lista va al final, nunca se pierde.
 // las pestañas del chat NO se arrastran (regla del 2026-09-12: el chat es un panel unico).
-var ordenW = {ids: [], ts: 0};
-var clavesW = [];                 // las claves del ultimo repintado, ya ordenadas (incluye las ocultas)
+var ordenW = _estadoBase.ordenW;
+var clavesW = _estadoBase.clavesW;                 // las claves del ultimo repintado, ya ordenadas (incluye las ocultas)
 function ordenLimpio(){
   var ids = ordenW.ids.filter(function(c){ return !widgetFuera(c); });
   return ids.length ? {ids: ids, ts: +ordenW.ts || 0} : null;
@@ -1533,7 +1119,7 @@ function esTactil(){
 var vv = window.visualViewport;
 var vvStub = null;                       // solo para `recetas/prueba_web_tabs` (visualViewport no se falsea)
 function vvActual(){ return vvStub || vv; }
-var TECLADO_MIN = 120;                   // px: menos que esto no es un teclado (barra de url, rebote del scroll)
+var TECLADO_MIN = E.TECLADO_MIN;                   // px: menos que esto no es un teclado (barra de url, rebote del scroll)
 var vvBase = {w: 0, h: 0};
 function tecladoArriba(alto){
   var v = vvActual(), w = Math.round((v && v.width) || window.innerWidth || 0);
@@ -1962,16 +1548,8 @@ function borrarBorrador(tema){
 
 // --- tabs.json en el buzon: leer al abrir y en cada poll, escribir cuando cambia algo ---
 var tabsListo = false;    // hasta la primera lectura no publico (si no, cada carga pisa el remoto)
-function b64aTexto(b64){
-  var bin = atob(String(b64).replace(/\s/g, "")), u = new Uint8Array(bin.length);
-  for(var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
-  return new TextDecoder().decode(u);
-}
-function textoAb64(t){
-  var u = new TextEncoder().encode(t), bin = "";
-  for(var i = 0; i < u.length; i++) bin += String.fromCharCode(u[i]);
-  return btoa(bin);
-}
+function b64aTexto(b64){ return U.b64aTexto(b64); }
+function textoAb64(t){ return U.textoAb64(t); }
 function sinSync(motivo){
   if(!tabsSync) return;
   tabsSync = false;
@@ -2916,25 +2494,10 @@ var widUlt = 0, widDatos = null;
 var enPausa = false;
 var timer = null;
 
-// ---------- utilidades ----------
-// 1553: `hh:mm` siempre de buenos aires, sea cual sea la zona del dispositivo
-function desde(iso){ return hhmmBA(fecha(iso)) || "--:--"; }
-function fecha(s){
-  // el daemon escribe "2026-09-08 04:55:12" en hora de buenos aires (UTC-3, sin horario de verano); safari no
-  // parsea eso con new Date(). 1553: se lee como -03:00 y no como la zona del dispositivo
-  var m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?$/.exec(String(s || ""));
-  if(m) return Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4] + 3, +m[5], +(m[6] || 0));
-  var d = new Date(s).getTime();
-  return isNaN(d) ? 0 : d;
-}
-function hace(iso){
-  if(!iso) return "?";
-  var s = Math.floor((Date.now() - fecha(iso)) / 1000);
-  if(s < 0) s = 0;
-  if(s < 60) return s + "s";
-  if(s < 3600) return Math.floor(s / 60) + "m";
-  return Math.floor(s / 3600) + "h";
-}
+// ---------- utilidades (puras en web/modulos/utils.js, orden 7353) ----------
+function desde(iso){ return U.desde(iso); }
+function fecha(s){ return U.fecha(s); }
+function hace(iso){ return U.hace(iso); }
 function abajo(){
   // 1622: mientras facundo selecciona, el piso no se mueve. el `pego` de cuando llego el mensaje lo anota
   // `render`, asi que al soltar se va al fondo solo si de verdad estaba pegado abajo.
@@ -3143,36 +2706,12 @@ window.addEventListener("focus", remedirAlVolver);
 window.addEventListener("pageshow", remedirAlVolver);
 document.addEventListener("visibilitychange", function(){ if(!document.hidden) remedirAlVolver(); });
 
-// urls clickeables (facundo, 2026-09-12: abrio una url de oauth cortada antes de `&state=` y claude.com
-// le dijo "Missing state parameter"). el texto YA viene escapado, asi que `&` llega como `&amp;` y va
-// igual al href: el html lo decodifica solo. nada de cortar ni de copiar a mano.
-var RE_MDLINK = /\[([^\]\n]+)\]\(\s*(https?:\/\/[^)\s]+)\s*\)/g;
-var RE_URL = /(https?:\/\/[^\s<>"'`]+)/g;
-function unLink(u, texto){
-  return '<a href="' + String(u).replace(/"/g, "&quot;") + '" target="_blank" rel="noopener">' +
-         (texto === undefined ? u : texto) + "</a>";
-}
-function enlaces(l){
-  // `;` no se saca como puntuacion final: es el cierre de `&amp;`, que trae casi toda url larga
-  var COLA = /(?:[).,:!?]|&quot;|&gt;)+$/;
-  var hechos = [];                                  // los `[texto](url)` salen del paso, como los `code`
-  var x = String(l).replace(RE_MDLINK, function(m0, texto, u){
-    hechos.push(unLink(u, texto));
-    return "\u0002" + (hechos.length - 1) + "\u0002";
-  });
-  x = x.replace(RE_URL, function(u){
-    var m = COLA.exec(u), cola = m ? m[0] : "";
-    if(cola) u = u.slice(0, u.length - cola.length);
-    return unLink(u) + cola;
-  });
-  return x.replace(/\u0002(\d+)\u0002/g, function(m0, i){ return hechos[+i]; });
-}
-
-function costos(l){
-  return l.replace(/\$\d+(?:[.,]\d+)?/g, '<span class="costo">$&</span>')
-          .replace(/\brc=(\d+)\b/g, function(m0, n){
-            return '<span class="' + (n === "0" ? "ok" : "fallo") + '">' + m0 + "</span>"; });
-}
+// 7353: enlaces() y costos() viven en web/modulos/utils.js
+var RE_MDLINK = U.RE_MDLINK;
+var RE_URL = U.RE_URL;
+function unLink(u, texto){ return U.unLink(u, texto); }
+function enlaces(l){ return U.enlaces(l); }
+function costos(l){ return U.costos(l); }
 // markdown-lite en color (facundo, 2026-09-11: "mas color"): `code` cian, **negrita** amarilla,
 // ## titulos magenta, tablas con cabecera y filas alternadas, --- verde tenue, [tag] verde,
 // ORDEN:/PROPUESTA: amarillo. el texto ya viene escapado: aca solo se agregan spans.
@@ -3220,7 +2759,7 @@ function enLinea(l){
 // (recetas/mostrar_imagen.py), asi que `src` es una ruta del repo (`img/<hash>-<nombre>.png`) y se
 // baja con el mismo token, o una url http(s) que va directo.
 var RE_IMG = /!\[([^\]\n]*)\]\(\s*([^)\s]+)\s*\)/g;
-function att(s){ return String(s).replace(/"/g, "&quot;"); }   // el texto ya viene escapado
+function att(s){ return U.att(s); }   // el texto ya viene escapado
 function conImagenes(l){
   RE_IMG.lastIndex = 0;
   if(l.indexOf("![") < 0 || !RE_IMG.test(l)) return null;
@@ -3232,8 +2771,8 @@ function conImagenes(l){
 }
 // 1805: el alto de cada imagen queda guardado (`src -> [ancho, alto]`) y el hueco lo reserva ANTES de
 // bajarla: una foto que carga tarde es la causa mas comun de que el chat pegue el salto.
-var IMG_DIM = "agente_img_dim";
-var imgDim = (function(){ try{ return JSON.parse(localStorage.getItem(IMG_DIM) || "{}") || {}; }catch(x){ return {}; } })();
+var IMG_DIM = E.IMG_DIM;
+var imgDim = _estadoBase.imgDim;
 function imgDimDe(src){ return imgDim[src] || imgDim[srcBuzon(src)] || null; }
 function imgDimGuardar(src, im){
   if(!im || !im.naturalWidth || !im.naturalHeight) return;
@@ -3248,7 +2787,7 @@ function imgHueco(src){
            : '<span class="cargando">bajando imagen...</span>';
 }
 var imgUrls = {};        // src -> object url (una sola bajada por imagen)
-var IMG_CACHE = "claudio-ig-fotos-v1";
+var IMG_CACHE = E.IMG_CACHE;
 function imgCacheOk(){ return typeof caches !== "undefined" && /^https?:/i.test(location.protocol || ""); }
 function imgCacheUrl(repo){ return location.origin + "/__imgcache__/" + String(repo || "").split("?")[0].replace(/^\/+/, ""); }
 function imgCacheLeer(repo){
@@ -3260,11 +2799,7 @@ function imgCacheGuardar(repo, b){
   if(!imgCacheOk() || !b) return;
   caches.open(IMG_CACHE).then(function(c){ c.put(imgCacheUrl(repo), new Response(b)); }).catch(function(){});
 }
-function srcBuzon(src){  // ruta local vieja del server (`/home/.../tmp/img/x.png`) -> `img/x.png` del buzon
-  var limpio = (src || "").split("?")[0];
-  var qs = (src || "").indexOf("?") >= 0 ? src.substring(src.indexOf("?")) : "";
-  return (/^[\/~]/.test(limpio) ? "img/" + limpio.split("/").pop() : limpio) + qs;
-}
+function srcBuzon(src){ return U.srcBuzon(src); }
 function bajarImagen(src){
   if(/^(https?:|data:)/i.test(src)) return Promise.resolve(src);
   var repo = srcBuzon(src), repoLimpio = repo.split("?")[0];
@@ -3292,7 +2827,7 @@ function bajarLocal(src){
       .then(function(r){ if(!r.ok) throw new Error("http " + r.status); return r.blob(); });
   });
 }
-var IMG_REINTENTOS_MS = [4000, 10000, 20000];
+var IMG_REINTENTOS_MS = E.IMG_REINTENTOS_MS;
 function cargarSpanImagen(sp, forzarLan){
   if(!sp || sp.querySelector("img") || sp.dataset.cargando === "1") return;
   var src = sp.dataset.src, alt = sp.dataset.alt || src;
@@ -3359,7 +2894,7 @@ function reintentarImagenesRotas(todas){
 }
 // 1652 (facundo, 2026-09-15): pinch con dos dedos, arrastre con zoom, doble toque vuelve a 1x, rueda en desktop.
 // la imagen nunca se va de la pantalla (`vzLimitar`) y salir anda siempre: `✕` fija, tocar el fondo a 1x, esc (`escTope`)
-var VZ_MAX = 5, VZ_DOBLE_MS = 300;
+var VZ_MAX = E.VZ_MAX, VZ_DOBLE_MS = E.VZ_DOBLE_MS;
 function verImagen(url, alt){
   var v = document.createElement("div");
   v.id = "visor";
@@ -3562,23 +3097,10 @@ function cargarVideos(nodo){
     });
   });
 }
-// 1400 (facundo, 2026-09-15: "las tablas mejor con css normal y no barritas de texto"): un bloque de filas
-// `| a | b |` sale como <table>; sirve con la primera fila vacia (sin encabezado), sin separador, sin el pipe
-// del cierre y con separadores de cuadro (`├──┼──┤`). el `---` es una linea css sutil, sin guiones.
-function esFila(l){ return /^\s*\|.*\|/.test(l); }
-function esSepFila(l){ return /^[\s|:\-+├┼┤┌┐└┘┬┴─│═╪╞╡]+$/.test(l) && /[-─═]/.test(l); }
-function celdas(l){                                // parte por `|`, salvo adentro de un `code`
-  var x = l.trim(), out = [], cur = "", cod = false;
-  if(x[0] === "|") x = x.slice(1);
-  if(x.slice(-1) === "|") x = x.slice(0, -1);
-  for(var k = 0; k < x.length; k++){
-    var ch = x[k];
-    if(ch === "`") cod = !cod;
-    if(ch === "|" && !cod){ out.push(cur.trim()); cur = ""; } else cur += ch;
-  }
-  out.push(cur.trim());
-  return out;
-}
+// 1400 / 7353: esFila, esSepFila y celdas viven en web/modulos/utils.js
+function esFila(l){ return U.esFila(l); }
+function esSepFila(l){ return U.esSepFila(l); }
+function celdas(l){ return U.celdas(l); }
 function tablaHtml(ls){
   var filas = [], cab = null;
   ls.forEach(function(l, k){
@@ -3646,7 +3168,7 @@ function resaltar(t){
 // buzon (`chat/<tema>.json`), y `msgsCom`, lo que trae el poll de comentarios del issue (lo de recien
 // y las respuestas que el daemon contesta sin modelo, que no van al log de chat). `mezclar()` las une
 // por fecha y saca los repetidos: la franja mas nueva esta en las dos.
-var msgs = [], msgsHist = {}, msgsCom = [], msgsVivos = [];
+var msgs = _estadoBase.msgs, msgsHist = _estadoBase.msgsHist, msgsCom = _estadoBase.msgsCom, msgsVivos = _estadoBase.msgsVivos;
 // el tema de un mensaje: el que ya trae explicito, el `[tema]` con el que contesto el daemon, el
 // `tema x:` que escribio facundo, las palabras clave, y si no hay nada, el del mensaje anterior
 // (lo mismo que hace el daemon con `.ultimo-tema`).
@@ -5626,7 +5148,7 @@ function ordenCajaMsg(texto){
   return null;
 }
 function esMensajeCaja(texto){ return !!codigoCaja(texto) || !!ordenCajaMsg(texto) || !!esMensajeEscupir(texto); }
-function hhmmDe(m){ return hhmmBA(fecha(m && m.iso || "")); }   // 1553: la de buenos aires, como la cabecera
+function hhmmDe(m){ return U.hhmmDe(m); }   // 1553: la de buenos aires, como la cabecera
 // 1553 (facundo, 2026-09-15): cada respuesta de flaudio muestra la hora en que LLEGO y se dibujo en el cliente,
 // no la de inicio ni la de escritura en el daemon. el primer dispositivo que la dibuja fresca (hasta
 // `LLEG_FRESCA` despues de que el server la escribio) anota `llegadas[tema|hash] = [ms dibujada, ms server]`;
@@ -5677,13 +5199,10 @@ function recibirLlegadas(rem){
   return tengo ? "mio" : tome ? "remoto" : "igual";
 }
 // 1203: `hh:mm` de buenos aires (no la del dispositivo: facundo mira el mismo board desde el celu y la compu).
-// si el navegador no tiene esa zona, cae a la hora local antes que no mostrar nada.
-// 1660: y todo lo que ve facundo sale en 12 h con am/pm (`7:41 pm`) por `hora12`, el unico lugar que arma
-// una hora en el board. el equivalente del server es `recetas/hora.py`.
-var TZ_BA = "America/Argentina/Buenos_Aires", fmtBA = null;
-// `h:mm am|pm` en minusculas y sin cero adelante. medianoche `12:00 am`, mediodia `12:00 pm`, 13:05 `1:05 pm`.
-// devuelve "" si no es una hora: esto corre adentro de un render y nunca tiene que explotar.
+// 1660 / 2132 / 7353: fechas y horas (Buenos Aires UTC-3, 12h) en web/modulos/utils.js
+var TZ_BA = U.TZ_BA;
 function hora12(h, m){
+  if(typeof window !== "undefined" && window.FlosUtils) return window.FlosUtils.hora12(h, m);
   if(m === undefined){
     var mm = /^\s*(\d{1,2}):([0-5]\d)(?::[0-5]\d)?\s*$/.exec(String(h == null ? "" : h));
     if(!mm) return "";
@@ -5693,89 +5212,18 @@ function hora12(h, m){
   if(!(h >= 0 && h <= 23 && m >= 0 && m <= 59)) return "";
   return ((h % 12) || 12) + ":" + pad2(m) + " " + (h < 12 ? "am" : "pm");
 }
-// 2132 {dia}: el dia (en buenos aires, no en la zona del dispositivo) de un ms -> `2026-09-19`. con eso se
-// sabe si un mensaje es de hoy y donde cambia el dia en el hilo. el corte es a medianoche de facundo.
-var fmtDiaBA = null;
-function diaBA(ms){
-  ms = +ms || 0;
-  var d = new Date(ms);
-  if(!ms || isNaN(d)) return "";
-  try{
-    if(!fmtDiaBA) fmtDiaBA = new Intl.DateTimeFormat("en-US", {timeZone: TZ_BA, year: "numeric", month: "2-digit", day: "2-digit"});
-    var pp = {};
-    fmtDiaBA.formatToParts(d).forEach(function(x){ pp[x.type] = x.value; });
-    if(pp.year && pp.month && pp.day) return pp.year + "-" + pad2(+pp.month) + "-" + pad2(+pp.day);
-  }catch(x){}
-  return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
-}
-function hoyBA(){ return diaBA(Date.now()); }
-// `2026-09-19` + n dias, en el calendario (sin zonas: buenos aires no tiene horario de verano)
-function diaMas(dia, n){
-  var p = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dia || ""));
-  if(!p) return "";
-  var d = new Date(Date.UTC(+p[1], +p[2] - 1, +p[3]) + (+n || 0) * 86400000);
-  return d.getUTCFullYear() + "-" + pad2(d.getUTCMonth() + 1) + "-" + pad2(d.getUTCDate());
-}
-function ddmm(dia){
-  var p = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dia || ""));
-  return p ? p[3] + "/" + p[2] : "";
-}
-// la hora de un mensaje del hilo: los de hoy solo la hora (1660), los de otro dia con `dd/mm` adelante
-function selloMsg(iso){
-  var t = fecha(iso), h = desde(iso), d = diaBA(t);
-  return (t && d && d !== hoyBA()) ? ddmm(d) + " " + h : h;
-}
-// el texto de la linea separadora del dia que empieza: `ayer`, `hoy` o `dd/mm`
-function etiquetaDia(dia){
-  var hoy = hoyBA();
-  if(dia === hoy) return "hoy";
-  if(dia === diaMas(hoy, -1)) return "ayer";
-  return ddmm(dia);
-}
-// una hora escrita de cualquier forma (`19:41`, `7:41 pm`, `7:41pm`) -> `7:41 pm`, para poder compararlas
-function norm12(t){
-  t = String(t || "").trim().toLowerCase();
-  var mm = /^(\d{1,2}):([0-5]\d)\s*([ap]m)?$/.exec(t);
-  if(!mm) return t;
-  var h = +mm[1];
-  if(mm[3]){ h = h % 12 + (mm[3] === "pm" ? 12 : 0); }
-  return hora12(h, +mm[2]) || t;
-}
-function hhmmBA(ms){
-  ms = +ms || 0;
-  var d = new Date(ms);
-  if(!ms || isNaN(d)) return "";
-  try{
-    if(!fmtBA) fmtBA = new Intl.DateTimeFormat("es-AR", {timeZone: TZ_BA, hour: "2-digit", minute: "2-digit", hourCycle: "h23"});
-    return hora12(fmtBA.format(d).replace(/\D+/, ":").replace(/^(\d):/, "0$1:"));
-  }catch(x){ return hora12(d.getHours(), d.getMinutes()); }
-}
-// las horas de un estado `{l, h}`: `{A: "9:58 am"}`, solo de las letras marcadas (1203).
-function horasDe(e){
-  var h = e && e.h || {}, out = {};
-  String(e && e.l || "").split("").forEach(function(l){ var t = hhmmBA(h[l]); if(t) out[l] = t; });
-  return out;
-}
-// 6949: si una caja de un día anterior (ej. 02/12) se acepta en otro día (ej. hoy 9:58 am),
-// devuelve la etiqueta del día (`enviada hoy` / `enviada 03/12`) para pintarla aparte de `.hh`
-// sin romper el formato exacto `hh:mm am/pm` de `.hh` (1203).
-function diasAccionDe(e, diaMsg){
-  var h = e && e.h || {}, out = {};
-  if(!diaMsg) return out;
-  String(e && e.l || "").split("").forEach(function(l){
-    var ms = +h[l] || 0;
-    if(!ms) return;
-    var dH = diaBA(ms);
-    if(dH && dH !== diaMsg) out[l] = "enviada " + etiquetaDia(dH);
-  });
-  return out;
-}
-// lo que se ve de un estado (letras + hora + día si cruza de fecha): sirve para no repintar si no cambio nada
-function firmaEstado(e, diaMsg){
-  var h = horasDe(e), d = diasAccionDe(e, diaMsg);
-  return String(e && e.l || "").split("").sort().map(function(l){ return l + "@" + (d[l] ? d[l] + " " : "") + (h[l] || ""); }).join("|");
-}
-function normCita(t){ return String(t || "").replace(/\*\*|`/g, "").replace(/\s+/g, " ").trim().toLowerCase(); }
+function diaBA(ms){ return U.diaBA(ms); }
+function hoyBA(){ return U.hoyBA(); }
+function diaMas(dia, n){ return U.diaMas(dia, n); }
+function ddmm(dia){ return U.ddmm(dia); }
+function selloMsg(iso){ return U.selloMsg(iso); }
+function etiquetaDia(dia){ return U.etiquetaDia(dia); }
+function norm12(t){ return U.norm12(t); }
+function hhmmBA(ms){ return U.hhmmBA(ms); }
+function horasDe(e){ return U.horasDe(e); }
+function diasAccionDe(e, diaMsg){ return U.diasAccionDe(e, diaMsg); }
+function firmaEstado(e, diaMsg){ return U.firmaEstado(e, diaMsg); }
+function normCita(t){ return U.normCita(t); }
 function lineasCita(m){
   var o = opcionesDe(m.texto);
   return String(o.cuerpo !== null ? o.cuerpo : (m.texto || "")).split("\n")
@@ -7973,9 +7421,7 @@ function pintarEstado(body){
   var bp = $("btn-pausa");
   if(bp){ bp.textContent = enPausa ? "segui" : "pausa"; bp.dataset.cmd = enPausa ? "segui" : "pausa"; }
 }
-function esc(s){
-  return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
-}
+function esc(s){ return U.esc(s); }
 
 // ---------- carga ----------
 function cargarEstado(){
@@ -11846,7 +11292,8 @@ function selCerrar(){
   // asi ningun voto se pierde en silencio por cerrar, que es lo que pasaria ahora que nada sale al toque.
   if(sel.actual && tjPantalla()) tjSubirLocales(sel.actual);
   if(sel.actual) sel.ignorada[sel.actual.coleccion] = sel.actual.abrir_ts;
-  sel.actual = null;
+  // 7315: igual que `selX`, limpiar la sesion y `tjEnviados` al cerrar el votador para no filtrar votos de una sesion cerrada
+  sel.actual = null; sel.sesion = null; sel.sesionVotos = []; sel.tjEnviados = [];
   selModoLista(true);   // 1440: la proxima puede ser una de checkboxes
   // 1922 {vistatinder} + 2078 {home}: `esc` o el `enviar` de una votacion vuelven a la home de la vista, que son
   // las listas; la vista se cierra recien con el segundo `esc` (desde las listas) o tocando otro icono de la barra
@@ -15902,12 +15349,7 @@ function pushTexto(){
           bloqueadas: "bloqueadas (ajustes > notificaciones > flaudio board)",
           sin_pwa: "agregá a inicio para activar", sin_soporte: "este navegador no tiene push"}[pushEstado()];
 }
-function b64uABytes(s){
-  var b = atob(String(s).replace(/-/g, "+").replace(/_/g, "/") + "===".slice((String(s).length + 3) % 4));
-  var u = new Uint8Array(b.length);
-  for(var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
-  return u;
-}
+function b64uABytes(s){ return U.b64uABytes(s); }
 function mismaClave(sub, clave){
   try{
     var a = new Uint8Array(sub.options.applicationServerKey), b = b64uABytes(clave);
@@ -17924,33 +17366,12 @@ var widgetsEl = $("widgets");
 var podAbierto = null;   // el desplegable de podcast: null = lo que diga la setting `abierto`
 function abiertoPod(){ return podAbierto === null ? !!wset("podcast", "abierto") : podAbierto; }
 
-function kilo(n){
-  n = n || 0;
-  if(n >= 1e6) return (n / 1e6).toFixed(1) + "M";
-  if(n >= 1000) return Math.round(n / 1000) + "k";
-  return String(Math.round(n));
-}
-function clasePct(p){ return p >= 80 ? "alto" : p >= 50 ? "med" : "ok"; }
-function bar(p, ancho){
-  ancho = ancho || 10;
-  var v = (p === null || p === undefined) ? null : Math.max(0, Math.min(100, p));
-  var n = v === null ? 0 : Math.round(v * ancho / 100);
-  var cl = v === null ? "" : clasePct(v);
-  return '<span class="bar ' + cl + '"><span class="lleno">' + "█".repeat(n) + '</span>' +
-         '<span class="hueco">' + "░".repeat(ancho - n) + "</span></span> " +
-         '<span class="pct ' + (cl || "g") + '">' + (v === null ? "?" : Math.round(v)) + "%</span>";
-}
-function horaLocal(iso){
-  if(!iso) return "";
-  var t = fecha(iso);
-  if(!t) return "";
-  var d = new Date(t), hoy = new Date();
-  var dias = ["dom","lun","mar","mie","jue","vie","sab"];
-  var mismo = d.toDateString() === hoy.toDateString();
-  return (mismo ? "hoy " : dias[d.getDay()] + " ") + desde(iso);
-}
-// duracion compacta, la misma que `chat_estado.fmt_tiempo` (facundo, 2026-09-13): `9s`, `1m 7s`, `1h 2m 5s`,
-// y negativo = se paso: `+3s`. se usa en el eta, el header de cada respuesta y los avisos de espera.
+// 7353: formateadores puros de widgets y tiempo en web/modulos/utils.js
+function kilo(n){ return U.kilo(n); }
+function clasePct(p){ return U.clasePct(p); }
+function bar(p, ancho){ return U.bar(p, ancho); }
+function horaLocal(iso){ return U.horaLocal(iso); }
+// duracion compacta, la misma que `chat_estado.fmt_tiempo` (inline por compatibilidad con eval aislado en prueba_web)
 function fmtTiempo(s){
   if(s === null || s === undefined || s === "" || isNaN(+s)) return "";
   var n = Math.round(+s), signo = n < 0 ? "+" : "";
@@ -17961,13 +17382,7 @@ function fmtTiempo(s){
   if(seg || !(h || m)) p.push(seg + "s");
   return signo + p.join(" ");
 }
-function haceSeg(s){
-  if(s === null || s === undefined) return "?";
-  if(s < 60) return Math.round(s) + "s";
-  if(s < 3600) return Math.round(s / 60) + "m";
-  if(s < 86400) return Math.round(s / 3600) + "h";
-  return Math.round(s / 86400) + "d";
-}
+function haceSeg(s){ return U.haceSeg(s); }
 // 3674 (facundo, 2026-10-14: "saca eso de 2:43pm de TODOS LOS WIDGETS"): el header de una caja no lleva hora ni
 // `hace N min`; el server sigue mandando `_frescura` pero el board no la pinta.
 // 2132 {dia}: el board queda abierto de noche. al cruzar la medianoche de facundo, lo que era `hoy` pasa a
@@ -18040,7 +17455,7 @@ function temasPropuestas(){
   return vs;
 }
 function vacio(t){ return '<span class="vacio">' + esc(t) + "</span>"; }
-function pad2(n){ return (n < 10 ? "0" : "") + n; }
+function pad2(n){ return (typeof window !== "undefined" && window.FlosUtils) ? window.FlosUtils.pad2(n) : ((n < 10 ? "0" : "") + n); }
 
 // ---------- items tocables (facundo, 2026-09-11) ----------
 // cada fila de un widget se registra aca y se envuelve en un `.it`: tocarla abre el modal con el item
@@ -19308,34 +18723,15 @@ function notisAccion(ns){
   });
   return out;
 }
-// `hh:mm` si es de hoy, `dd/mm hh:mm` si no
-function horaNoti(n){
-  var f = String(n.fecha || "");
-  if(!/^\d{4}-\d\d-\d\d \d\d:\d\d/.test(f)) return "";
-  var hoy = new Date(), d = hoy.getFullYear() + "-" + pad2(hoy.getMonth() + 1) + "-" + pad2(hoy.getDate());
-  var h = hora12(f.slice(11, 16));
-  return f.slice(0, 10) === d ? h : f.slice(8, 10) + "/" + f.slice(5, 7) + " " + h;
-}
+// 7353: helpers puros de notificaciones en web/modulos/utils.js
+function horaNoti(n){ return U.horaNoti(n); }
 function temaNoti(n){ return n && n.tema && esTema(n.tema) ? normTema(n.tema) : "flos"; }
-// 1328 (19:47): el mismo titulo de una linea ("tipo: asunto") y cuerpo corto que el push (`push_filtro.formato`);
-// el detalle (modal) sigue con el texto entero
-// 2202 {forzar}: el aviso trae marcas para el board (`[forzar:<n>]`, que el modal convierte en un boton).
-// facundo nunca las lee: se sacan del titulo, del cuerpo y de la cita de la respuesta.
-var RE_MARCA_NOTI = /\s*\[forzar:\d{1,5}\]/g;
-function textoNoti(n){ return String((n && n.texto) || "").replace(RE_MARCA_NOTI, ""); }
-// 2238 {cola} paso 5: un aviso de varios renglones (el parte de la mañana) viaja en UNA linea de avisos.md
-// con los renglones separados por `⏎`, porque ese archivo es una linea por aviso. en la fila de la campana
-// se leen como ` · ` (el titulo es de una linea) y en el detalle vuelven a ser renglones de verdad.
-var RE_NL_NOTI = /\s*⏎\s*/g;
-function renglonesNoti(t){ return String(t || "").replace(RE_NL_NOTI, "\n"); }
-function tituloNoti(n){
-  var base = String((n && (n.titulo || textoNoti(n))) || "").split(RE_NL_NOTI)[0].replace(/^aviso\s*:\s*/i, "");
-  return unaLinea(base, 110);
-}
-function cortoNoti(n){
-  var base = String((n && (n.titulo || textoNoti(n))) || "").split(RE_NL_NOTI)[0].replace(/^aviso\s*:\s*/i, "");
-  return unaLinea(base, 140);
-}
+var RE_MARCA_NOTI = U.RE_MARCA_NOTI;
+function textoNoti(n){ return U.textoNoti(n); }
+var RE_NL_NOTI = U.RE_NL_NOTI;
+function renglonesNoti(t){ return U.renglonesNoti(t); }
+function tituloNoti(n){ return U.tituloNoti(n); }
+function cortoNoti(n){ return U.cortoNoti(n); }
 // repinta lo que depende de los avisos sin leer: el badge de la campana, su desplegable si esta abierto y el
 // modal de una push ya abierta. desde la 2151 {tira} no hay nada mas que pintar: el chat no muestra avisos.
 function pintarAvisos(){
@@ -20267,19 +19663,13 @@ function accHablar(o, contexto){
 // contexto": el `[✎]` del header (y `escribir` en el modal de cada fila) lleva a la pestaña del tema
 // del widget y deja una cita `> widget <nombre>: ...` + linea vacia en el input, sin mandar nada. el
 // daemon la separa del pedido con `marcas_chat` (igual que `responder`) y se la pasa al modelo.
-var TEMA_WIDGET = {server: "server", salud: "flos", gasto: "flos", agent: "flos", cola: "flos", verificaciones: "awtomic/qa",
-                   tickets_cx: "awtomic", tickets_mvp: "awtomic", tickets_qa: "awtomic/qa", sombra: "flos",
-                   propuestas: "flos", podcast: "podcast", dj: "fuzzer", mail: "fuzzer",
-                   que_ver: "personal", salud_personal: "personal"};
-var ESC_CHARS = 300;
+var TEMA_WIDGET = E.TEMA_WIDGET;
+var ESC_CHARS = E.ESC_CHARS;
 function temaWidget(clave){
   var t = TEMA_WIDGET[clave] || "flos";
   return esTema(t) ? normTema(t) : "flos";
 }
-function unaLinea(t, n){
-  t = String(t || "").replace(/\s+/g, " ").trim();
-  return n && t.length > n ? t.slice(0, n - 1) + "…" : t;
-}
+function unaLinea(t, n){ return U.unaLinea(t, n); }
 function escribirEn(tema, cita){
   cerrarModal();
   if(temaActivo() !== tema) abrirTab(tema);
@@ -21002,17 +20392,7 @@ function botonCopiar(texto){
   bt.className = "cp"; bt.dataset.t = "copiar"; bt.setAttribute("aria-label", "copiar");
   return armarCopiar(bt, texto);
 }
-// token o clave suelta: prefijos conocidos, uuid, hex largo, o 24+ chars sin espacios con mayuscula,
-// minuscula y numero. rutas y nombres de archivo no (tienen `.` o arrancan con `/` `~`).
-function esClave(t){
-  t = String(t || "").trim();
-  if(!t || /\s/.test(t)) return false;
-  if(/^(sk-|sk_|ghp_|gho_|ghs_|github_pat_|xox[abpcsd]-|tskey-|AIza|ya29\.|glpat-|ATATT|shpat_|shpss_)\S{8,}$/.test(t)) return true;
-  if(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(t)) return true;
-  if(/^[0-9a-f]{32,}$/i.test(t)) return true;
-  return t.length >= 24 && /^[A-Za-z0-9_\-+\/=]+$/.test(t) && !/^[\/~]/.test(t) &&
-         /[A-Z]/.test(t) && /[a-z]/.test(t) && /\d/.test(t);
-}
+function esClave(t){ return U.esClave(t); }
 function ponerCopiar(b){
   if(!b || !b.querySelectorAll) return;
   var despues = function(nodo, texto){ nodo.parentNode.insertBefore(botonCopiar(texto), nodo.nextSibling); };
@@ -22033,7 +21413,7 @@ $("entrar").addEventListener("click", function(){
 });
 $("tok").addEventListener("keydown", function(e){ if(e.key === "Enter") $("entrar").click(); });
 // login por clave (provisorio): clave.json trae el token cifrado (PBKDF2 + AES-GCM, lo publica recetas/web_clave.sh)
-function b64a(s){ var b = atob(s), u = new Uint8Array(b.length); for(var i=0;i<b.length;i++) u[i]=b.charCodeAt(i); return u; }
+function b64a(s){ return U.b64a(s); }
 function entrarConClave(){
   var c = $("clave").value;
   if(!c) return;
