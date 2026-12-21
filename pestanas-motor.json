@@ -1997,8 +1997,9 @@
   },
   "ultimos": {
     "awtomic": {
-      "motor": "claude",
-      "modelo": "mid"
+      "motor": "agy",
+      "modelo": "gemini-4-carbon",
+      "effort": "medium"
     },
     "awtomic#100": {
       "motor": "claude",
@@ -2040,7 +2041,7 @@
     },
     "flos": {
       "motor": "claude",
-      "modelo": "pro"
+      "modelo": "fable"
     },
     "flos#2": {
       "motor": "claude",
@@ -2065,8 +2066,9 @@
       "effort": "low"
     },
     "plata": {
-      "motor": "claude",
-      "modelo": "sin modelo"
+      "motor": "agy",
+      "modelo": "gemini-4-hydrogen",
+      "effort": "low"
     },
     "plata#2": {
       "motor": "agy",
@@ -2083,7 +2085,8 @@
     },
     "tinder": {
       "motor": "agy",
-      "modelo": "agy"
+      "modelo": "gemini-4-hydrogen",
+      "effort": "low"
     }
   },
   "modelos_agy": {

@@ -1509,7 +1509,23 @@ function novedadesVuelta(gen){
 }
 function novedadesAplicar(j){
   if(!j || typeof j.seq !== "number") return;
-  var cambio = ctx.nov.sello !== null && j.sello !== ctx.nov.sello;
+  var selloAntes = ctx.nov.sello;
+  var baseAct = (lan && lan.base) || "";
+  var ultAct = chatTabUltFetch[normTema(temaActivo())];
+  var cambio = false;
+  if(selloAntes !== null){
+    cambio = j.sello !== selloAntes;
+  } else if(j.sello){
+    // 2026-12-21: primer /chat/novedades tras abrir o reconectar LAN: si la pestaña activa aun
+    // no fue bajada fresca desde este mismo endpoint (o venia de GitHub / otro sello), bajar YA.
+    var recienLan = !!(ultAct && ultAct.base === baseAct && !ultAct.sello && (Date.now() - ultAct.ts) < 3000);
+    if(recienLan){
+      ultAct.sello = j.sello;
+      ultAct.seq = j.seq;
+    } else if(!ultAct || ultAct.base !== baseAct || (ultAct.sello && ultAct.sello !== j.sello)){
+      cambio = true;
+    }
+  }
   ctx.nov.seq = j.seq; ctx.nov.sello = j.sello;
   var nuevos = 0, pego = seguirAlFinal();
   (j.msgs || []).forEach(function(m){
@@ -1531,9 +1547,10 @@ function novedadesAplicar(j){
     if(!vueloDe(temaActivo())) vueloHidratarSiFalta();
   }
   if(nuevos) pintar();
-  if(cambio){   // cambio una charla: la baja ya (el etag la hace un 304 si no era la de esta pestaña)
+  if(cambio){   // cambio una charla: la baja ya y pinta la pestaña activa sin esperar al resto ni al indice
     chatUlt = Date.now();
-    cargarChat().then(function(){ pego = seguirAlFinal(); pintar(); }).catch(function(e){ fallaRed("chat", e); });
+    var pintarTrasChat = function(){ pego = seguirAlFinal(); pintar(); };
+    cargarChat(pintarTrasChat).then(pintarTrasChat).catch(function(e){ fallaRed("chat", e); });
   }
 }
 
@@ -2346,30 +2363,50 @@ function cargarChatTemaSuave(t){
     return 0;
   });
 }
+function _bajarEnLotes(temas, tam){
+  var out = [], i = 0;
+  function sig(){
+    if(i >= temas.length) return Promise.resolve(out);
+    var lote = temas.slice(i, i + tam);
+    i += tam;
+    return Promise.all(lote.map(cargarChatTemaSuave)).then(function(ns){
+      out = out.concat(ns || []);
+      return sig();
+    });
+  }
+  return sig();
+}
 function cargarChat(alTenerActiva){
   var iniciales = temasACargar(), vistosT = {}, tAct = normTema(temaActivo());
   iniciales.forEach(function(t){ vistosT[t] = true; });
-  var promIni = Promise.all(iniciales.map(function(t){
-    var p = cargarChatTemaSuave(t);
-    if(t === tAct && typeof alTenerActiva === "function"){
-      return p.then(function(n){ alTenerActiva(); return n; });
-    }
-    return p;
-  }));
-  var pIdx = cargarChatIndex().then(function(idx){ delete chatFalla[CHAT_INDEX]; return idx; }, function(e){
-    if(errRed(e)) fallaRed("chat", e);   // 4214: sin red se calla y cuenta
-    else if(!chatFalla[CHAT_INDEX]){
-      chatFalla[CHAT_INDEX] = true;
-      var m = (e && e.message) || "?";
-      if(m !== "401" && m !== "freno") notiLocal("fetch-chat", "no pude bajar el índice del chat (" + m + ").", null);
-    }
-    return chatIndex || {};
-  }).then(function(){
-    var extras = temasACargar().filter(function(t){ return !vistosT[t]; });
-    if(!extras.length) return [];
-    return Promise.all(extras.map(cargarChatTemaSuave));
+  var tieneAct = iniciales.indexOf(tAct) >= 0;
+  var otras = iniciales.filter(function(t){ return t !== tAct; });
+  // 2026-12-21: prioridad absoluta a la pestaña activa (evita que 8+ pestañas inactivas x 15 dias
+  // saturen el limite de 6 sockets HTTP/1.1 del navegador y traben la vista que facundo esta mirando).
+  var pAct = tieneAct
+    ? cargarChatTemaSuave(tAct).then(function(n){
+        if(typeof alTenerActiva === "function") alTenerActiva();
+        return [n];
+      })
+    : Promise.resolve([]);
+  var pResto = pAct.then(function(){
+    var pOtras = otras.length ? _bajarEnLotes(otras, 2) : Promise.resolve([]);
+    var pIdx = cargarChatIndex().then(function(idx){ delete chatFalla[CHAT_INDEX]; return idx; }, function(e){
+      if(errRed(e)) fallaRed("chat", e);   // 4214: sin red se calla y cuenta
+      else if(!chatFalla[CHAT_INDEX]){
+        chatFalla[CHAT_INDEX] = true;
+        var m = (e && e.message) || "?";
+        if(m !== "401" && m !== "freno") notiLocal("fetch-chat", "no pude bajar el índice del chat (" + m + ").", null);
+      }
+      return chatIndex || {};
+    }).then(function(){
+      var extras = temasACargar().filter(function(t){ return !vistosT[t]; });
+      if(!extras.length) return [];
+      return _bajarEnLotes(extras, 2);
+    });
+    return Promise.all([pOtras, pIdx]).then(function(r){ return (r[0] || []).concat(r[1] || []); });
   });
-  return Promise.all([promIni, pIdx]).then(function(res){
+  return Promise.all([pAct, pResto]).then(function(res){
     var ns = (res[0] || []).concat(res[1] || []);
     return ns.reduce(function(a, b){ return a + (b || 0); }, 0);
   });

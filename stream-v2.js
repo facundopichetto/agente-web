@@ -1232,6 +1232,11 @@
             if (meta.turnos_excluidos[ei] != null) sess.excludedTurns[String(meta.turnos_excluidos[ei])] = true;
           }
         }
+        // 2026-12-21: si el servidor confirma que el turno activo actual corresponde a este vuelo
+        // (p.ej. absorbió un 2do mensaje en curso o relevó modelo), nunca mantenerlo excluido.
+        if (meta.activo && meta.ultimo_turno_id != null) {
+          delete sess.excludedTurns[String(meta.ultimo_turno_id)];
+        }
         // 6959 + 2026-12-18: si el daemon se reinició (cambió `server_pid` o reinició `ultimo_seq` a 0),
         // resincronizar si hay turno activo, o avisar al board si el turno murió/terminó para no quedar
         // congelado en "guardando respuesta…" durante 20 minutos.
