@@ -2,6 +2,7 @@
   "use strict";
 
   function esc(s) {
+    if (window.FlosUtils && typeof window.FlosUtils.esc === "function") return window.FlosUtils.esc(s);
     return String(s == null ? "" : s)
       .replace(/&/g, "&amp;")
       .replace(/</g, "&lt;")
@@ -10,6 +11,9 @@
   }
 
   function normTab(tab) {
+    if (window.FlosEstado && typeof window.FlosEstado.normTema === "function") {
+      return window.FlosEstado.normTema(tab);
+    }
     var t = String(tab || "").trim().toLowerCase().replace(/~/g, "#");
     var m = /^(.+?)(#\d+)$/.exec(t);
     var b = m ? m[1] : t;
@@ -1551,6 +1555,13 @@
             },
             onScrollNeeded: function () {
               if (!hist) return;
+              // 2026-12-21: respetar seleccion activa (`selTxViva`, orden 1622) y scroll manual (`seguirAlFinal`, orden 1657)
+              var agSc = window.__agente;
+              if (agSc && typeof agSc.selTxViva === "function" && agSc.selTxViva()) return;
+              if (agSc && typeof agSc.seguirAlFinal === "function") {
+                if (agSc.seguirAlFinal()) hist.scrollTop = hist.scrollHeight;
+                return;
+              }
               var nearBottom = (hist.scrollHeight - hist.scrollTop - hist.clientHeight) < 120;
               if (nearBottom) hist.scrollTop = hist.scrollHeight;
             }

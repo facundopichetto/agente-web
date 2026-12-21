@@ -14,6 +14,7 @@
   var SYNC_CADA_MS = 5000;
 
   function esc(s) {
+    if (window.FlosUtils && typeof window.FlosUtils.esc === "function") return window.FlosUtils.esc(s);
     return String(s == null ? "" : s)
       .replace(/&/g, "&amp;").replace(/</g, "&lt;")
       .replace(/>/g, "&gt;").replace(/"/g, "&quot;");

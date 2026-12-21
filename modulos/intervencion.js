@@ -44,13 +44,18 @@
   }
 
   function normTab(t) {
+    if (window.FlosEstado && typeof window.FlosEstado.normTema === "function") {
+      return window.FlosEstado.normTema(t);
+    }
     var s = String(t || "").trim().toLowerCase().replace(/~/g, "#");
     if (s === "tools") return "flos";
     if (s.indexOf("tools#") === 0) return "flos" + s.slice(5);
+    if (s === "flos/sos" || s === "flos-sos" || s === "tools/sos") return "direct";
     return s;
   }
 
   function esc(s) {
+    if (window.FlosUtils && typeof window.FlosUtils.esc === "function") return window.FlosUtils.esc(s);
     return String(s == null ? "" : s)
       .replace(/&/g, "&amp;").replace(/</g, "&lt;")
       .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -116,6 +121,7 @@
   var minimized = false;
   var lastSols = [];
   var lastBannerDone = "";
+  var lastRenderSig = "";
   var doneHideTimer = null;
   var thumbUrl = "";
   var thumbTs = 0;
@@ -137,11 +143,12 @@
     ifr.allow = "clipboard-read; clipboard-write";
     ifr.addEventListener("load", function () {
       try {
+        var targetOrigin = (window.location.origin && window.location.origin !== "null") ? window.location.origin : "*";
         ifr.contentWindow.postMessage({
           type: "flos-pantalla-config",
           token: getToken(),
           base: base
-        }, "*");
+        }, targetOrigin);
       } catch (e) {}
     });
     modal.appendChild(ifr);
@@ -192,10 +199,22 @@
     });
 
     if (!matching.length && !lastBannerDone) {
+      if (lastRenderSig === "empty") return;
+      lastRenderSig = "empty";
       bar.classList.remove("show");
       bar.innerHTML = "";
       return;
     }
+
+    var sig = tab + "|" + (minimized ? "1" : "0") + "|" + lastBannerDone + "|" + matching.map(function (s) {
+      var mins = Math.max(0, Math.round((s.ttl_restante_s || 0) / 60));
+      return [s.solicitud_id, s.target_id || "", s.servicio || "", mins, s.detalle || s.url || ""].join(":");
+    }).join(",");
+    if (sig === lastRenderSig) {
+      if (matching.length && !minimized) refreshThumb();
+      return;
+    }
+    lastRenderSig = sig;
 
     bar.classList.add("show");
     bar.classList.toggle("min", minimized);

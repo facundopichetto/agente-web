@@ -115,11 +115,6 @@
     }
   }
 
-  function guardarLocalJson(clave, valor) {
-    try { localStorage.setItem(clave, JSON.stringify(valor)); return true; }
-    catch (x) { return false; }
-  }
-
   function obtenerDispositivoId() {
     try {
       var d = localStorage.getItem("agente_dispositivo");
@@ -375,7 +370,6 @@
     TEMA_WIDGET: TEMA_WIDGET,
     ESC_CHARS: ESC_CHARS,
     leerLocalJson: leerLocalJson,
-    guardarLocalJson: guardarLocalJson,
     obtenerDispositivoId: obtenerDispositivoId,
     leerIssueInicial: leerIssueInicial,
     leerClonVisInicial: leerClonVisInicial,

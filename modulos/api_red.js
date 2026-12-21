@@ -108,7 +108,7 @@ var LAN_CADA_VIEJA = 15000;
 var NUBE_URL = "https://138-201-172-113.sslip.io", NUBE_PROBE_MS = 3000;
 var LAN_DEFAULT = [{via: "tailscale", url: "https://claudio.taile8a6a7.ts.net"}, {via: "nube", url: NUBE_URL, ms: NUBE_PROBE_MS}];
 var RE_LAN_MARCA = /\n?<!--lan:([\w-]{6,40})(?: atendido:[\w-]+)?-->/;
-var lan = {base: null, via: "buzón", ult: 0, probando: null};
+var lan = {base: null, via: "buzón", ult: 0, probando: null, fallas: 0};
 // {chat-celu-instantaneo} (facundo, 2026-11-26): el server avisa por long-poll (`GET /chat/novedades`) apenas entra un
 // mensaje por `/msg` o cambia una charla; el board lo pinta en el acto en vez de esperar al tick de 30 s o a que el
 // mensaje suba al buzon (que ocurria DESPUES de la respuesta). `lidsPropios` = lo que mande yo: ya esta pintado.
@@ -117,7 +117,7 @@ var lanMsgs = {};          // lid -> true: salio por la lan, su copia del buzon 
 var lanStub = null;        // `prueba_web_tabs` simula el endpoint vivo o caido
 function lanFetch(url, opts){
   return (lanStub ? Promise.resolve().then(function(){ return lanStub(url, opts || {}); }) : fetch(url, opts))
-    .then(function(r){ redVolvio(); return r; });   // 4214: una respuesta = la red volvio
+    .then(function(r){ lan.fallas = 0; redVolvio(); return r; });   // 4214: una respuesta = la red volvio
 }
 function lanCandidatos(){
   var c = [], extra = [];
@@ -151,10 +151,20 @@ function pintarVia(){
   if(cab) cab.title = "el board habla por: " + viaTexto();
   if(_ctx.modalAbierto && _ctx.modalAbierto.nodoId === "server" && _ctx.modalAbierto.reabrir) _ctx.modalAbierto.reabrir();
 }
+// Helper unico para mezclar + renderizar + conservar ancla/scroll cuando llegan novedades del chat
+function pintarChatSiCambio(primera){
+  if(!chatPendiente()) return;
+  var pego = primera || seguirAlFinal();
+  mezclar(); render();
+  if(primera) irDonde();
+  else if(pego) alFinal();
+  else restaurarVistas();
+}
 function lanPoner(x){
   var antes = lan.base;
   lan.base = x ? x.url : null;
   lan.via = x ? (x.via || "lan") : "buzón";
+  if(lan.base) lan.fallas = 0;
   // los etag del endpoint y los de github no se mezclan
   if(antes !== lan.base){
     etagCom = null; etagWid = null; etagIssue = null; _ctx.etagChat = {}; _ctx.etagEstado = null; _ctx.chatTabUltFetch = {};
@@ -164,25 +174,14 @@ function lanPoner(x){
   if(antes !== lan.base){ novedadesParar(); nov.seq = null; nov.sello = null; }
   if(lan.base) novedadesArrancar();
   pintarVia();
-  // 2265 {clon}: la lista de clones vive en el server. en cuanto hay endpoint se pide una vez, asi el menu
-  // del `MAS` y `sanearLayout` ven las pestañas que se crearon desde el celu o desde otra maquina.
-  // 2038 {sinlan}: y lo que quedo encolado sin server sale ahora, antes de repedir la lista
   if(lan.base && antes !== lan.base) clonPendFlush().then(clonesPedir, clonesPedir);
-  // 3816 {foto-409-sync-cola}: apenas hay endpoint la cola se pide ya (el modulo olvida su backoff de hasta 60 s):
-  // sin esto, con la lan de vuelta la caja seguia en `sin sync` hasta agotar la espera de un corte viejo
   if(lan.base && antes !== lan.base){
     try{ colaReanudar(); }catch(x){}
-    // 2026-12-21: apenas conecta/cambia la LAN, bajar chat y widgets frescos sin esperar al tick de 30 s
-    // (evita quedarse mostrando el cache viejo de GitHub traido durante la carrera inicial con probarLan()).
-    if(!lanStub && ctx.token){
+    // Solo bajar chat/widgets extra si NO hay ya una sincronizacion en vuelo (evita triple-fetch de arranque)
+    if(!lanStub && ctx.token && !syncEnVuelo){
       if(typeof cargarChat === "function"){
         _ctx.chatUlt = Date.now();
-        var pintarTrasLan = function(){
-          if(!chatPendiente()) return;
-          var p = seguirAlFinal();
-          mezclar(); render();
-          if(p) alFinal(); else restaurarVistas();
-        };
+        var pintarTrasLan = function(){ pintarChatSiCambio(false); };
         cargarChat(pintarTrasLan).then(function(){
           pintarTrasLan();
           if(!vueloDe(temaActivo())) vueloHidratarSiFalta();
@@ -371,14 +370,16 @@ function bajarBlob(repo){
 // `recetas/prueba_web_tabs` enchufa aca un POST falso para probar el envio sin tocar github.
 // en produccion es null y esta linea no hace nada.
 var apiStub = null;
-function api(metodo, ruta, cuerpo, etag, accept){
-  if(lan.base && lanRuta(metodo, ruta)){
+function api(metodo, ruta, cuerpo, etag, accept, _forzarGithub){
+  if(!_forzarGithub && lan.base && lanRuta(metodo, ruta)){
     return apiLan(metodo, ruta, cuerpo, etag, accept).catch(function(e){
       if(!e || !e.lanCaido) throw e;
-      lanPoner(null);                                     // respaldo: el buzon, en el acto y sin perder el mensaje
-      // si el endpoint alcanzo a atenderlo, el daemon ve el mismo lid y no lo contesta dos veces
+      lan.fallas = (lan.fallas || 0) + 1;
+      // 2026-12-21: un unico error transitorio cae al buzon para ESTA llamada sin tumbar /chat/novedades ni borrar ETags;
+      // a la 2da falla seguida (o en tests con lanStub) si desconecta LAN.
+      if(lanStub || lan.fallas >= 2) lanPoner(null);
       if(e.lid && cuerpo && cuerpo.body) cuerpo = {body: cuerpo.body + "\n<!--lan:" + e.lid + "-->"};
-      return api(metodo, ruta, cuerpo, null, accept);
+      return api(metodo, ruta, cuerpo, null, accept, true);
     });
   }
   if(apiStub) return apiStub(metodo, ruta, cuerpo, etag, accept);
@@ -489,12 +490,7 @@ function tick(){
   // con etag esto es un 304 y no gasta rate limit; solo repinta si `recibirChat` trajo algo.
   if(ctx.token && Date.now() - _ctx.chatUlt > cadaChat){
     _ctx.chatUlt = Date.now();
-    var pintarTickChat = function(){
-      if(!chatPendiente()) return;   // 1997 {pestana}: el sello, no un booleano que otra pasada puede apagar
-      var pego = seguirAlFinal();
-      mezclar(); render();
-      if(pego) alFinal(); else restaurarVistas();   // 1645/1650: subio a mano -> se queda donde esta
-    };
+    var pintarTickChat = function(){ pintarChatSiCambio(false); };
     cargarChat(pintarTickChat).then(pintarTickChat).catch(function(e){ fallaRed("chat", e); });
   }
 }
@@ -523,14 +519,7 @@ function sincronizar(primera){
   pintarSync(null);
   if(primera || Date.now() - lan.ult > LAN_CADA) probarLan();   // no frena la sync: si contesta, lo que sigue va por ahi
   widUlt = 0; ctx.tabsUlt = 0; _ctx.votJsonUlt = 0; _ctx.chatUlt = Date.now();   // que el tick no las saltee (ni repita el chat)
-  function pintarSiCambio(){
-    if(!chatPendiente()) return;
-    var pego = primera || seguirAlFinal();
-    mezclar(); render();
-    if(primera) irDonde();
-    else if(pego) alFinal();
-    else restaurarVistas();
-  }
+  function pintarSiCambio(){ pintarChatSiCambio(primera); }
   function suave(p){
     return p.catch(function(e){ if(e && e.message === "401") throw e; });
   }
@@ -685,8 +674,9 @@ function subirBuzon(ruta, b64, mensaje, bytes){
       .catch(function(err){
         if(tmoLan) clearTimeout(tmoLan);
         if(esVid) throw new Error("no pude subir el video al server (" + ((err && err.message) || "sin LAN") + ")");
-        lanPoner(null);
-        return subirBuzon(ruta, b64, mensaje);
+        lan.fallas = (lan.fallas || 0) + 1;
+        if(lanStub || lan.fallas >= 2) lanPoner(null);
+        return ghEscribir(function(){ return ghPutArchivo(ruta, b64, mensaje, 0, null); });
       });
   }
   if(esVid) return Promise.reject(new Error("hace falta conexión LAN con el server para subir videos"));
@@ -838,12 +828,13 @@ window.addEventListener("focus", alVolver);
 window.addEventListener("pageshow", alVolver);
 document.addEventListener("visibilitychange", function(){
   reprogramar();
-  if(document.hidden) novedadesParar();   // en segundo plano el navegador congela el fetch: se corta limpio y se reabre al volver
-  // el borrador viaja en los dos sentidos: al irme publico lo que escribi, al volver releo el del otro
-  if(document.hidden) soltarBorrador();   // publica el borrador y la vista antes de irse
-  else{
+  if(document.hidden){
+    novedadesParar();   // en segundo plano el navegador congela el fetch: se corta limpio y se reabre al volver
+    soltarBorrador();   // publica el borrador y la vista antes de irse
+  } else {
     ctx.etagTabs = null;
     alVolver();
+    mirarVersion();
     Promise.resolve(ctx.tabsLecturaEnVuelo || syncEnVuelo).then(function(){ pushVisto(); }, function(){ pushVisto(); });
   }
 });
@@ -855,7 +846,6 @@ window.addEventListener("pagehide", soltarBorrador);
 window.addEventListener("beforeunload", soltarBorrador);
 mirarVersion();
 setInterval(mirarVersion, 60000);
-document.addEventListener("visibilitychange", function(){ if(!document.hidden) mirarVersion(); });
     }
 
     function initPost() {
@@ -879,6 +869,7 @@ $("clave").addEventListener("keydown", function(e){ if(e.key === "Enter") entrar
       esc: esc,
       esperarLanAdjunto: esperarLanAdjunto,
       frenar: frenar,
+      ghEscribir: ghEscribir,
       lanAnuncio: lanAnuncio,
       lanFetch: lanFetch,
       lidNuevo: lidNuevo,
@@ -888,6 +879,7 @@ $("clave").addEventListener("keydown", function(e){ if(e.key === "Enter") entrar
       modalReinicia: modalReinicia,
       modalSalir: modalSalir,
       pedirToken: pedirToken,
+      pintarChatSiCambio: pintarChatSiCambio,
       pintarEstado: pintarEstado,
       probarLan: probarLan,
       reprogramar: reprogramar,

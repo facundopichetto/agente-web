@@ -1468,16 +1468,6 @@ function tjBotones(e){
 // Toda accion de una lista es un boton grande en el pie (`#selacciones`). Estas funciones devuelven siempre vacio
 // y mantienen `#selextras` oculto para que ninguna lista nueva ni payload viejo vuelva a pintar botones chicos.
 function tjExtrasSpec(e){ return []; }
-function tjExtraCentro(e){ return null; }
-function tjExtras(e){
-  var caja = $("selextras");
-  if(caja){
-    caja.setAttribute("data-firma", "");
-    caja.textContent = "";
-    caja.classList.add("oculta");
-  }
-  return caja;
-}
 // 2051 {votador} paso 4: la franja de la persona que vive arriba de los votos grandes (solo celu, por css).
 // 2051 {votador} paso 4 (facundo, 2026-09-25: "en mobile de `super` no se ve el arroba: poner info de la persona
 // donde estaban esos botones chicos") + 2120 {persona} (facundo, 2026-09-26: "esos botones del medio no los quiero
@@ -1575,11 +1565,6 @@ function tjTodasQs(e){
 // `backspace` es el `←` de la cabecera (`#selback`, deshacer el ultimo voto): con el back gris no hace nada, y
 // nunca borra texto ni vuelve atras en el browser (`preventDefault()` salvo que el foco sea del campo de escribir).
 // `esc` sigue cerrando por la pila y el `←` de la cabecera sigue siendo el deshacer, nunca un voto.
-function tjQMedio(e){
-  var bs = tjBotonesSpec(e), q = null;
-  bs.forEach(function(b){ if(q === null && (b.tipo === "maybe" || b.tipo === "igual" || b.q === "maybe" || b.q === "igual")) q = b.q; });
-  return q !== null ? q : (bs.length > 2 ? bs[1].q : null);
-}
 // 1905 (facundo, 2026-09-17, corrigiendo la 1893): el foco importa DOS veces y distinto.
 // `tjEnCampo` = hay un campo con el foco en cualquier parte de la pagina (el del chat incluido): ahi `backspace`
 // es del campo (borra texto) y nunca deshace un voto ni se le hace `preventDefault`, que fue justo el bug que
@@ -2741,8 +2726,9 @@ function selBuzon(col, regs){
   var o = {method: "PUT", cache: "no-store", keepalive: true,
            headers: {"authorization": "Bearer " + ctx.token, "accept": "application/vnd.github+json", "content-type": "application/json"},
            body: JSON.stringify({message: "seleccion " + col, content: textoAb64(JSON.stringify(cuerpo))})};
-  // fetch propio y no `api()`: un 403 de escritura no desloguea
-  return (selPutStub ? Promise.resolve(selPutStub(ruta, o)) : fetch(API + ruta, o)).then(function(r){
+  // 2026-12-21: serializar por `ghEscribir` (evita 409 por colision de branch en agente-buzon)
+  var hacerPutSel = function(){ return selPutStub ? Promise.resolve(selPutStub(ruta, o)) : fetch(API + ruta, o); };
+  return (selPutStub || !ctx.ghEscribir ? hacerPutSel() : ctx.ghEscribir(hacerPutSel)).then(function(r){
     if(!r || (!r.ok && r.status !== 422)) throw new Error("buzón " + (r && r.status));
   });
 }
@@ -3972,9 +3958,6 @@ function lisBotonesPorLista(clave){
   if(clave === "candidata" || clave === "candidatais") return LIS_BOTONES_CANDIDATA.slice();
   return null;
 }
-function lisExtrasPorLista(clave){
-  return [];
-}
 function lisCompletarFilaBotones(f){
   if(!f) return f;
   var fila = Object.assign({}, f);
@@ -4156,12 +4139,7 @@ function lisAccionModal(p){
 // "hablar de esto": deja el chat en `personal` con el contexto de esa persona ya escrito. no manda nada
 function lisHablar(p){
   var a = p.accion || {};
-  selCerrar();
-  if(temaActivo() !== "personal") abrirTab("personal");
-  ponerCaja((a.chat || ("sobre @" + p.cuenta + ": ")) + " ");
-  guardarBorrador(temaActivo(), txt.value, true);
-  vistaPoner("chat");
-  try{ txt.focus(); }catch(x){}
+  return lisEscribir(a.chat || ("sobre @" + p.cuenta + ":"), true);
 }
 
 // ---------- 2081 {stories}: el anillo de story y el visor adentro del board (facundo, 2026-09-18) ----------

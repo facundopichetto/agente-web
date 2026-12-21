@@ -3223,11 +3223,14 @@ function vueloGirar(){
   });
   sincronizarVueloActivo();
   if(!vuelo) return;
-  var g = document.querySelector("#vuelo .giro");
-  if(g && !vuelo.anim) g.textContent = GIRO[vuelo.giro % GIRO.length];   // con animacion la mueve animTick
-  var e = document.querySelector("#vuelo .eta"), t = etaTexto(undefined, vuelo);
+  // 2026-12-21: cuando stream-v2 gobierna `#vuelo` (.sv2-active oculta giro/eta/fase), no mutar DOM oculto cada 120ms
+  var vEl = document.getElementById("vuelo");
+  if(vEl && vEl.classList.contains("sv2-active")) return;
+  var g = vEl && vEl.querySelector(".giro");
+  if(g && !vuelo.anim) g.textContent = GIRO[vuelo.giro % GIRO.length];
+  var e = vEl && vEl.querySelector(".eta"), t = etaTexto(undefined, vuelo);
   if(e && e.textContent !== t) e.textContent = t;
-  var f = document.querySelector("#vuelo .fase"), ft = faseTexto(undefined, vuelo);
+  var f = vEl && vEl.querySelector(".fase"), ft = faseTexto(undefined, vuelo);
   if(f && f.textContent !== ft) faseCambiar(f, ft);
 }
 // 1835 + 1813: la linea de estado cambia de largo (un paso del ruteo, `calculando porongas con opus`) y puede pasar a dos

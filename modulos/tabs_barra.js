@@ -515,13 +515,14 @@ function ponerTabs(reintento){
     }).catch(function(){ return ponerTabs(true); });
   }
   if(shaTabs && /^lan-/.test(shaTabs)){ delete cuerpo.sha; }
-  // fetch propio y no `api()`: un 403 de escritura NO tiene que desloguear a facundo del chat
-  return fetch(API + ruta, {
+  // 2026-12-21: serializar el PUT por `ghEscribir` (evita colisiones 409 con subidas de fotos/votos al mismo branch)
+  var hacerPut = function(){ return fetch(API + ruta, {
     method: "PUT", cache: "no-store", keepalive: true,   // que sobreviva al cierre de la pagina
     headers: {"authorization": "Bearer " + ctx.token, "accept": "application/vnd.github+json",
               "content-type": "application/json"},
     body: JSON.stringify(cuerpo)
-  }).then(function(r){
+  }); };
+  return (ctx.ghEscribir ? ctx.ghEscribir(hacerPut) : hacerPut()).then(function(r){
     if(r.ok) return r.json().then(function(j){
       shaTabs = ((j || {}).content || {}).sha || null;
       etagTabs = null;                                   // la proxima lectura trae el archivo nuevo

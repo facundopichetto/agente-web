@@ -476,15 +476,6 @@ function claveCajas(m){
 // clave que sirve: id de comentario (numero) o `r:...`. `h:...` (por posicion, pre 1211) se purga
 var RE_CLAVE_OK = /^(\d+|r:[^|]*\|[^|]+\|[0-9a-z]+|lan:.+)$/;
 // la respuesta a esas cajas: el primer mensaje de f posterior en la misma pestaña (null si no hay)
-function respuestaA(m){
-  var i = ctx.msgs.indexOf(m);
-  if(i < 0) return null;
-  for(var j = i + 1; j < ctx.msgs.length; j++){
-    var x = ctx.msgs[j];
-    if(x.clase === "yo" && deEstaTab(x.tema, m.tema || temaActivo())) return x;
-  }
-  return null;
-}
 var RE_ELEGIDAS = /^([A-P](?:\s*(?:y|,)\s*[A-P]){0,15})\s*(?::|$)/;
 var RE_ARREPENTI = /^me\s+arrepent[ií]\s*:\s*([A-P](?:\s*(?:y|,)\s*[A-P]){0,15})\s*:/i;
 // 2096 {codigocaja}: el toque de una caja manda el codigo corto de su respuesta (`opc_id`, 4 caracteres que
@@ -1179,24 +1170,6 @@ function tieneCajas(m){
   return m._tc;
 }
 // la caja mas reciente de la pestaña antes del mensaje de indice `j`
-function cajaPrevia(j, tema){
-  for(var i = j - 1; i >= 0; i--){
-    var x = ctx.msgs[i];
-    if(x.clase === "agente" && deEstaTab(x.tema, tema) && tieneCajas(x)) return x;
-  }
-  return null;
-}
-// 1211: la caja a la que apunta una letra sin cita: la mas reciente que YA existia cuando f mando (`t`, su
-// hora de envio). una respuesta que llego despues (aunque quede antes en la lista) no hereda la eleccion.
-function cajaAlMandar(j, tema, t){
-  for(var i = j - 1; i >= 0; i--){
-    var x = ctx.msgs[i];
-    if(x.clase !== "agente" || !mismaPestana(x.filaTema || x.tema, tema) || !tieneCajas(x)) continue;
-    var tx = fecha(x.iso);
-    if(!t || !tx || tx <= t) return x;
-  }
-  return null;
-}
 // {l, ts} de una caja segun los mensajes de f que vinieron despues (lo que ven los otros dispositivos)
 // 1203: la hora de cada letra sale del mensaje que la eligio (su `iso`, que desde 1194 es cuando facundo
 // apreto enviar). al sumar, la letra que ya estaba conserva la hora de su mensaje, no la del nuevo.
@@ -1666,10 +1639,6 @@ function marcarHecho(caja, letras, horas, diaMsg){
   caja.__hecho = !!letras;
 }
 // las letras marcadas segun el dom (para saber si lo que llego de afuera cambio algo)
-function letrasPintadas(caja){
-  return [].filter.call(caja.querySelectorAll(".opc.sel"), function(b){ return true; })
-           .map(function(b){ return b.dataset.letra; }).sort().join("");
-}
 // 1203: lo que se ve hoy en la caja (letras + hora), para compararlo con el estado nuevo
 function firmaPintada(caja){
   return [].map.call(caja.querySelectorAll(".opc.sel"), function(b){
