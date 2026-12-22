@@ -2024,9 +2024,9 @@ function tjPintar(){
   // a la LISTA de la que salio el votador. solo queda gris si el votador no salio de una lista (el push, un icono)
   var atras = tjHist(e).length > 0 || !!lis.origen || (sel.tjEnviados || []).some(function(x){ return x.col === e.coleccion && x.ses === (sel.sesion || ""); }), bk = $("selback");
   tjBotones(e);   // 1801: los botones son los del proceso de esta coleccion
-  tjExtras(e);    // 2247: y los chicos de arriba, los de ESTA lista
+  var _se = $("selextras");
+  if(_se){ _se.setAttribute("data-firma", ""); _se.textContent = ""; _se.classList.add("oculta"); }
   $("selacciones").classList.toggle("oculta", !c);
-  $("selextras").classList.toggle("oculta", !c || !tjExtrasSpec(e).length);
   $("selficha").classList.toggle("oculta", !c);   // 2051 paso 4 + 2120 {persona}: la ficha entera (el css la muestra solo en el celu)
   // 2405 {tarjeta} paso 1: con tarjeta a la vista, la barra de iconos del board se va. 3056: DESPUES de destapar
   // `#selacciones`, que `tjFull()` pide visible: llamado antes, la primera tarjeta dejaba la barra a la vista
