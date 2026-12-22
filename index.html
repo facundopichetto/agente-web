@@ -13,8 +13,8 @@
 <meta http-equiv="expires" content="0">
 <meta name="referrer" content="no-referrer">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="agente-web-version" content="4.746">
-<link rel="manifest" href="manifest.json?v=4.746">
+<meta name="agente-web-version" content="4.747">
+<link rel="manifest" href="manifest.json?v=4.747">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -27,9 +27,9 @@
      el texto del chat va en la paleta fluo (resaltar()): **negrita** amarilla, `code` cian, ## magenta,
      tablas con cabecera y filas alternadas, --- verde tenue, [tag] verde, ORDEN:/PROPUESTA: amarillo.
      lo chequea `python3 -m recetas.prueba_web_color` (va adentro de prueba_web). -->
-<link id="cssppal" rel="stylesheet" href="estilos.css?v=4.746">
-<link id="csstema" rel="stylesheet" href="tema-facu.css?v=4.746">
-<link id="cssstreamv2" rel="stylesheet" href="stream-v2.css?v=4.746">
+<link id="cssppal" rel="stylesheet" href="estilos.css?v=4.747">
+<link id="csstema" rel="stylesheet" href="tema-facu.css?v=4.747">
+<link id="cssstreamv2" rel="stylesheet" href="stream-v2.css?v=4.747">
 </head>
 <body>
 
@@ -254,28 +254,28 @@
   </div>
 </div>
 
-<script src="modulos/utils.js?v=4.746"></script>
-<script src="modulos/estado.js?v=4.746"></script>
-<script src="modulos/clones.js?v=4.746"></script>
-<script src="modulos/ui_layout.js?v=4.746"></script>
-<script src="modulos/tabs_barra.js?v=4.746"></script>
-<script src="modulos/api_red.js?v=4.746"></script>
-<script src="modulos/media_audio.js?v=4.746"></script>
-<script src="modulos/push_modal.js?v=4.746"></script>
-<script src="modulos/vistas_extra.js?v=4.746"></script>
-<script src="modulos/cajas.js?v=4.746"></script>
-<script src="modulos/chat_render.js?v=4.746"></script>
-<script src="modulos/chat_sync.js?v=4.746"></script>
-<script src="modulos/chat_vuelo.js?v=4.746"></script>
-<script src="modulos/chat.js?v=4.746"></script>
-<script src="modulos/votador_anim.js?v=4.746"></script>
-<script src="modulos/votador_movs.js?v=4.746"></script>
-<script src="modulos/votador_vistas.js?v=4.746"></script>
-<script src="modulos/votador_listas.js?v=4.746"></script>
-<script src="modulos/votador.js?v=4.746"></script>
-<script src="modulos/widgets_cajas.js?v=4.746"></script>
-<script src="modulos/widgets_modales.js?v=4.746"></script>
-<script src="modulos/widgets.js?v=4.746"></script>
+<script src="modulos/utils.js?v=4.747"></script>
+<script src="modulos/estado.js?v=4.747"></script>
+<script src="modulos/clones.js?v=4.747"></script>
+<script src="modulos/ui_layout.js?v=4.747"></script>
+<script src="modulos/tabs_barra.js?v=4.747"></script>
+<script src="modulos/api_red.js?v=4.747"></script>
+<script src="modulos/media_audio.js?v=4.747"></script>
+<script src="modulos/push_modal.js?v=4.747"></script>
+<script src="modulos/vistas_extra.js?v=4.747"></script>
+<script src="modulos/cajas.js?v=4.747"></script>
+<script src="modulos/chat_render.js?v=4.747"></script>
+<script src="modulos/chat_sync.js?v=4.747"></script>
+<script src="modulos/chat_vuelo.js?v=4.747"></script>
+<script src="modulos/chat.js?v=4.747"></script>
+<script src="modulos/votador_anim.js?v=4.747"></script>
+<script src="modulos/votador_movs.js?v=4.747"></script>
+<script src="modulos/votador_vistas.js?v=4.747"></script>
+<script src="modulos/votador_listas.js?v=4.747"></script>
+<script src="modulos/votador.js?v=4.747"></script>
+<script src="modulos/widgets_cajas.js?v=4.747"></script>
+<script src="modulos/widgets_modales.js?v=4.747"></script>
+<script src="modulos/widgets.js?v=4.747"></script>
 <script>
 (function(){
 "use strict";
@@ -400,9 +400,11 @@ function tecladoFisico(){
 function ponerCaja(t){
   t = t || "";
   var igual = txt.value === t;
-  txt.value = t;
+  if(!igual) txt.value = t;
   if(!igual) ajustarCaja();
-  try{ txt.setSelectionRange(txt.value.length, txt.value.length); }catch(x){}
+  if(!igual || txt.selectionStart !== t.length || txt.selectionEnd !== t.length){
+    try{ txt.setSelectionRange(t.length, t.length); }catch(x){}
+  }
 }
 // el ancla por pestaña de tema en `sessionStorage`: es de ESTA ventana (el delta en px solo vale aca) y
 // sobrevive al reload por version nueva, que es el caso que se iba "reee para arriba".
@@ -626,7 +628,11 @@ function arrancar(t){
   // (con `apiStub` en pruebas headless no esperar 1.2s al probe de red real para no pisar estado inyectado a mitad de corrida)
   Promise.resolve().then(function(){
     if(_ctx.apiStub) return null;
-    return Promise.race([lanProbe, new Promise(function(res){ setTimeout(res, 1200); })]);
+    var tmo;
+    return Promise.race([
+      lanProbe.then(function(v){ clearTimeout(tmo); return v; }, function(){ clearTimeout(tmo); }),
+      new Promise(function(res){ tmo = setTimeout(res, 1200); })
+    ]);
   })
     .then(function(){ return sincronizar(true); })
     .then(function(){ reprogramar(); votArrancar(); })   // 1373: animaciones y votacion abierta
@@ -894,8 +900,8 @@ window.__agente = _agente;
 
 })();
 </script>
-<script src="stream-v2.js?v=4.746" defer></script>
-<script src="modulos/intervencion.js?v=4.746" defer></script>
-<script src="modulos/radio.js?v=4.746" defer></script>
+<script src="stream-v2.js?v=4.747" defer></script>
+<script src="modulos/intervencion.js?v=4.747" defer></script>
+<script src="modulos/radio.js?v=4.747" defer></script>
 </body>
 </html>

@@ -108,7 +108,7 @@ var BOARD = {
     finally{ ctx.mandarAparte = false; }
   },
   reemplazar: function(nodo, html){
-    if(!nodo) return null;
+    if(!nodo || !nodo.parentNode) return null;
     _ultWidHtml = null;
     var t = document.createElement("div");
     t.innerHTML = html;
@@ -159,7 +159,7 @@ function cargarModulos(v){
 }
 function soltarMod(clave){
   (modsTimers[clave] || []).forEach(function(id){ clearInterval(id); });
-  modsTimers[clave] = [];
+  delete modsTimers[clave];
   var m = mods[clave];
   delete mods[clave];
   if(m && m.destruir){ try{ m.destruir(); }catch(x){} }
@@ -204,7 +204,11 @@ function swapCss(v){
       var actualTema = (M.temaActual === "nuevo" ? "tema-nuevo.css" : "tema-facu.css") + "?v=" + encodeURIComponent(v);
       viejaTema.setAttribute("href", actualTema);
     }
+    var hecho = false;
     var listo = function(){
+      if(hecho) return;
+      hecho = true;
+      n.onload = n.onerror = null;
       if(vieja.parentNode) vieja.parentNode.removeChild(vieja);
       n.id = "cssppal";
       anclaSoltar();
@@ -299,14 +303,15 @@ function pintarWidgets(d, err){
 function refrescarWidgets(clave){
   if(refrescando && Date.now() - refrescandoDesde < REFRESCO_TRABADO_MS) return Promise.resolve();
   refrescando = true; refrescandoDesde = Date.now(); refrescos++;
-  var b = document.querySelector('#widgets [data-ref="' + (clave || "").replace(/"/g, "") + '"]');
+  var selRef = '#widgets [data-ref="' + (clave || "").replace(/"/g, "") + '"]';
+  var b = document.querySelector(selRef);
   if(b) b.classList.add("girando");
   ctx.etagWid = null;
   if(clave === "agent") colaReanudar();
   if(clave && mods[clave] && typeof mods[clave].pedir === "function"){ try{ mods[clave].pedir(); }catch(x){} }
   function listo(){
     refrescando = false;
-    var n = document.querySelector('#widgets [data-ref="' + (clave || "").replace(/"/g, "") + '"]');
+    var n = document.querySelector(selRef);
     if(n) n.classList.remove("girando");
   }
   if(C.ticEsCaja(clave) && lan.base){
@@ -396,17 +401,18 @@ function arrEmpezar(nodo, y){
 function arrMover(y){
   if(!arrW) return;
   arrW.nodo.style.top = (y - arrW.dy) + "px";
-  var cs = [].filter.call(widgetsEl.children, function(c){
-    return c !== arrW.nodo && c !== arrW.ph && c.dataset && c.dataset.w;
-  });
-  for(var i = 0; i < cs.length; i++){
-    var r = cs[i].getBoundingClientRect();
+  var hijos = widgetsEl.children, ultimo = null;
+  for(var i = 0; i < hijos.length; i++){
+    var c = hijos[i];
+    if(c === arrW.nodo || c === arrW.ph || !c.dataset || !c.dataset.w) continue;
+    ultimo = c;
+    var r = c.getBoundingClientRect();
     if(y < r.top + r.height / 2){
-      if(arrW.ph.nextSibling !== cs[i]) widgetsEl.insertBefore(arrW.ph, cs[i]);
+      if(arrW.ph.nextSibling !== c) widgetsEl.insertBefore(arrW.ph, c);
       return;
     }
   }
-  if(cs.length) widgetsEl.insertBefore(arrW.ph, cs[cs.length - 1].nextSibling);
+  if(ultimo) widgetsEl.insertBefore(arrW.ph, ultimo.nextSibling);
 }
 function arrSoltar(){
   if(!arrW) return;
@@ -523,45 +529,16 @@ widgetsEl.addEventListener("pointerdown", function(e){
 });
 widgetsEl.addEventListener("touchstart", function(e){
   qvSw = null;
-  if(e.touches.length !== 1) return;
-  var f = e.target.closest && e.target.closest(".qv");
-  if(!f || f.classList.contains("chau")) return;
-  qvSw = {fila: f, x: e.touches[0].clientX, y: e.touches[0].clientY, dx: 0, lado: false, ancho: f.offsetWidth || 1};
-}, {passive: true});
-widgetsEl.addEventListener("touchmove", function(e){
-  var s = qvSw, p = e.touches[0];
-  if(!s || !p || arrW) return;
-  var dx = p.clientX - s.x, dy = p.clientY - s.y;
-  if(!s.lado){
-    if(Math.abs(dy) > 10 && Math.abs(dy) >= Math.abs(dx)){ qvSw = null; return; }
-    if(Math.abs(dx) < 10) return;
-    s.lado = true;
-    s.fila.classList.remove("suelta");
-  }
-  e.preventDefault();
-  s.dx = dx;
-  s.fila.classList.toggle("der", dx > 0);
-  s.fila.classList.toggle("izq", dx < 0);
-  s.fila.classList.toggle("listo", Math.abs(dx) >= s.ancho * C.QV_UMBRAL);
-  var inn = s.fila.querySelector(".qvin");
-  if(inn) inn.style.transform = "translateX(" + dx + "px)";
-}, {passive: false});
-["touchend", "touchcancel"].forEach(function(ev){
-  widgetsEl.addEventListener(ev, function(){
-    var s = qvSw; qvSw = null;
-    if(!s || !s.lado) return;
-    qvUlt = Date.now();
-    if(ev === "touchend" && Math.abs(s.dx) >= s.ancho * C.QV_UMBRAL)
-      qvAplicar(s.fila, s.dx > 0 ? "visto" : "no", s.dx > 0 ? 1 : -1);
-    else qvVolver(s.fila);
-  }, {passive: true});
-});
-widgetsEl.addEventListener("touchstart", function(e){
   arrCancelarHold();
-  if(e.touches.length !== 1 || arrW) return;
+  if(e.touches.length !== 1) return;
+  var t = e.touches[0];
+  var f = e.target.closest && e.target.closest(".qv");
+  if(f && !f.classList.contains("chau")){
+    qvSw = {fila: f, x: t.clientX, y: t.clientY, dx: 0, lado: false, ancho: f.offsetWidth || 1};
+  }
+  if(arrW) return;
   var c = cajaDeHeader(e.target);
   if(!c) return;
-  var t = e.touches[0];
   arrTocado = {nodo: c, x: t.clientX, y: t.clientY};
   arrHold = setTimeout(function(){
     arrHold = null;
@@ -573,6 +550,26 @@ widgetsEl.addEventListener("touchstart", function(e){
 widgetsEl.addEventListener("touchmove", function(e){
   var p = e.touches[0];
   if(!p) return;
+  var s = qvSw;
+  if(s && !arrW){
+    var dx = p.clientX - s.x, dy = p.clientY - s.y;
+    if(!s.lado){
+      if(Math.abs(dy) > 10 && Math.abs(dy) >= Math.abs(dx)){ qvSw = null; }
+      else if(Math.abs(dx) >= 10){
+        s.lado = true;
+        s.fila.classList.remove("suelta");
+      }
+    }
+    if(s.lado){
+      e.preventDefault();
+      s.dx = dx;
+      s.fila.classList.toggle("der", dx > 0);
+      s.fila.classList.toggle("izq", dx < 0);
+      s.fila.classList.toggle("listo", Math.abs(dx) >= s.ancho * C.QV_UMBRAL);
+      var inn = s.fila.querySelector(".qvin");
+      if(inn) inn.style.transform = "translateX(" + dx + "px)";
+    }
+  }
   if(arrHold && arrTocado &&
      (Math.abs(p.clientX - arrTocado.x) > HOLD_PX || Math.abs(p.clientY - arrTocado.y) > HOLD_PX)){
     arrCancelarHold();
@@ -582,6 +579,13 @@ widgetsEl.addEventListener("touchmove", function(e){
 }, {passive: false});
 ["touchend", "touchcancel"].forEach(function(ev){
   widgetsEl.addEventListener(ev, function(){
+    var s = qvSw; qvSw = null;
+    if(s && s.lado){
+      qvUlt = Date.now();
+      if(ev === "touchend" && Math.abs(s.dx) >= s.ancho * C.QV_UMBRAL)
+        qvAplicar(s.fila, s.dx > 0 ? "visto" : "no", s.dx > 0 ? 1 : -1);
+      else qvVolver(s.fila);
+    }
     arrCancelarHold();
     if(arrW) arrSoltar();
   }, {passive: true});

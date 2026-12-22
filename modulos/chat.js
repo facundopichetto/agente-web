@@ -95,13 +95,18 @@ function palabrasCierre(s){
   }
   return out;
 }
-function puntajeCierreOrden(candSlug, candTexto, cuerpo){
+function _prepCuerpoCierre(cuerpo){
   var cNorm = normAcentosCierre(cuerpo);
-  if(!cNorm) return 0;
+  if(!cNorm) return null;
+  var mPed = /(?:^|\n)\s*(?:[-*]\s*)?\*{0,2}pediste\*{0,2}\s*:\s*([^\n]+)/i.exec(cuerpo || "");
+  return {cNorm: cNorm, pedNorm: mPed ? normAcentosCierre(mPed[1]) : ""};
+}
+function puntajeCierreOrden(candSlug, candTexto, cuerpo, prep){
+  var p = prep !== undefined ? prep : _prepCuerpoCierre(cuerpo);
+  if(!p || !p.cNorm) return 0;
+  var cNorm = p.cNorm, pedNorm = p.pedNorm;
   var sNorm = normAcentosCierre(candSlug || "").replace(/^\{+|\}+$/g, "").trim();
   if(sNorm.length >= 4 && cNorm.indexOf(sNorm) >= 0) return 100;
-  var mPed = /(?:^|\n)\s*(?:[-*]\s*)?\*{0,2}pediste\*{0,2}\s*:\s*([^\n]+)/i.exec(cuerpo || "");
-  var pedNorm = mPed ? normAcentosCierre(mPed[1]) : "";
   var wCand = palabrasCierre((sNorm ? sNorm.replace(/-/g, " ") + " " : "") + (candTexto || ""));
   if(!wCand.length) return 0;
   var hits = 0, pts = 0;
@@ -113,7 +118,7 @@ function puntajeCierreOrden(candSlug, candTexto, cuerpo){
     else if(enCue){ hits++; pts += 1; }
   }
   if(sNorm){
-    var partesS = sNorm.split("-").filter(function(p){ return p.length >= 3 || CORTAS_CIERRE[p]; });
+    var partesS = sNorm.split("-").filter(function(p0){ return p0.length >= 3 || CORTAS_CIERRE[p0]; });
     var hitsSlug = 0;
     for(var j = 0; j < partesS.length; j++){
       var ps = partesS[j], rPs = ps.length >= 7 ? ps.slice(0, 6) : ps;
@@ -160,7 +165,8 @@ function temaCierreTarea(m, listaMsgs, _univ){
   if(m.tag && esTema(m.tag)) return normTema(m.tag);
   var pc = partesCierreTarea(m.texto);
   if(!pc) return "flos";
-  var slug = pc.slug, cuerpo = String(pc.cuerpo || ""), etq = String(pc.etiqueta || "");
+  var slug = pc.slug, cuerpo = String(pc.cuerpo || ""), cuerpoBajo = cuerpo.toLowerCase(), etq = String(pc.etiqueta || "");
+  var prepCuerpo = !slug ? _prepCuerpoCierre(cuerpo) : null;
   var tickets = ticketsEnTexto((slug || "") + " " + cuerpo);
   var ctaTema = /\bcuenta\s+awtomic\b/i.test(etq) ? "awtomic" : null;
   var rutaTema = temaRutaEnCuerpo(cuerpo);
@@ -179,7 +185,7 @@ function temaCierreTarea(m, listaMsgs, _univ){
       var tOrig = (oc && oc.tema) ? normTema(oc.tema) : ((x.tag && esTema(x.tag)) ? normTema(x.tag) : ((x.explicito && x.tema && esTema(x.tema)) ? normTema(x.tema) : null));
       if(!tOrig || !oc || oc.tipo !== "encolar") continue;
       if(slug && ((oc.slug && oc.slug === slug) || (oc.slugs && oc.slugs.indexOf(slug) >= 0))) return tOrig;
-      if(!slug && oc.slug && cuerpo.toLowerCase().indexOf(oc.slug) >= 0) return tOrig;
+      if(!slug && oc.slug && cuerpoBajo.indexOf(oc.slug) >= 0) return tOrig;
       if(tickets.length && !candPorTicket){
         var tksOc = ticketsEnTexto((oc.slug || "") + " " + (oc.linea || "") + " " + (x.texto || ""));
         for(var ti = 0; ti < tickets.length; ti++){
@@ -187,7 +193,7 @@ function temaCierreTarea(m, listaMsgs, _univ){
         }
       }
       if(!slug){
-        var ptsYo = puntajeCierreOrden(oc.slug, oc.texto || x.texto, cuerpo);
+        var ptsYo = puntajeCierreOrden(oc.slug, oc.texto || x.texto, cuerpo, prepCuerpo);
         if(ptsYo > mejorTextoPts){ mejorTextoPts = ptsYo; mejorTextoTema = tOrig; }
       }
       var baseCand0 = ctaTema || cuerpoTema;
@@ -202,7 +208,7 @@ function temaCierreTarea(m, listaMsgs, _univ){
         var opSlug = opSlugs[0] || String(op.slug || slugCajaOrden(x, op) || "").toLowerCase();
         var opTxt = String(op.texto || "");
         if(slug && opSlugs.indexOf(slug) >= 0) return tAg;
-        if(!slug && opSlugs.some(function(s0){ return s0 && s0.length >= 4 && cuerpo.toLowerCase().indexOf(s0) >= 0; })) return tAg;
+        if(!slug && opSlugs.some(function(s0){ return s0 && s0.length >= 4 && cuerpoBajo.indexOf(s0) >= 0; })) return tAg;
         if(tickets.length && !candPorTicket){
           var tksOp = ticketsEnTexto(opSlug + " " + opTxt);
           for(var tki = 0; tki < tickets.length; tki++){
@@ -210,7 +216,7 @@ function temaCierreTarea(m, listaMsgs, _univ){
           }
         }
         if(!slug){
-          var ptsOp = puntajeCierreOrden(opSlug, opTxt, cuerpo);
+          var ptsOp = puntajeCierreOrden(opSlug, opTxt, cuerpo, prepCuerpo);
           if(ptsOp > mejorTextoPts){ mejorTextoPts = ptsOp; mejorTextoTema = tAg; }
         }
       }
@@ -233,7 +239,7 @@ function temaCierreTarea(m, listaMsgs, _univ){
         var coincide = false;
         if(slug && fSlug && (fSlug === slug || fSlug.indexOf(slug) === 0 || slug.indexOf(fSlug) === 0)) coincide = true;
         else if(slug && fTxt.toLowerCase().indexOf("{" + slug) >= 0) coincide = true;
-        else if(!slug && fSlug && fSlug.length >= 4 && cuerpo.toLowerCase().indexOf(fSlug) >= 0) coincide = true;
+        else if(!slug && fSlug && fSlug.length >= 4 && cuerpoBajo.indexOf(fSlug) >= 0) coincide = true;
         else if(!slug && tickets.length){
           var tksF = ticketsEnTexto(fSlug + " " + fTxt);
           for(var tj = 0; tj < tickets.length; tj++){
@@ -245,7 +251,7 @@ function temaCierreTarea(m, listaMsgs, _univ){
           if(!temaAgente) temaAgente = fDest;
         }
         if(!slug && fDest){
-          var ptsF = puntajeCierreOrden(fSlug, fTxt, cuerpo);
+          var ptsF = puntajeCierreOrden(fSlug, fTxt, cuerpo, prepCuerpo);
           if(ptsF > mejorTextoPts){ mejorTextoPts = ptsF; mejorTextoTema = fDest; }
         }
       }
@@ -254,11 +260,13 @@ function temaCierreTarea(m, listaMsgs, _univ){
   if(temaAgente && (slug || tickets.length)) return temaAgente;
   if(!slug && mejorTextoTema && mejorTextoPts >= 4) return mejorTextoTema;
   if(tickets.length){
-    var candidatosClon = (ctx.tabs || []).slice();
-    Object.keys(ctx.msgsHist || {}).forEach(function(k){ if(candidatosClon.indexOf(k) < 0) candidatosClon.push(k); });
-    if(typeof ctx.CLON_INFO !== "undefined" && ctx.CLON_INFO) Object.keys(ctx.CLON_INFO).forEach(function(k){ if(candidatosClon.indexOf(k) < 0) candidatosClon.push(k); });
-    if(typeof ctx.CLON_VIS !== "undefined" && ctx.CLON_VIS) Object.keys(ctx.CLON_VIS).forEach(function(k){ if(candidatosClon.indexOf(k) < 0) candidatosClon.push(k); });
-    if(typeof ctx.CLONES !== "undefined" && Array.isArray(ctx.CLONES)) ctx.CLONES.forEach(function(k){ if(candidatosClon.indexOf(k) < 0) candidatosClon.push(k); });
+    var candidatosClon = [], vistosClon = {};
+    function sumarClonCand(k){ if(k && !vistosClon[k]){ vistosClon[k] = 1; candidatosClon.push(k); } }
+    (ctx.tabs || []).forEach(sumarClonCand);
+    Object.keys(ctx.msgsHist || {}).forEach(sumarClonCand);
+    if(typeof ctx.CLON_INFO !== "undefined" && ctx.CLON_INFO) Object.keys(ctx.CLON_INFO).forEach(sumarClonCand);
+    if(typeof ctx.CLON_VIS !== "undefined" && ctx.CLON_VIS) Object.keys(ctx.CLON_VIS).forEach(sumarClonCand);
+    if(typeof ctx.CLONES !== "undefined" && Array.isArray(ctx.CLONES)) ctx.CLONES.forEach(sumarClonCand);
     for(var ci = 0; ci < candidatosClon.length; ci++){
       var ct = candidatosClon[ci];
       if(!esClon(ct)) continue;
@@ -295,11 +303,11 @@ function claveCierreMsg(m){
   var c = String(pc.cuerpo || "").replace(/\s+/g, " ").trim().slice(0, 120).toLowerCase();
   return c ? ("cierre|" + c) : null;
 }
-function temaDe(m, prev, prevF, getUniv){
+function temaDe(m, prev, prevF, getUniv, esCierre){
   if(m.explicito) return m.tema;
   if(m.tag) return m.tag;
   if(m.clase === "agente"){
-    if(esCierreTarea(m.texto)) return temaCierreTarea(m, ctx.msgs, getUniv ? getUniv() : null);
+    if(esCierre !== undefined ? esCierre : esCierreTarea(m.texto)) return temaCierreTarea(m, ctx.msgs, getUniv ? getUniv() : null);
     return prevF || prev || "flos";
   }
   var oc = ordenCajaMsg(m.texto);
@@ -314,8 +322,9 @@ function recalcularTemas(){
     return univCache;
   }
   ctx.msgs.forEach(function(m){
-    m.tema = temaDe(m, prev, prevF, getUniv);
-    if(!(m.clase === "agente" && esCierreTarea(m.texto))){
+    var esCierre = m.clase === "agente" && esCierreTarea(m.texto);
+    m.tema = temaDe(m, prev, prevF, getUniv, esCierre);
+    if(!esCierre){
       prev = m.tema;
     }
     if(m.clase === "yo"){
@@ -340,16 +349,25 @@ function claveMsg(m){
 var CERCA = 1800000;
 var CERCA_YO = 120000;
 function mezclarOrdenadas(listas){
-  var i = listas.map(function(){ return 0; }), out = [];
+  var nL = listas.length;
+  if(!nL) return [];
+  if(nL === 1) return listas[0].slice();
+  var idx = new Array(nL), cabezas = new Array(nL), out = [];
+  for(var k0 = 0; k0 < nL; k0++){
+    idx[k0] = 0;
+    cabezas[k0] = listas[k0].length ? fecha(listas[k0][0].iso) : 0;
+  }
   for(;;){
     var mejor = -1, mejorT = 0;
-    for(var k = 0; k < listas.length; k++){
-      if(i[k] >= listas[k].length) continue;
-      var t = fecha(listas[k][i[k]].iso);
+    for(var k = 0; k < nL; k++){
+      if(idx[k] >= listas[k].length) continue;
+      var t = cabezas[k];
       if(mejor < 0 || t < mejorT){ mejor = k; mejorT = t; }
     }
     if(mejor < 0) return out;
-    out.push(listas[mejor][i[mejor]++]);
+    var lm = listas[mejor], pos = idx[mejor]++;
+    out.push(lm[pos]);
+    if(idx[mejor] < lm.length) cabezas[mejor] = fecha(lm[idx[mejor]].iso);
   }
 }
 function _estaOrdenadoCrono(l){
@@ -398,9 +416,9 @@ function filaId(f, t){
   return "f:" + (f.ts || "") + "|" + hashTexto(String(f.pregunta || "") + "\n" + String(f.respuesta || "")) +
          (t ? "@" + logDe(t) : "");
 }
-function duenosFila(){
+function duenosFila(histKeys){
   var dueno = {}, rango = {};
-  Object.keys(ctx.msgsHist).sort().forEach(function(t){
+  (histKeys || Object.keys(ctx.msgsHist).sort()).forEach(function(t){
     (ctx.msgsHist[t] || []).forEach(function(m){
       if(!m.fila) return;
       var r = m.filaTema === t ? 2 : (padreTema(t) === t ? 1 : 0);
@@ -411,11 +429,12 @@ function duenosFila(){
 }
 function mezclar(){
   var porClave = {}, listas = [], lleNuevas = false, histReales = [];
-  Object.keys(ctx.msgsHist).forEach(function(t){ if(conLlegadas(ctx.msgsHist[t] || [], true)) lleNuevas = true; });
+  var histKeys = Object.keys(ctx.msgsHist).sort();
+  histKeys.forEach(function(t){ if(conLlegadas(ctx.msgsHist[t] || [], true)) lleNuevas = true; });
   if(conLlegadas(ctx.msgsCom, false)) lleNuevas = true;
   if(lleNuevas){ guardarCache(); publicarTabs(); }
-  var dueno = duenosFila();
-  Object.keys(ctx.msgsHist).sort().forEach(function(t){
+  var dueno = duenosFila(histKeys);
+  histKeys.forEach(function(t){
     var l = (ctx.msgsHist[t] || []).filter(function(m){ return !m.fila || dueno[m.fila] === m; });
     if(l.length) listas.push(l);
     l.forEach(function(m){
@@ -604,9 +623,10 @@ function mandar(texto, tema, crudo, tsEnvio){
     if(txt.value.trim() === texto){ txt.value = ""; txt.style.height = ""; }
     borrarBorrador(tema); if(caja && caja !== tema) borrarBorrador(caja);
   }
+  var sdEnv = sacarDesde(cuerpo);
   var m = {id: "env:" + tsEnvio, clase: "yo", quien: QUIEN_F, texto: texto, iso: new Date(tsEnvio).toISOString(),
            explicito: true, tema: tema, creado: null, enviando: true,
-           disp: dispDe(sacarDesde(cuerpo).desde) || null, modo: modoDe(sacarDesde(cuerpo).desde) || null};
+           disp: dispDe(sdEnv.desde) || null, modo: modoDe(sdEnv.desde) || null};
   if(!aparte){
     ctx.msgsCom.push(m); ctx.msgs.push(m); R.pintarMsg(m, false);
     if(!esCaja) V.vueloIniciar(m, cuerpo);
@@ -697,12 +717,13 @@ function vaciarSalida(){
       try{ localStorage.setItem("agente_salida", JSON.stringify(salida)); }catch(x){}
       if(r.json && !ctx.vistos[r.json.id]){
         ctx.vistos[r.json.id] = true;
-        var ye = enviadoValido(sacarEnviado(sacarDesde(m.cuerpo).texto).enviado, r.json.created_at);
+        var sdSal = sacarDesde(m.cuerpo);
+        var ye = enviadoValido(sacarEnviado(sdSal.texto).enviado, r.json.created_at);
         var y = {id: r.json.id, clase: "yo", quien: QUIEN_F, texto: m.texto,
                  iso: ye ? new Date(ye).toISOString() : r.json.created_at,
                  creado: r.json.created_at || null,
-                 explicito: true, tema: m.tema, disp: dispDe(sacarDesde(m.cuerpo).desde) || null,
-                 modo: modoDe(sacarDesde(m.cuerpo).desde) || null};
+                 explicito: true, tema: m.tema, disp: dispDe(sdSal.desde) || null,
+                 modo: modoDe(sdSal.desde) || null};
         ctx.msgsCom.push(y); ctx.msgs.push(y); R.pintarMsg(y, false); R.alFinal();
       }
       ctx.etagCom = null;

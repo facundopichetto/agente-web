@@ -366,12 +366,26 @@ function tjAbrir(e){
   capaMostrar("selmodal");
   return true;
 }
+function tjIdxCandidata(e, id){
+  var cs = e && e.candidatas;
+  if(!cs || !cs.length) return -1;
+  var sid = String(id);
+  for(var i = 0; i < cs.length; i++) if(String(cs[i].id) === sid) return i;
+  return -1;
+}
+function tjReinsertar(e, c){
+  var k = tjIdxCandidata(e, c.id);
+  if(k < 0){
+    k = Math.min(sel.tj, e.candidatas.length);
+    e.candidatas.splice(k, 0, c);
+  }
+  return k;
+}
 function tjIr(id){
   var e = sel.actual;
   if(!id) return true;
   if(!e || !e.candidatas || !e.candidatas.length) return false;
-  var i = -1;
-  e.candidatas.forEach(function(c, k){ if(i < 0 && String(c.id) === String(id)) i = k; });
+  var i = tjIdxCandidata(e, id);
   if(i < 0) return false;
   if(i > 0) e.candidatas = e.candidatas.slice(i).concat(e.candidatas.slice(0, i));
   sel.tj = 0; sel.tjVotos = 0; sel.tjFallidas = [];
@@ -427,8 +441,11 @@ function tjPedirFoto(c, esHD){
       }
       if(esHD){
         bajarImagen(r).then(function(u){
-          var imMem = new Image();
+          var imMem = new Image(), aplicado = false;
           var aplicar = function(){
+            if(aplicado) return;
+            aplicado = true;
+            imMem.onload = imMem.onerror = null;
             imgUrls[rutaLimpia] = imgUrls[r] = u;
             tjBuffer[rutaLimpia] = tjBuffer[r] = {url: u, img: imMem, listo: true};
             tjPodarBuffer();
@@ -453,6 +470,7 @@ function tjPedirFoto(c, esHD){
           };
           imMem.onload = aplicar;
           imMem.onerror = function(){
+            imMem.onload = imMem.onerror = null;
             var a = tjActual();
             if(a && String(a.id) === String(c.id)) tjPintar();
           };
@@ -499,7 +517,8 @@ function tjBajarFoto(id, foto, pp, principal, alFallar){
     bajarImagen(foto).then(function(url){
       if(!viva()) return;
       var im = document.createElement("img"); im.alt = "";
-      im.addEventListener("load", function(){
+      im.onload = function(){
+        im.onload = im.onerror = null;
         pp.__url = url;
         pp.__foto = foto;
         pp.classList.add("confoto");
@@ -509,14 +528,15 @@ function tjBajarFoto(id, foto, pp, principal, alFallar){
         } else if(!viejo || viejo === im){
           if(im.parentNode !== pp) pp.appendChild(im);
         }
-      });
-      im.addEventListener("error", function(){
+      };
+      im.onerror = function(){
+        im.onload = im.onerror = null;
         if(im.parentNode === pp) pp.removeChild(im);
         if(!pp.querySelector("img")) pp.classList.remove("confoto");
         pp.__url = null;
         if(!viva()) return;
         fallo(vencida);
-      });
+      };
       im.src = url;
       var viejo = pp.querySelector("img");
       if(!viejo){
@@ -557,6 +577,8 @@ function tjPintar(){
                        t.getAttribute("data-sesion") === String(sel.sesion);
   var fsViejo = mismoCandidato ? t.querySelector(".tjfotos") : null;
   if(!mismoCandidato){
+    var fsPrev = t.querySelector(".tjfotos");
+    if(fsPrev && fsPrev.__fnPintar){ fsPrev.removeEventListener("scroll", fsPrev.__fnPintar); fsPrev.__fnPintar = null; }
     t.textContent = "";
   } else {
     var viejoInfo = t.querySelector(".tjinfo");
@@ -566,21 +588,22 @@ function tjPintar(){
   }
   $("seltxt").classList.add("oculta"); $("seltxt").value = "";
   tjContar();
-  var nv = tjHist(e).length;
+  var ing = tjIng(e), nv = tjHist(e).length;
   var atras = nv > 0 || !!lis.origen || (sel.tjEnviados || []).some(function(x){ return x.col === e.coleccion && x.ses === (sel.sesion || ""); }), bk = $("selback");
-  tjBotones(e);
+  var accionesEl = tjBotones(e);
   var _se = $("selextras");
   if(_se){ _se.setAttribute("data-firma", ""); _se.textContent = ""; _se.classList.add("oculta"); }
-  $("selacciones").classList.toggle("oculta", !c);
+  accionesEl.classList.toggle("oculta", !c);
   $("selficha").classList.toggle("oculta", !c);
   tjFull();
   tjNota();
   gracPintar();
-  [].forEach.call($("selacciones").querySelectorAll(".tjbtn"), function(b){
+  [].forEach.call(accionesEl.querySelectorAll(".tjbtn"), function(b){
     b.style.visibility = c ? "" : "hidden";
   });
-  $("selcerrar").textContent = (tjIng(e) ? "send" : "enviar") + (nv ? " (" + nv + ")" : "");
-  $("selcerrar").style.display = (e.continua && tjPantalla()) ? "none" : "";
+  var cerrarEl = $("selcerrar");
+  cerrarEl.textContent = (ing ? "send" : "enviar") + (nv ? " (" + nv + ")" : "");
+  cerrarEl.style.display = (e.continua && tjPantalla()) ? "none" : "";
   bk.classList.remove("oculta");
   bk.classList.toggle("apagado", !atras);
   if(c) tjFocoAsegurar();
@@ -699,18 +722,18 @@ function tjPintar(){
     fnPintar = function(){
       var an = fs.clientWidth || 1, n = fs.querySelectorAll(".tjppal").length || 1;
       var k = Math.min(n, Math.round(fs.scrollLeft / an) + 1);
-      if(fn) fn.textContent = (tjIng(e) ? "photo " + k + " of " : "foto " + k + " de ") + n;
+      if(fn) fn.textContent = (ing ? "photo " + k + " of " : "foto " + k + " de ") + n;
     };
     fnPintar(); fs.__fnPintar = fnPintar; fs.addEventListener("scroll", fnPintar, {passive: true});
     info.appendChild(fn);
   }
   if(c.sin_foto){
     var sf = document.createElement("div"); sf.className = "tjfotopend tjsinfoto";
-    sf.textContent = (tjIng(e) ? "no profile photo" : "sin foto de perfil") + (tjFotoMotivo[c.id] ? " · " + tjFotoMotivo[c.id] : "");
+    sf.textContent = (ing ? "no profile photo" : "sin foto de perfil") + (tjFotoMotivo[c.id] ? " · " + tjFotoMotivo[c.id] : "");
     info.appendChild(sf);
   } else if(c.foto_pendiente){
     var fp = document.createElement("div"); fp.className = "tjfotopend";
-    fp.textContent = tjFotoMotivo[c.id] || (tjIng(e) ? "loading photo…" : "bajando la foto…");
+    fp.textContent = tjFotoMotivo[c.id] || (ing ? "loading photo…" : "bajando la foto…");
     info.appendChild(fp);
     tjPedirFoto(c);
   }
@@ -742,7 +765,7 @@ function tjPintar(){
   if(c.detalle && mismo(c.detalle) !== mismo(c.titulo) && mismo(c.detalle) !== mismo(c.cuenta)) renglon(c.detalle, "tjdet");
   var bio = document.createElement("div"); bio.className = "tjbio"; bio.textContent = c.bio || ""; info.appendChild(bio);
   if(c.motivo) renglon(c.motivo, "tjmot");
-  if(c.desde) renglon((tjIng(e) ? "since " : "desde ") + c.desde + (c.lista ? " · " + c.lista : ""), "tjdesde");
+  if(c.desde) renglon((ing ? "since " : "desde ") + c.desde + (c.lista ? " · " + c.lista : ""), "tjdesde");
   if((c.historial || []).length){
     var hs = document.createElement("div"); hs.className = "tjhist";
     c.historial.forEach(function(x){ var y = document.createElement("div"); y.textContent = x; hs.appendChild(y); });
@@ -784,8 +807,7 @@ function tjVoto(e, c, q, txt){
   movPoner(e, c, q);
   if(!tjSigueEnLista(e, q)){
     salioSet(e.coleccion, sel.filtro)[c.id] = true;
-    var k = -1;
-    e.candidatas.forEach(function(x, j){ if(x.id === c.id && k < 0) k = j; });
+    var k = tjIdxCandidata(e, c.id);
     if(k >= 0){
       e.candidatas.splice(k, 1);
       if(k < sel.tj) sel.tj -= 1;
@@ -841,7 +863,7 @@ function tjDeshacerEnviado(e){
   var en = sel.tjEnviados || [], i = en.length - 1;
   while(i >= 0 && !(en[i].col === e.coleccion && en[i].ses === (sel.sesion || ""))) i--;
   if(i < 0) return false;
-  var h = en.splice(i, 1)[0], c = h.c, k = -1;
+  var h = en.splice(i, 1)[0], c = h.c;
   var accion = (e.colas || {})[h.q] || "";
   var salio = accion && (Date.now() - h.ts) > Math.max(0, e.gracia_ms || 0);
   var rd = {id: lidNuevo(), tipo: "deshacer", ts: Date.now(), candidata_id: c.id, cuenta: c.cuenta || "", texto: "", sesion: sel.sesion || ""};
@@ -850,9 +872,7 @@ function tjDeshacerEnviado(e){
   sel.sesionVotos = (sel.sesionVotos || []).filter(function(x){ return x !== c.id; });
   delete salioSet(e.coleccion, sel.filtro)[c.id];
   movSacar(c.id);
-  e.candidatas.forEach(function(x, j){ if(x.id === c.id && k < 0) k = j; });
-  if(k < 0){ e.candidatas.splice(Math.min(sel.tj, e.candidatas.length), 0, c); k = Math.min(sel.tj, e.candidatas.length - 1); }
-  sel.tj = k;
+  sel.tj = tjReinsertar(e, c);
   sel.tjVotos = tjHist(e).length;
   $("selestado").textContent = salio
     ? "back @" + (c.cuenta || c.id) + ": el " + accion + " ya pudo haber salido, programo el contrario"
@@ -902,7 +922,7 @@ function tjAtras(){
   }
   if(Date.now() - (sel.tjAtrasUlt || 0) < TJ_BACK_MS) return false;
   sel.tjAtrasUlt = Date.now();
-  var h = hs.splice(i, 1)[0], c = h.c, k = -1;
+  var h = hs.splice(i, 1)[0], c = h.c;
   delete salioSet(e.coleccion, sel.filtro)[c.id];
   movSacar(c.id);
   if(!e.continua){
@@ -912,9 +932,7 @@ function tjAtras(){
     sel.sesionVotos = (sel.sesionVotos || []).filter(function(x){ return x !== c.id; });
     selSubirPronto();
   }
-  e.candidatas.forEach(function(x, j){ if(x.id === c.id && k < 0) k = j; });
-  if(k < 0){ e.candidatas.splice(Math.min(sel.tj, e.candidatas.length), 0, c); k = Math.min(sel.tj, e.candidatas.length - 1); }
-  sel.tj = k;
+  sel.tj = tjReinsertar(e, c);
   sel.tjVotos = tjHist(e).length;
   $("selestado").textContent = "back @" + (c.cuenta || c.id);
   tjPintar();
@@ -940,25 +958,33 @@ function tjPodarBuffer(){
     sobran--;
   }
 }
-function tjBufferearFoto(f){
-  if(!f || (tjBuffer[f] && tjBuffer[f].listo)) return false;
+function _tjCargarImg(f, limpiarPre){
   bajarImagen(f).then(function(url){
     var im = new Image();
     tjBuffer[f] = {url: url, img: im, listo: false};
     tjPodarBuffer();
-    im.addEventListener("load", function(){
+    im.onload = function(){
+      im.onload = im.onerror = null;
       if(tjBuffer[f]) tjBuffer[f].listo = true;
-    });
-    im.addEventListener("error", function(){
+    };
+    im.onerror = function(){
+      im.onload = im.onerror = null;
       delete tjBuffer[f];
-    });
+      if(limpiarPre) delete tjPre[f];
+    };
     im.src = url;
     if(im.complete && im.naturalWidth > 0){
-      tjBuffer[f].listo = true;
+      im.onload = im.onerror = null;
+      if(tjBuffer[f]) tjBuffer[f].listo = true;
     }
   }).catch(function(){
     delete tjBuffer[f];
+    if(limpiarPre) delete tjPre[f];
   });
+}
+function tjBufferearFoto(f){
+  if(!f || (tjBuffer[f] && tjBuffer[f].listo)) return false;
+  _tjCargarImg(f, false);
   return true;
 }
 function tjPrecargar(e, i){
@@ -969,27 +995,7 @@ function tjPrecargar(e, i){
     var f = candK && candK.fotos && candK.fotos[0];
     if(!f || tjPre[f]) continue;
     tjPre[f] = true; pedidas.push(f);
-    (function(f){
-      bajarImagen(f).then(function(url){
-        var im = new Image();
-        tjBuffer[f] = {url: url, img: im, listo: false};
-        tjPodarBuffer();
-        im.addEventListener("load", function(){
-          if(tjBuffer[f]) tjBuffer[f].listo = true;
-        });
-        im.addEventListener("error", function(){
-          delete tjBuffer[f];
-          delete tjPre[f];
-        });
-        im.src = url;
-        if(im.complete && im.naturalWidth > 0){
-          tjBuffer[f].listo = true;
-        }
-      }).catch(function(){
-        delete tjPre[f];
-        delete tjBuffer[f];
-      });
-    })(f);
+    _tjCargarImg(f, true);
   }
   if(!ctx.lanStub && !ctx.apiStub){
     for(var m = i + 3; m <= i + 6 && m < e.candidatas.length; m++){
@@ -1004,9 +1010,9 @@ function tjSinFoto(id, vencida){
   var e = sel.actual;
   if(!e || !e.candidatas) return;
   sel.tjFallidas = (sel.tjFallidas || []).concat([id]);
-  var c = null;
-  e.candidatas.forEach(function(x){ if(String(x.id) === String(id)) c = x; });
-  if(!c) return;
+  var idx = tjIdxCandidata(e, id);
+  if(idx < 0) return;
+  var c = e.candidatas[idx];
   c.fotos = []; c.foto_pendiente = false; c.sin_foto = true;
   if(vencida && !tjFotoPedida[id]){ c.foto_pendiente = true; c.sin_foto = false; c.foto_vencida = true; }
   tjPintar();
