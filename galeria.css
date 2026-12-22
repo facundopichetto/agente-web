@@ -848,11 +848,15 @@ html, body {
   padding: 11px 16px 14px;
   background: var(--surface);
   border-top: 1px solid var(--border);
-  max-height: 34dvh;
+  max-height: 36dvh;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 8px;
+}
+
+.visor-foot > * {
+  flex-shrink: 0;
 }
 
 .visor-caption {

@@ -137,7 +137,9 @@
   }
 
   function resaltarCodigoInline(texto) {
-    return esc(texto).replace(/`([^`]+)`/g, "<code>$1</code>");
+    return esc(texto)
+      .replace(/`([^`]+)`/g, "<code>$1</code>")
+      .replace(/\*([^*\n]+)\*/g, "<em>$1</em>");
   }
 
   function claseMarca(marca) {
