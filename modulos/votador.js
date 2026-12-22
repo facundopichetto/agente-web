@@ -392,12 +392,18 @@ function tjFull(){
   document.body.classList.toggle("tjfull", on);
   return on;
 }
-var tjFotoPedida = {}, tjFotoMotivo = {};
+var tjFotoPedida = {}, tjFotoMotivo = {}, TJ_FOTO_MAP_TOPE = 300;
+function tjPodarMapa(obj, tope){
+  var ks = Object.keys(obj);
+  if(ks.length <= tope) return;
+  for(var i = 0, sobran = ks.length - tope; i < sobran; i++) delete obj[ks[i]];
+}
 function tjPedirFoto(c, esHD){
   if(!c || !c.id) return false;
   var k = c.id + (esHD ? ":hd" : "");
   if(tjFotoPedida[k]) return false;
   tjFotoPedida[k] = true;
+  tjPodarMapa(tjFotoPedida, TJ_FOTO_MAP_TOPE);
   votLan().then(function(base){
     if(!base) throw new Error("sin lan");
     var q = esHD ? "?hd=1" : "";
@@ -466,7 +472,7 @@ function tjPedirFoto(c, esHD){
         if(a && String(a.id) === String(c.id)) tjPintar();
       }
     } else {
-      if(j.motivo) tjFotoMotivo[c.id] = j.motivo;
+      if(j.motivo){ tjFotoMotivo[c.id] = j.motivo; tjPodarMapa(tjFotoMotivo, TJ_FOTO_MAP_TOPE); }
       if(!c.fotos || !c.fotos.length){
         c.foto_pendiente = false; c.sin_foto = true;
       }
@@ -560,7 +566,8 @@ function tjPintar(){
   }
   $("seltxt").classList.add("oculta"); $("seltxt").value = "";
   tjContar();
-  var atras = tjHist(e).length > 0 || !!lis.origen || (sel.tjEnviados || []).some(function(x){ return x.col === e.coleccion && x.ses === (sel.sesion || ""); }), bk = $("selback");
+  var nv = tjHist(e).length;
+  var atras = nv > 0 || !!lis.origen || (sel.tjEnviados || []).some(function(x){ return x.col === e.coleccion && x.ses === (sel.sesion || ""); }), bk = $("selback");
   tjBotones(e);
   var _se = $("selextras");
   if(_se){ _se.setAttribute("data-firma", ""); _se.textContent = ""; _se.classList.add("oculta"); }
@@ -569,10 +576,9 @@ function tjPintar(){
   tjFull();
   tjNota();
   gracPintar();
-  [].forEach.call(document.querySelectorAll("#selacciones .tjbtn"), function(b){
+  [].forEach.call($("selacciones").querySelectorAll(".tjbtn"), function(b){
     b.style.visibility = c ? "" : "hidden";
   });
-  var nv = tjHist(e).length;
   $("selcerrar").textContent = (tjIng(e) ? "send" : "enviar") + (nv ? " (" + nv + ")" : "");
   $("selcerrar").style.display = (e.continua && tjPantalla()) ? "none" : "";
   bk.classList.remove("oculta");
@@ -610,6 +616,7 @@ function tjPintar(){
     var vivos = fs.querySelectorAll(".tjppal").length;
     if(vivos <= 1){
       fs.classList.remove("tjcarr");
+      if(fs.__fnPintar){ fs.removeEventListener("scroll", fs.__fnPintar); fs.__fnPintar = null; }
       if(fn && fn.parentNode) fn.parentNode.removeChild(fn);
       fn = null;
     } else if(fnPintar) fnPintar();
@@ -685,7 +692,8 @@ function tjPintar(){
     });
     if(cuadros.length) t.appendChild(fs);
   }
-  var info = document.createElement("div"); info.className = "tjinfo"; t.appendChild(info);
+  var info = document.createElement("div"); info.className = "tjinfo";
+  if(fs && fs.__fnPintar){ fs.removeEventListener("scroll", fs.__fnPintar); fs.__fnPintar = null; }
   if(fotos.length > 1){
     fn = document.createElement("div"); fn.className = "tjfnum";
     fnPintar = function(){
@@ -693,7 +701,7 @@ function tjPintar(){
       var k = Math.min(n, Math.round(fs.scrollLeft / an) + 1);
       if(fn) fn.textContent = (tjIng(e) ? "photo " + k + " of " : "foto " + k + " de ") + n;
     };
-    fnPintar(); fs.addEventListener("scroll", fnPintar, {passive: true});
+    fnPintar(); fs.__fnPintar = fnPintar; fs.addEventListener("scroll", fnPintar, {passive: true});
     info.appendChild(fn);
   }
   if(c.sin_foto){
@@ -740,6 +748,7 @@ function tjPintar(){
     c.historial.forEach(function(x){ var y = document.createElement("div"); y.textContent = x; hs.appendChild(y); });
     info.appendChild(hs);
   }
+  t.appendChild(info);
   tjFicha(e, c);
   if(!mismoCandidato){ t.scrollTop = 0; info.scrollTop = 0; }
   tjPedirMas(e);
@@ -924,6 +933,8 @@ function tjPodarBuffer(){
   for(var i = 0; i < ks.length && sobran > 0; i++){
     var k = ks[i];
     if(activas[k]) continue;
+    var en = tjBuffer[k];
+    if(en && en.img){ en.img.onload = en.img.onerror = null; en.img.src = ""; }
     delete tjBuffer[k];
     delete tjPre[k];
     sobran--;

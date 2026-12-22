@@ -132,19 +132,7 @@ function temaRutaEnCuerpo(cuerpo){
   }
   return null;
 }
-function temaCierreTarea(m, listaMsgs){
-  if(!m) return "flos";
-  if(m.explicito && m.tema && esTema(m.tema)) return normTema(m.tema);
-  if(m.tag && esTema(m.tag)) return normTema(m.tag);
-  var pc = partesCierreTarea(m.texto);
-  if(!pc) return "flos";
-  var slug = pc.slug, cuerpo = String(pc.cuerpo || ""), etq = String(pc.etiqueta || "");
-  var tickets = ticketsEnTexto((slug || "") + " " + cuerpo);
-  var ctaTema = /\bcuenta\s+awtomic\b/i.test(etq) ? "awtomic" : null;
-  var rutaTema = temaRutaEnCuerpo(cuerpo);
-  var cuerpoTema = rutaTema || clasificar(cuerpo).tema;
-  var baseLista = (listaMsgs && listaMsgs.length) ? listaMsgs.slice() : ctx.msgs.concat(ctx.msgsCom || []);
-  // 7443: Set O(1) para deduplicar universo de mensajes en vez de Array.indexOf O(N^2)
+function _armarUniversoCierre(baseLista){
   var vistosSet = typeof Set !== "undefined" ? new Set() : null, vistosU = [], universo = [];
   function sumarListaU(arr){
     if(!Array.isArray(arr)) return;
@@ -164,6 +152,20 @@ function temaCierreTarea(m, listaMsgs){
   if(typeof ctx.msgsHist !== "undefined" && ctx.msgsHist){
     Object.keys(ctx.msgsHist).forEach(function(tk){ sumarListaU(ctx.msgsHist[tk]); });
   }
+  return universo;
+}
+function temaCierreTarea(m, listaMsgs, _univ){
+  if(!m) return "flos";
+  if(m.explicito && m.tema && esTema(m.tema)) return normTema(m.tema);
+  if(m.tag && esTema(m.tag)) return normTema(m.tag);
+  var pc = partesCierreTarea(m.texto);
+  if(!pc) return "flos";
+  var slug = pc.slug, cuerpo = String(pc.cuerpo || ""), etq = String(pc.etiqueta || "");
+  var tickets = ticketsEnTexto((slug || "") + " " + cuerpo);
+  var ctaTema = /\bcuenta\s+awtomic\b/i.test(etq) ? "awtomic" : null;
+  var rutaTema = temaRutaEnCuerpo(cuerpo);
+  var cuerpoTema = rutaTema || clasificar(cuerpo).tema;
+  var universo = _univ || _armarUniversoCierre((listaMsgs && listaMsgs.length) ? listaMsgs.slice() : ctx.msgs.concat(ctx.msgsCom || []));
   var tsM = fecha(m.iso) || Infinity;
   var candPorTicket = null, candPorTema = null;
   var mejorTextoTema = null, mejorTextoPts = 0;
@@ -293,11 +295,11 @@ function claveCierreMsg(m){
   var c = String(pc.cuerpo || "").replace(/\s+/g, " ").trim().slice(0, 120).toLowerCase();
   return c ? ("cierre|" + c) : null;
 }
-function temaDe(m, prev, prevF){
+function temaDe(m, prev, prevF, getUniv){
   if(m.explicito) return m.tema;
   if(m.tag) return m.tag;
   if(m.clase === "agente"){
-    if(esCierreTarea(m.texto)) return temaCierreTarea(m, ctx.msgs);
+    if(esCierreTarea(m.texto)) return temaCierreTarea(m, ctx.msgs, getUniv ? getUniv() : null);
     return prevF || prev || "flos";
   }
   var oc = ordenCajaMsg(m.texto);
@@ -306,9 +308,13 @@ function temaDe(m, prev, prevF){
   return c.tema || prevF || prev || "flos";
 }
 function recalcularTemas(){
-  var prev = null, prevF = null;
+  var prev = null, prevF = null, univCache = null;
+  function getUniv(){
+    if(!univCache) univCache = _armarUniversoCierre(ctx.msgs);
+    return univCache;
+  }
   ctx.msgs.forEach(function(m){
-    m.tema = temaDe(m, prev, prevF);
+    m.tema = temaDe(m, prev, prevF, getUniv);
     if(!(m.clase === "agente" && esCierreTarea(m.texto))){
       prev = m.tema;
     }
@@ -346,8 +352,18 @@ function mezclarOrdenadas(listas){
     out.push(listas[mejor][i[mejor]++]);
   }
 }
+function _estaOrdenadoCrono(l){
+  var prevT = 0;
+  for(var i = 0; i < l.length; i++){
+    var t = fecha(l[i] && l[i].iso);
+    if(t && prevT && t < prevT) return false;
+    if(t) prevT = t;
+  }
+  return true;
+}
 function ordenarCronologico(l){
   if(!Array.isArray(l) || l.length < 2) return Array.isArray(l) ? l.slice() : [];
+  if(_estaOrdenadoCrono(l)) return l.slice();
   var ix = l.map(function(m, i){ return [fecha(m && m.iso), i, m]; });
   ix.sort(function(a, b){
     if(a[0] && b[0] && a[0] !== b[0]) return a[0] - b[0];
@@ -366,7 +382,7 @@ function conLlegadas(l, ordenar){
       if(refQ && fecha(m.iso) < refQ) m.iso = new Date(refQ).toISOString();
     }
   });
-  if(!ordenar) return nuevo;
+  if(!ordenar || l.length < 2 || _estaOrdenadoCrono(l)) return nuevo;
   var ord = ordenarCronologico(l);
   ord.forEach(function(m, i){ l[i] = m; });
   return nuevo;
@@ -459,7 +475,7 @@ function mezclar(){
 }
 var DOBLE_MS = 180000;
 function sinDobles(l){
-  var ultYoPorTab = {}, grupos = {}, fuera = {};
+  var ultYoPorTab = {}, grupos = {}, fuera = {}, hayFuera = false;
   l.forEach(function(m, i){
     var tm = normTema(m.tag || m.tema || AUTO);
     if(m.clase === "yo"){ ultYoPorTab[tm] = i; return; }
@@ -487,10 +503,10 @@ function sinDobles(l){
     g.forEach(function(i){
       if(l[i].nodo === "cloud") return;
       var t = fecha(l[i].iso);
-      if(nube.some(function(j){ return Math.abs(fecha(l[j].iso) - t) < DOBLE_MS && mismaPreguntaDoble(l[i], l[j]); })) fuera[i] = true;
+      if(nube.some(function(j){ return Math.abs(fecha(l[j].iso) - t) < DOBLE_MS && mismaPreguntaDoble(l[i], l[j]); })){ fuera[i] = true; hayFuera = true; }
     });
   });
-  return l.filter(function(m, i){ return !fuera[i]; });
+  return hayFuera ? l.filter(function(m, i){ return !fuera[i]; }) : l;
 }
 var RE_META = /^\s*<!--nodo:([^>]*?)-->\s*\n?/, RE_NODO_VIEJO = /^((?:\s*\[[\w\/#-]+\])?)\s*\[(mac|cloud|nube)\]\s*/i;
 function leerMeta(cuerpo){

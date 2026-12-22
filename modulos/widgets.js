@@ -18,6 +18,7 @@
     var tocarCopiar = ctx.tocarCopiar, vistaEs = ctx.vistaEs, wset = ctx.wset;
 
     var widgetsEl = $("widgets");
+    var _ultWidHtml = null;
     var diaVisto = hoyBA();
     var refrescando = false, refrescos = 0, refrescandoDesde = 0, REFRESCO_TRABADO_MS = 15000;
 
@@ -108,6 +109,7 @@ var BOARD = {
   },
   reemplazar: function(nodo, html){
     if(!nodo) return null;
+    _ultWidHtml = null;
     var t = document.createElement("div");
     t.innerHTML = html;
     var n = t.firstElementChild;
@@ -136,8 +138,8 @@ function modScript(url){
   return new Promise(function(res, rej){
     var e = document.createElement("script");
     e.src = url; e.async = false;
-    e.onload = function(){ if(e.parentNode) e.parentNode.removeChild(e); res(); };
-    e.onerror = function(){ if(e.parentNode) e.parentNode.removeChild(e); rej(new Error("no cargo " + url)); };
+    e.onload = function(){ e.onload = e.onerror = null; if(e.parentNode) e.parentNode.removeChild(e); res(); };
+    e.onerror = function(){ e.onload = e.onerror = null; if(e.parentNode) e.parentNode.removeChild(e); rej(new Error("no cargo " + url)); };
     document.head.appendChild(e);
   });
 }
@@ -173,6 +175,7 @@ function modHtml(clave){
                                             : C.vacio("cargando..."), false, clave);
 }
 function repintarMod(clave, v){
+  _ultWidHtml = null;
   anclaClavar();
   soltarMod(clave);
   return cargarModulo(clave, v).then(function(){
@@ -214,7 +217,9 @@ function swapCss(v){
 }
 
 function pintarWidgets(d, err){
+  var hayDatosNuevos = !!d;
   if(!d && !ctx.widDatos){
+    _ultWidHtml = null;
     widgetsEl.innerHTML = C.caja("widgets", "", err ? '<span class="r">' + esc(err) + "</span>" : C.vacio("cargando..."));
     return;
   }
@@ -264,19 +269,28 @@ function pintarWidgets(d, err){
   var mapa = {}, hay = [];
   partes.forEach(function(pa){ if(pa[1]){ mapa[pa[0]] = pa[1]; hay.push(pa[0]); } });
   ctx.clavesW = ordenarClaves(hay);
-  var ocultas = ctx.clavesW.filter(ocultoW);
-  var html = ctx.clavesW.filter(function(c){ return !ocultoW(c); })
-                    .map(function(c){ return mapa[c]; }).join("");
-  html += '<div class="caja pie"><div class="cuerpo g">datos de hace ' + edad +
+  var ocultas = [], visiblesHtml = [];
+  ctx.clavesW.forEach(function(c){
+    if(ocultoW(c)) ocultas.push(c);
+    else visiblesHtml.push(mapa[c]);
+  });
+  var html = visiblesHtml.join("") +
+          '<div class="caja pie"><div class="cuerpo g">datos de hace ' + edad +
           (err ? ' · <span class="r">' + esc(err) + "</span>" : "") +
           (ocultas.length ? " · ocultos: " + ocultas.map(function(c){
             return '<button class="wbtn oc" type="button" data-mostrar="' + esc(c) + '" ' +
                    'title="volver a mostrarlo">' + esc(c) + "</button>";
           }).join(" ") : "") + "</div></div>";
-  var y = $("panel-widgets").scrollTop;
-  widgetsEl.innerHTML = html;
-  if(typeof vistaEs === "function" && vistaEs("podcast")) podVistaPintar();
-  $("panel-widgets").scrollTop = y;
+  if(hayDatosNuevos || err || html !== _ultWidHtml || !widgetsEl.childElementCount){
+    var panelW = $("panel-widgets");
+    var y = panelW ? panelW.scrollTop : 0;
+    widgetsEl.innerHTML = html;
+    _ultWidHtml = html;
+    if(typeof vistaEs === "function" && vistaEs("podcast")) podVistaPintar();
+    if(panelW) panelW.scrollTop = y;
+  } else if(typeof vistaEs === "function" && vistaEs("podcast")){
+    podVistaPintar();
+  }
   C.pintarNodos(d.nodos);
   M.pintarAvisos();
   if(!ctx.renderando && typeof refrescarCajas === "function") refrescarCajas();
