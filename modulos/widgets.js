@@ -18,7 +18,7 @@
     var tocarCopiar = ctx.tocarCopiar, vistaEs = ctx.vistaEs, wset = ctx.wset;
 
     var widgetsEl = $("widgets");
-    var _ultWidHtml = null;
+    var _ultWidHtml = null, _ultWidCuerpo = null;
     var diaVisto = hoyBA();
     var refrescando = false, refrescos = 0, refrescandoDesde = 0, REFRESCO_TRABADO_MS = 15000;
 
@@ -109,7 +109,7 @@ var BOARD = {
   },
   reemplazar: function(nodo, html){
     if(!nodo || !nodo.parentNode) return null;
-    _ultWidHtml = null;
+    _ultWidHtml = null; _ultWidCuerpo = null;
     var t = document.createElement("div");
     t.innerHTML = html;
     var n = t.firstElementChild;
@@ -175,7 +175,7 @@ function modHtml(clave){
                                             : C.vacio("cargando..."), false, clave);
 }
 function repintarMod(clave, v){
-  _ultWidHtml = null;
+  _ultWidHtml = null; _ultWidCuerpo = null;
   anclaClavar();
   soltarMod(clave);
   return cargarModulo(clave, v).then(function(){
@@ -223,7 +223,7 @@ function swapCss(v){
 function pintarWidgets(d, err){
   var hayDatosNuevos = !!d;
   if(!d && !ctx.widDatos){
-    _ultWidHtml = null;
+    _ultWidHtml = null; _ultWidCuerpo = null;
     widgetsEl.innerHTML = C.caja("widgets", "", err ? '<span class="r">' + esc(err) + "</span>" : C.vacio("cargando..."));
     return;
   }
@@ -278,22 +278,35 @@ function pintarWidgets(d, err){
     if(ocultoW(c)) ocultas.push(c);
     else visiblesHtml.push(mapa[c]);
   });
-  var html = visiblesHtml.join("") +
-          '<div class="caja pie"><div class="cuerpo g">datos de hace ' + edad +
-          (err ? ' · <span class="r">' + esc(err) + "</span>" : "") +
-          (ocultas.length ? " · ocultos: " + ocultas.map(function(c){
-            return '<button class="wbtn oc" type="button" data-mostrar="' + esc(c) + '" ' +
-                   'title="volver a mostrarlo">' + esc(c) + "</button>";
-          }).join(" ") : "") + "</div></div>";
-  if(hayDatosNuevos || err || html !== _ultWidHtml || !widgetsEl.childElementCount){
+  var ocultasHtml = ocultas.length ? " · ocultos: " + ocultas.map(function(c){
+    return '<button class="wbtn oc" type="button" data-mostrar="' + esc(c) + '" ' +
+           'title="volver a mostrarlo">' + esc(c) + "</button>";
+  }).join(" ") : "";
+  var cuerpoHtml = visiblesHtml.join("") + "\0" + ocultasHtml;
+  var pieInner = "datos de hace " + edad +
+          (err ? ' · <span class="r">' + esc(err) + "</span>" : "") + ocultasHtml;
+  var html = visiblesHtml.join("") + '<div class="caja pie"><div class="cuerpo g">' + pieInner + "</div></div>";
+  if(hayDatosNuevos || err || cuerpoHtml !== _ultWidCuerpo || !widgetsEl.childElementCount){
     var panelW = $("panel-widgets");
     var y = panelW ? panelW.scrollTop : 0;
     widgetsEl.innerHTML = html;
     _ultWidHtml = html;
+    _ultWidCuerpo = cuerpoHtml;
     if(typeof vistaEs === "function" && vistaEs("podcast")) podVistaPintar();
     if(panelW) panelW.scrollTop = y;
-  } else if(typeof vistaEs === "function" && vistaEs("podcast")){
-    podVistaPintar();
+  } else {
+    if(html !== _ultWidHtml){
+      var pieEl = widgetsEl.lastElementChild;
+      var pieC = pieEl && pieEl.classList.contains("pie") ? pieEl.firstElementChild : null;
+      if(pieC){ pieC.innerHTML = pieInner; _ultWidHtml = html; }
+      else {
+        var panelW2 = $("panel-widgets"), y2 = panelW2 ? panelW2.scrollTop : 0;
+        widgetsEl.innerHTML = html;
+        _ultWidHtml = html;
+        if(panelW2) panelW2.scrollTop = y2;
+      }
+    }
+    if(typeof vistaEs === "function" && vistaEs("podcast")) podVistaPintar();
   }
   C.pintarNodos(d.nodos);
   M.pintarAvisos();
@@ -412,7 +425,7 @@ function arrMover(y){
       return;
     }
   }
-  if(ultimo) widgetsEl.insertBefore(arrW.ph, ultimo.nextSibling);
+  if(ultimo && arrW.ph.previousSibling !== ultimo) widgetsEl.insertBefore(arrW.ph, ultimo.nextSibling);
 }
 function arrSoltar(){
   if(!arrW) return;
@@ -534,7 +547,7 @@ widgetsEl.addEventListener("touchstart", function(e){
   var t = e.touches[0];
   var f = e.target.closest && e.target.closest(".qv");
   if(f && !f.classList.contains("chau")){
-    qvSw = {fila: f, x: t.clientX, y: t.clientY, dx: 0, lado: false, ancho: f.offsetWidth || 1};
+    qvSw = {fila: f, inn: null, x: t.clientX, y: t.clientY, dx: 0, lado: false, ancho: 0};
   }
   if(arrW) return;
   var c = cajaDeHeader(e.target);
@@ -557,6 +570,8 @@ widgetsEl.addEventListener("touchmove", function(e){
       if(Math.abs(dy) > 10 && Math.abs(dy) >= Math.abs(dx)){ qvSw = null; }
       else if(Math.abs(dx) >= 10){
         s.lado = true;
+        s.ancho = s.fila.offsetWidth || 1;
+        s.inn = s.fila.querySelector(".qvin");
         s.fila.classList.remove("suelta");
       }
     }
@@ -566,8 +581,7 @@ widgetsEl.addEventListener("touchmove", function(e){
       s.fila.classList.toggle("der", dx > 0);
       s.fila.classList.toggle("izq", dx < 0);
       s.fila.classList.toggle("listo", Math.abs(dx) >= s.ancho * C.QV_UMBRAL);
-      var inn = s.fila.querySelector(".qvin");
-      if(inn) inn.style.transform = "translateX(" + dx + "px)";
+      if(s.inn) s.inn.style.transform = "translateX(" + dx + "px)";
     }
   }
   if(arrHold && arrTocado &&
@@ -592,23 +606,19 @@ widgetsEl.addEventListener("touchmove", function(e){
 });
 widgetsEl.addEventListener("click", function(e){
   if(Date.now() - arrUlt < 300){ e.stopPropagation(); return; }
+  var btn = e.target.closest ? e.target.closest("button") : null;
   if(e.target.closest && e.target.closest('.caja[data-w^="tickets_"]') &&
-     !e.target.closest("button[data-ref],button[data-ocultar],button[data-set]")) C.ticketsFresco("toque");
+     !(btn && (btn.hasAttribute("data-ref") || btn.hasAttribute("data-ocultar") || btn.hasAttribute("data-set")))) C.ticketsFresco("toque");
   if(Date.now() - qvUlt < 400){ e.stopPropagation(); e.preventDefault(); return; }
-  var qvb = e.target.closest("button[data-qvacc]");
-  if(qvb){ qvAplicar(qvb.closest(".qv"), qvb.dataset.qvacc, qvb.dataset.qvacc === "visto" ? 1 : -1); return; }
-  var ver = e.target.closest("button[data-mostrar]");
-  if(ver){ guardarWset(ver.dataset.mostrar, "oculto", false); return; }
-  var pbtn = e.target.closest("button[data-push]");
-  if(pbtn){ activarPush(); return; }
-  var escw = e.target.closest("button[data-esc]");
-  if(escw){ M.escribirWidget(escw.dataset.esc); return; }
-  var ref = e.target.closest("button[data-ref]");
-  if(ref){ refrescarWidgets(ref.dataset.ref); return; }
-  var set = e.target.closest("button[data-set]");
-  if(set){ M.abrirSets(set.dataset.set); return; }
-  var ocw = e.target.closest("button[data-ocultar]");
-  if(ocw){ guardarWset(ocw.dataset.ocultar, "oculto", true); return; }
+  if(btn){
+    if(btn.hasAttribute("data-qvacc")){ qvAplicar(btn.closest(".qv"), btn.dataset.qvacc, btn.dataset.qvacc === "visto" ? 1 : -1); return; }
+    if(btn.hasAttribute("data-mostrar")){ guardarWset(btn.dataset.mostrar, "oculto", false); return; }
+    if(btn.hasAttribute("data-push")){ activarPush(); return; }
+    if(btn.hasAttribute("data-esc")){ M.escribirWidget(btn.dataset.esc); return; }
+    if(btn.hasAttribute("data-ref")){ refrescarWidgets(btn.dataset.ref); return; }
+    if(btn.hasAttribute("data-set")){ M.abrirSets(btn.dataset.set); return; }
+    if(btn.hasAttribute("data-ocultar")){ guardarWset(btn.dataset.ocultar, "oculto", true); return; }
+  }
   var fold = e.target.closest("[data-fold]") ||
              (!e.target.closest("a,button,input,select,textarea,[data-it]") && cajaDeHeader(e.target));
   if(fold){
@@ -616,32 +626,30 @@ widgetsEl.addEventListener("click", function(e){
     guardarWset(fk, "plegado", !wset(fk, "plegado"));
     return;
   }
-  var pod = e.target.closest("button[data-pod]");
-  if(pod){ C.podAbierto = !C.abiertoPod(); pintarWidgets(null); return; }
-  var pok = e.target.closest("button[data-prop-ok]");
-  if(pok){
-    var pOk = C.propBuscar(pok.dataset.propOk);
-    if(pOk) C.propActuar(pOk, "aprobar");
-    return;
-  }
-  var pno = e.target.closest("button[data-prop-no]");
-  if(pno){
-    var pNo = C.propBuscar(pno.dataset.propNo);
-    if(pNo) C.propActuar(pNo, "descartar");
-    return;
-  }
-  var b = e.target.closest("button[data-msg]");
-  if(b){
-    b.disabled = true;
-    b.classList.add("hecho", "confirmando");
-    alEnviar((ctx.accMandarFn || mandar)(b.dataset.msg, temaActivo(), true), function(ok, r){
-      b.classList.remove("confirmando");
-      if(ok){ setTimeout(function(){ b.disabled = false; b.classList.remove("hecho"); }, 1500); return; }
-      b.classList.remove("hecho");
-      b.disabled = false;
-      sistema("no salió (" + ((r && r.motivo) || "error") + ")", "error");
-    });
-    return;
+  if(btn){
+    if(btn.hasAttribute("data-pod")){ C.podAbierto = !C.abiertoPod(); pintarWidgets(null); return; }
+    if(btn.hasAttribute("data-prop-ok")){
+      var pOk = C.propBuscar(btn.dataset.propOk);
+      if(pOk) C.propActuar(pOk, "aprobar");
+      return;
+    }
+    if(btn.hasAttribute("data-prop-no")){
+      var pNo = C.propBuscar(btn.dataset.propNo);
+      if(pNo) C.propActuar(pNo, "descartar");
+      return;
+    }
+    if(btn.hasAttribute("data-msg")){
+      btn.disabled = true;
+      btn.classList.add("hecho", "confirmando");
+      alEnviar((ctx.accMandarFn || mandar)(btn.dataset.msg, temaActivo(), true), function(ok, r){
+        btn.classList.remove("confirmando");
+        if(ok){ setTimeout(function(){ btn.disabled = false; btn.classList.remove("hecho"); }, 1500); return; }
+        btn.classList.remove("hecho");
+        btn.disabled = false;
+        sistema("no salió (" + ((r && r.motivo) || "error") + ")", "error");
+      });
+      return;
+    }
   }
   var tk = e.target.closest("[data-ticket]");
   if(tk){ e.stopPropagation(); clonTicket(tk.dataset.ticket); return; }

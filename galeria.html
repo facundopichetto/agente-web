@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#090c10">
+<meta name="referrer" content="no-referrer">
+<title>FLOS Galerías Visuales</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="galeria.css?v=1">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-wrap">
+      <span class="brand-dot" aria-hidden="true"></span>
+      <span class="brand">FLOS Galerías</span>
+    </div>
+    <div class="col-picker-wrap">
+      <label class="sr-only" for="colSelect">Recopilación</label>
+      <select id="colSelect" class="col-select" aria-label="Seleccionar recopilación"></select>
+    </div>
+    <span id="statsPill" class="pill"><span id="statsTxt">cargando…</span></span>
+    <span class="spacer"></span>
+    <button id="copyLinkBtn" class="btn" type="button" title="Copiar enlace directo a esta vista filtrada">Copiar link</button>
+    <a class="btn" href="./">← Board</a>
+  </header>
+
+  <section id="authGate" class="auth-box" hidden>
+    <div class="auth-title">Sesión de FLOS</div>
+    <p class="auth-desc">Si ya abriste el board en este navegador, la sesión se comparte sola. Si estás en una ventana nueva, entrá con tu clave o token:</p>
+    <form id="claveForm" class="auth-row">
+      <input id="claveInp" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Clave del board">
+      <button id="claveBtn" class="btn primary" type="submit">Entrar con clave</button>
+    </form>
+    <form id="tokForm" class="auth-row">
+      <input id="tokInp" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="O pegá tu token (ghp_… / clan_…)">
+      <button id="tokBtn" class="btn" type="submit">Usar token</button>
+    </form>
+    <div id="authErr" class="auth-err" role="alert"></div>
+  </section>
+
+  <main id="appShell" class="shell" hidden>
+    <nav id="colTabs" class="col-tabs" aria-label="Recopilaciones disponibles"></nav>
+
+    <section id="heroBox" class="hero">
+      <div class="hero-main">
+        <div class="hero-kicker" id="heroMeta"></div>
+        <h1 id="heroTitle" class="hero-title"></h1>
+        <p id="heroSubtitle" class="hero-subtitle"></p>
+        <p id="heroResumen" class="hero-resumen"></p>
+      </div>
+      <div id="heroHighlights" class="hero-highlights" hidden></div>
+    </section>
+
+    <section class="filters-panel" aria-label="Filtros de galería">
+      <div id="secFilterRow" class="filter-row" hidden>
+        <span class="filter-lbl" id="lblSeccion">Sección</span>
+        <div id="secChips" class="chips-strip"></div>
+      </div>
+      <div id="marcaFilterRow" class="filter-row">
+        <span class="filter-lbl" id="lblMarca">Marca</span>
+        <div id="marcaChips" class="chips-strip"></div>
+      </div>
+      <div id="prendaFilterRow" class="filter-row">
+        <span class="filter-lbl" id="lblPrenda">Prenda</span>
+        <div id="prendaChips" class="chips-strip"></div>
+      </div>
+      <div id="modeloFilterRow" class="filter-row" hidden>
+        <span class="filter-lbl" id="lblModelo">Modelo</span>
+        <div id="modeloChips" class="chips-strip"></div>
+      </div>
+      <div class="search-row">
+        <input id="searchInp" class="search-inp" type="search" autocomplete="off" spellcheck="false" placeholder="Buscar por nombre, modelo (501, 505, 13MWZ, 124MJ, Type II, sherpa…), años o nota…">
+        <button id="resetBtn" class="btn" type="button" hidden>Limpiar filtros</button>
+        <span id="countInfo" class="count-info"></span>
+      </div>
+    </section>
+
+    <section id="cardsGrid" class="cards-grid" aria-live="polite"></section>
+
+    <div id="emptyState" class="empty-state" hidden>
+      <p>No hay casos que coincidan con esos filtros.</p>
+      <button id="emptyResetBtn" class="btn primary" type="button">Mostrar todos</button>
+    </div>
+  </main>
+
+  <div id="visorModal" class="visor-backdrop" role="dialog" aria-modal="true" aria-labelledby="visorTitle" hidden>
+    <div class="visor-dialog">
+      <div class="visor-head">
+        <div class="visor-head-info">
+          <span id="visorTitle" class="visor-title"></span>
+          <span id="visorCounter" class="visor-counter"></span>
+        </div>
+        <div class="visor-head-actions">
+          <button id="visorPrevItem" class="btn btn-sm" type="button" title="Caso anterior">↑ Caso ant.</button>
+          <button id="visorNextItem" class="btn btn-sm" type="button" title="Siguiente caso">↓ Sig. caso</button>
+          <button id="visorZoomBtn" class="btn btn-sm" type="button" title="Ampliar para inspeccionar trama y costuras">Zoom 1.8x</button>
+          <button id="visorCloseBtn" class="btn btn-sm" type="button" aria-label="Cerrar visor">Esc ✕</button>
+        </div>
+      </div>
+
+      <div id="visorStage" class="visor-stage">
+        <button id="visorPrevFoto" class="nav-arrow prev" type="button" aria-label="Foto anterior">‹</button>
+        <div id="visorImgWrap" class="visor-img-wrap">
+          <img id="visorImg" alt="">
+        </div>
+        <button id="visorNextFoto" class="nav-arrow next" type="button" aria-label="Siguiente foto">›</button>
+      </div>
+
+      <div class="visor-foot">
+        <div id="visorCaption" class="visor-caption"></div>
+        <div id="visorThumbs" class="visor-thumbs"></div>
+        <div id="visorBadges" class="badges-row"></div>
+        <p id="visorNota" class="visor-nota"></p>
+        <p id="visorDetalle" class="visor-detalle"></p>
+        <div id="visorSources" class="sources-row"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" aria-live="polite"></div>
+
+  <script src="galeria.js?v=1"></script>
+</body>
+</html>

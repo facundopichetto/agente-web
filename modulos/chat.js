@@ -58,11 +58,17 @@ function partesCierreTarea(texto){
 function esCierreTarea(texto){
   return !!partesCierreTarea(texto);
 }
+var RE_TICKET_TXT = /\b(cx|mvp)[ -]?(\d{2,6})\b/gi;
+var RE_RUTA_CUERPO = /(?:^|[\s`'"(])(?:\/home\/agente\/\.claudio\/)?(personal|juegos|tinder|fuzzer|plata|server|podcast|flabs|mesa|flaudio|board|modelos|awtomic)\/[\w.\/-]+/gi;
+var RE_TAG_AGENTE = /^\s*\[([\w\/#-]+)\]\s*/;
+var RE_ESPACIOS = /\s+/g;
 function ticketsEnTexto(s){
-  var out = [], re = /\b(cx|mvp)[ -]?(\d{2,6})\b/gi, m;
-  while((m = re.exec(String(s || ""))) !== null){
+  var out = [], vistosT = {}, m;
+  RE_TICKET_TXT.lastIndex = 0;
+  var txtS = String(s || "");
+  while((m = RE_TICKET_TXT.exec(txtS)) !== null){
     var tk = (m[1] + m[2]).toLowerCase();
-    if(out.indexOf(tk) < 0) out.push(tk);
+    if(!vistosT[tk]){ vistosT[tk] = 1; out.push(tk); }
   }
   return out;
 }
@@ -86,12 +92,13 @@ function palabrasCierre(s){
   var lim = normAcentosCierre(s)
     .replace(/\[(?:modelo|toca|contexto|pestana|hilo)[^\]]*\]/g, " ")
     .replace(/\[facundo toco la caja[^\]]*\]/g, " ");
-  var ws = lim.match(/[a-z0-9]{2,}/g) || [], out = [];
+  var ws = lim.match(/[a-z0-9]{2,}/g) || [], out = [], vistosW = {};
   for(var i = 0; i < ws.length; i++){
     var w = ws[i];
-    if(STOP_CIERRE[w]) continue;
+    if(STOP_CIERRE[w] || vistosW[w]) continue;
     if(w.length < 4 && !CORTAS_CIERRE[w]) continue;
-    if(out.indexOf(w) < 0) out.push(w);
+    vistosW[w] = 1;
+    out.push(w);
   }
   return out;
 }
@@ -118,20 +125,22 @@ function puntajeCierreOrden(candSlug, candTexto, cuerpo, prep){
     else if(enCue){ hits++; pts += 1; }
   }
   if(sNorm){
-    var partesS = sNorm.split("-").filter(function(p0){ return p0.length >= 3 || CORTAS_CIERRE[p0]; });
-    var hitsSlug = 0;
+    var partesS = sNorm.split("-"), validasS = 0, hitsSlug = 0;
     for(var j = 0; j < partesS.length; j++){
-      var ps = partesS[j], rPs = ps.length >= 7 ? ps.slice(0, 6) : ps;
+      var ps = partesS[j];
+      if(ps.length < 3 && !CORTAS_CIERRE[ps]) continue;
+      validasS++;
+      var rPs = ps.length >= 7 ? ps.slice(0, 6) : ps;
       if(cNorm.indexOf(ps) >= 0 || (rPs.length >= 6 && cNorm.indexOf(rPs) >= 0)) hitsSlug++;
     }
-    if(partesS.length >= 2 && hitsSlug >= 2) pts += 3;
+    if(validasS >= 2 && hitsSlug >= 2) pts += 3;
   }
   return (hits >= 2 && pts >= 4) ? pts : 0;
 }
 function temaRutaEnCuerpo(cuerpo){
-  var s = String(cuerpo || "");
-  var re = /(?:^|[\s`'"(])(?:\/home\/agente\/\.claudio\/)?(personal|juegos|tinder|fuzzer|plata|server|podcast|flabs|mesa|flaudio|board|modelos|awtomic)\/[\w.\/-]+/gi, m;
-  while((m = re.exec(s)) !== null){
+  var s = String(cuerpo || ""), m;
+  RE_RUTA_CUERPO.lastIndex = 0;
+  while((m = RE_RUTA_CUERPO.exec(s)) !== null){
     var t = normTema(m[1]);
     if(t && esTema(t)) return t;
   }
@@ -159,11 +168,11 @@ function _armarUniversoCierre(baseLista){
   }
   return universo;
 }
-function temaCierreTarea(m, listaMsgs, _univ){
+function temaCierreTarea(m, listaMsgs, _univ, _pc){
   if(!m) return "flos";
   if(m.explicito && m.tema && esTema(m.tema)) return normTema(m.tema);
   if(m.tag && esTema(m.tag)) return normTema(m.tag);
-  var pc = partesCierreTarea(m.texto);
+  var pc = _pc !== undefined ? _pc : partesCierreTarea(m.texto);
   if(!pc) return "flos";
   var slug = pc.slug, cuerpo = String(pc.cuerpo || ""), cuerpoBajo = cuerpo.toLowerCase(), etq = String(pc.etiqueta || "");
   var prepCuerpo = !slug ? _prepCuerpoCierre(cuerpo) : null;
@@ -300,14 +309,15 @@ function claveCierreMsg(m){
   if(!m || m.clase !== "agente") return null;
   var pc = partesCierreTarea(m.texto);
   if(!pc) return null;
-  var c = String(pc.cuerpo || "").replace(/\s+/g, " ").trim().slice(0, 120).toLowerCase();
+  var c = String(pc.cuerpo || "").replace(RE_ESPACIOS, " ").trim().slice(0, 120).toLowerCase();
   return c ? ("cierre|" + c) : null;
 }
-function temaDe(m, prev, prevF, getUniv, esCierre){
+function temaDe(m, prev, prevF, getUniv, pcCierre){
   if(m.explicito) return m.tema;
   if(m.tag) return m.tag;
   if(m.clase === "agente"){
-    if(esCierre !== undefined ? esCierre : esCierreTarea(m.texto)) return temaCierreTarea(m, ctx.msgs, getUniv ? getUniv() : null);
+    var pc = pcCierre !== undefined ? pcCierre : partesCierreTarea(m.texto);
+    if(pc) return temaCierreTarea(m, ctx.msgs, getUniv ? getUniv() : null, pc);
     return prevF || prev || "flos";
   }
   var oc = ordenCajaMsg(m.texto);
@@ -322,9 +332,9 @@ function recalcularTemas(){
     return univCache;
   }
   ctx.msgs.forEach(function(m){
-    var esCierre = m.clase === "agente" && esCierreTarea(m.texto);
-    m.tema = temaDe(m, prev, prevF, getUniv, esCierre);
-    if(!esCierre){
+    var pcCierre = m.clase === "agente" ? partesCierreTarea(m.texto) : null;
+    m.tema = temaDe(m, prev, prevF, getUniv, pcCierre);
+    if(!pcCierre){
       prev = m.tema;
     }
     if(m.clase === "yo"){
@@ -339,10 +349,10 @@ function claveMsg(m){
     var mp = RE_TEMA.exec(s);
     if(mp && typeof esTema === "function" && esTema(mp[1])) s = s.slice(mp[0].length);
   } else if(m && m.clase === "agente"){
-    var mt = /^\s*\[([\w\/#-]+)\]\s*/.exec(s);
+    var mt = RE_TAG_AGENTE.exec(s);
     if(mt && typeof esTema === "function" && esTema(mt[1])) s = s.slice(mt[0].length);
   }
-  s = s.replace(/\s+/g, " ").trim().toLowerCase();
+  s = s.replace(RE_ESPACIOS, " ").trim().toLowerCase();
   var cuerpo = s.length <= 120 ? s : (s.slice(0, 120) + "|" + hashTexto(s));
   return (m ? m.clase : "") + "|" + cuerpo;
 }
@@ -379,15 +389,17 @@ function _estaOrdenadoCrono(l){
   }
   return true;
 }
-function ordenarCronologico(l){
-  if(!Array.isArray(l) || l.length < 2) return Array.isArray(l) ? l.slice() : [];
-  if(_estaOrdenadoCrono(l)) return l.slice();
+function _sortCrono(l){
   var ix = l.map(function(m, i){ return [fecha(m && m.iso), i, m]; });
   ix.sort(function(a, b){
     if(a[0] && b[0] && a[0] !== b[0]) return a[0] - b[0];
     return a[1] - b[1];
   });
   return ix.map(function(x){ return x[2]; });
+}
+function ordenarCronologico(l){
+  if(!Array.isArray(l) || l.length < 2) return Array.isArray(l) ? l.slice() : [];
+  return _estaOrdenadoCrono(l) ? l.slice() : _sortCrono(l);
 }
 function conLlegadas(l, ordenar){
   var nuevo = false, ultQ = 0;
@@ -401,8 +413,8 @@ function conLlegadas(l, ordenar){
     }
   });
   if(!ordenar || l.length < 2 || _estaOrdenadoCrono(l)) return nuevo;
-  var ord = ordenarCronologico(l);
-  ord.forEach(function(m, i){ l[i] = m; });
+  var ord = _sortCrono(l);
+  for(var i = 0; i < ord.length; i++) l[i] = ord[i];
   return nuevo;
 }
 var TRANSITORIOS = /^(subiendo (la foto|el audio|la imagen)|grabando|mandando|enviando|procesando|copiado(?=:)|no pude copiar)\b/i;
@@ -485,9 +497,15 @@ function mezclar(){
     return true;
   });
   if(sueltos.length) listas.push(ordenarCronologico(sueltos));
-  var vivosActivos = V.reconciliarVivos(histReales.concat(sueltos));
+  var vivosActivos = V.reconciliarVivos(sueltos.length ? histReales.concat(sueltos) : histReales);
   if(vivosActivos.length) listas.push(ordenarCronologico(vivosActivos));
-  ctx.msgs = ordenarCronologico(sinDobles(mezclarOrdenadas(listas)).filter(function(m){ return !esEstadoTransitorio(m); }));
+  var mezclados = sinDobles(mezclarOrdenadas(listas));
+  var hayTrans = false;
+  for(var ti = 0; ti < mezclados.length; ti++){
+    if(esEstadoTransitorio(mezclados[ti])){ hayTrans = true; break; }
+  }
+  if(hayTrans) mezclados = mezclados.filter(function(m){ return !esEstadoTransitorio(m); });
+  ctx.msgs = (mezclados.length < 2 || _estaOrdenadoCrono(mezclados)) ? mezclados : _sortCrono(mezclados);
   recalcularTemas();
   S.chatMezclado = S.chatSello;
   return ctx.msgs.length;
@@ -586,6 +604,11 @@ function alEnviar(x, fn){
                            function(e){ var r = {ok: false, motivo: (e && e.message) || "error"};
                                         fn(false, r); return r; });
 }
+function _limpiarCajaEnvio(texto, tema, caja){
+  if(txt.value.trim() === texto){ txt.value = ""; txt.style.height = ""; }
+  borrarBorrador(tema);
+  if(caja && caja !== tema) borrarBorrador(caja);
+}
 function mandar(texto, tema, crudo, tsEnvio){
   texto = (texto || "").trim();
   var sinChat = !!ordenCajaMsg(texto);
@@ -601,28 +624,19 @@ function mandar(texto, tema, crudo, tsEnvio){
   var caja = ctx.temaCaja;
   ultimoTexto = texto; ultimoTs = Date.now();
   if(Date.now() < ctx.frenoHasta){
-    if(!aparte && !esCaja){
-      if(txt.value.trim() === texto){ txt.value = ""; txt.style.height = ""; }
-      borrarBorrador(tema); if(caja && caja !== tema) borrarBorrador(caja);
-    }
+    if(!aparte && !esCaja) _limpiarCajaEnvio(texto, tema, caja);
     guardarSalida(texto, tema, cuerpo);
     return Promise.resolve({ok: true, via: "espera", motivo: "github frenado"});
   }
   if(sinRed()){
-    if(!aparte && !esCaja){
-      if(txt.value.trim() === texto){ txt.value = ""; txt.style.height = ""; }
-      borrarBorrador(tema); if(caja && caja !== tema) borrarBorrador(caja);
-    }
+    if(!aparte && !esCaja) _limpiarCajaEnvio(texto, tema, caja);
     guardarSalida(texto, tema, cuerpo, "red");
     return Promise.resolve({ok: true, via: "espera", motivo: "sin conexión"});
   }
   ctx.enviando++;
   if(!aparte && !esCaja) subioAManoSoltar();
   $("mandar").disabled = true;
-  if(!aparte && !esCaja){
-    if(txt.value.trim() === texto){ txt.value = ""; txt.style.height = ""; }
-    borrarBorrador(tema); if(caja && caja !== tema) borrarBorrador(caja);
-  }
+  if(!aparte && !esCaja) _limpiarCajaEnvio(texto, tema, caja);
   var sdEnv = sacarDesde(cuerpo);
   var m = {id: "env:" + tsEnvio, clase: "yo", quien: QUIEN_F, texto: texto, iso: new Date(tsEnvio).toISOString(),
            explicito: true, tema: tema, creado: null, enviando: true,
@@ -812,22 +826,32 @@ function cmdCuerpo(listaCmd){
     cu.textContent = "todavía no tengo la lista: abrí el board una vez con conexión.";
     return cu;
   }
+  var frag = document.createDocumentFragment(), cmds = [];
   listaCmd.grupos.forEach(function(g){
     var t = document.createElement("div");
     t.className = "cmdgrupo"; t.textContent = g.grupo;
-    cu.appendChild(t);
+    frag.appendChild(t);
     (g.comandos || []).forEach(function(c){
+      var idx = cmds.length;
+      cmds.push(c);
       var b = document.createElement("button");
       b.type = "button";
       b.className = "cmdfila" + (g.grupo === "nuevos" ? " nuevo" : "");
       b.setAttribute("data-cmd", c.cmd);
+      b.setAttribute("data-cmd-i", String(idx));
       var local = c.offline === "local";
       b.innerHTML = '<span class="cmdc">' + esc(c.cmd) + '</span><span class="cmdq">' + esc(c.que || "") + "</span>" +
         '<span class="cmdo' + (local ? " local" : "") + '" title="' + (local ? "anda sin conexión" : "sin conexión queda en espera y sale solo al volver") +
         '">' + (local ? "offline" : "en espera") + "</span>";
-      b.addEventListener("click", function(){ cmdTocar(c); });
-      cu.appendChild(b);
+      frag.appendChild(b);
     });
+  });
+  cu.appendChild(frag);
+  cu.addEventListener("click", function(e){
+    var b = e.target.closest && e.target.closest("button[data-cmd-i]");
+    if(!b) return;
+    var c = cmds[parseInt(b.getAttribute("data-cmd-i"), 10)];
+    if(c) cmdTocar(c);
   });
   return cu;
 }

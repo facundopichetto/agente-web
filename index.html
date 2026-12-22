@@ -13,8 +13,8 @@
 <meta http-equiv="expires" content="0">
 <meta name="referrer" content="no-referrer">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="agente-web-version" content="4.747">
-<link rel="manifest" href="manifest.json?v=4.747">
+<meta name="agente-web-version" content="4.752">
+<link rel="manifest" href="manifest.json?v=4.752">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -27,9 +27,9 @@
      el texto del chat va en la paleta fluo (resaltar()): **negrita** amarilla, `code` cian, ## magenta,
      tablas con cabecera y filas alternadas, --- verde tenue, [tag] verde, ORDEN:/PROPUESTA: amarillo.
      lo chequea `python3 -m recetas.prueba_web_color` (va adentro de prueba_web). -->
-<link id="cssppal" rel="stylesheet" href="estilos.css?v=4.747">
-<link id="csstema" rel="stylesheet" href="tema-facu.css?v=4.747">
-<link id="cssstreamv2" rel="stylesheet" href="stream-v2.css?v=4.747">
+<link id="cssppal" rel="stylesheet" href="estilos.css?v=4.752">
+<link id="csstema" rel="stylesheet" href="tema-facu.css?v=4.752">
+<link id="cssstreamv2" rel="stylesheet" href="stream-v2.css?v=4.752">
 </head>
 <body>
 
@@ -254,28 +254,28 @@
   </div>
 </div>
 
-<script src="modulos/utils.js?v=4.747"></script>
-<script src="modulos/estado.js?v=4.747"></script>
-<script src="modulos/clones.js?v=4.747"></script>
-<script src="modulos/ui_layout.js?v=4.747"></script>
-<script src="modulos/tabs_barra.js?v=4.747"></script>
-<script src="modulos/api_red.js?v=4.747"></script>
-<script src="modulos/media_audio.js?v=4.747"></script>
-<script src="modulos/push_modal.js?v=4.747"></script>
-<script src="modulos/vistas_extra.js?v=4.747"></script>
-<script src="modulos/cajas.js?v=4.747"></script>
-<script src="modulos/chat_render.js?v=4.747"></script>
-<script src="modulos/chat_sync.js?v=4.747"></script>
-<script src="modulos/chat_vuelo.js?v=4.747"></script>
-<script src="modulos/chat.js?v=4.747"></script>
-<script src="modulos/votador_anim.js?v=4.747"></script>
-<script src="modulos/votador_movs.js?v=4.747"></script>
-<script src="modulos/votador_vistas.js?v=4.747"></script>
-<script src="modulos/votador_listas.js?v=4.747"></script>
-<script src="modulos/votador.js?v=4.747"></script>
-<script src="modulos/widgets_cajas.js?v=4.747"></script>
-<script src="modulos/widgets_modales.js?v=4.747"></script>
-<script src="modulos/widgets.js?v=4.747"></script>
+<script src="modulos/utils.js?v=4.752"></script>
+<script src="modulos/estado.js?v=4.752"></script>
+<script src="modulos/clones.js?v=4.752"></script>
+<script src="modulos/ui_layout.js?v=4.752"></script>
+<script src="modulos/tabs_barra.js?v=4.752"></script>
+<script src="modulos/api_red.js?v=4.752"></script>
+<script src="modulos/media_audio.js?v=4.752"></script>
+<script src="modulos/push_modal.js?v=4.752"></script>
+<script src="modulos/vistas_extra.js?v=4.752"></script>
+<script src="modulos/cajas.js?v=4.752"></script>
+<script src="modulos/chat_render.js?v=4.752"></script>
+<script src="modulos/chat_sync.js?v=4.752"></script>
+<script src="modulos/chat_vuelo.js?v=4.752"></script>
+<script src="modulos/chat.js?v=4.752"></script>
+<script src="modulos/votador_anim.js?v=4.752"></script>
+<script src="modulos/votador_movs.js?v=4.752"></script>
+<script src="modulos/votador_vistas.js?v=4.752"></script>
+<script src="modulos/votador_listas.js?v=4.752"></script>
+<script src="modulos/votador.js?v=4.752"></script>
+<script src="modulos/widgets_cajas.js?v=4.752"></script>
+<script src="modulos/widgets_modales.js?v=4.752"></script>
+<script src="modulos/widgets.js?v=4.752"></script>
 <script>
 (function(){
 "use strict";
@@ -414,7 +414,8 @@ function pintarTabs(){
   var tAct = _mods.tabsBarra.pintarTabsDom();
   // Selector de modelo y effort por pestaña en la cabecera (PLAN-pestanas.md P12, orden 3307)
   pintarFilaMotor();
-  $("prompt").textContent = "/";   // 1631: glifo de comandos (antes `f>`)
+  var pr = $("prompt");
+  if(pr && pr.textContent !== "/") pr.textContent = "/";   // 1631: glifo de comandos (antes `f>`)
   fueraDelGesto(guardarLayout);   // 2149 {pestana}: guardar y publicar el layout no va adentro del toque
   cajaDeTema(tAct);     // cada pestaña se lleva su borrador y trae el suyo
   if(!_enAbrirTab) scrollTabActiva();
@@ -484,16 +485,16 @@ function etiquetaDia(dia){ return U.etiquetaDia(dia); }
 // [extraido a web/modulos/chat.js]
 function sepDias(){
   if(!lista) return;
-  var prev = "", quitar = [];
+  var prev = "", quitar = null;
   for(var n = lista.firstElementChild; n; n = n.nextElementSibling){
-    if(n.className === "diasep"){ quitar.push(n); continue; }
+    if(n.className === "diasep"){ (quitar = quitar || []).push(n); continue; }
     if(!n.classList.contains("msg")) continue;
     var d = n.getAttribute("data-dia") || "";
     if(!d) continue;
     if(prev && d !== prev){
       var ant = n.previousElementSibling;
       if(ant && ant.className === "diasep" && ant.getAttribute("data-dia") === d){
-        if(quitar.length && quitar[quitar.length - 1] === ant) quitar.pop();
+        if(quitar && quitar.length && quitar[quitar.length - 1] === ant) quitar.pop();
       } else {
         var s = document.createElement("div");
         s.className = "diasep"; s.setAttribute("data-dia", d);
@@ -505,7 +506,7 @@ function sepDias(){
     }
     prev = d;
   }
-  for(var i = 0; i < quitar.length; i++){
+  if(quitar) for(var i = 0; i < quitar.length; i++){
     if(quitar[i].parentNode) quitar[i].parentNode.removeChild(quitar[i]);
   }
 }
@@ -900,8 +901,8 @@ window.__agente = _agente;
 
 })();
 </script>
-<script src="stream-v2.js?v=4.747" defer></script>
-<script src="modulos/intervencion.js?v=4.747" defer></script>
-<script src="modulos/radio.js?v=4.747" defer></script>
+<script src="stream-v2.js?v=4.752" defer></script>
+<script src="modulos/intervencion.js?v=4.752" defer></script>
+<script src="modulos/radio.js?v=4.752" defer></script>
 </body>
 </html>
