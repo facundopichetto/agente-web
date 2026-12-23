@@ -2,11 +2,13 @@
   "use strict";
 
   var TOKEN_KEY = "agente_token";
+  var DENSITY_KEY = "flos_galeria_density";
 
   var state = {
     index: null,
     galeria: null,
     slug: "",
+    density: "auto",
     filtros: {
       seccion: "",
       marca: "",
@@ -158,9 +160,33 @@
   }
 
   function claseSeccion(secId) {
-    if (secId === "famosos") return "sec-famosos";
-    if (secId === "fades") return "sec-fades";
+    if (secId === "famosos" || secId === "amazon" || secId === "combos") return "sec-famosos";
+    if (secId === "fades" || secId === "veredicto") return "sec-fades";
+    if (secId === "reviews" || secId === "videos") return "sec-reviews";
     return "";
+  }
+
+  function aplicarDensidad(modo, persistir) {
+    var m = modo === "xl" ? "xl" : "auto";
+    state.density = m;
+    if (document.body && document.body.setAttribute) {
+      document.body.setAttribute("data-density", m);
+    }
+    var bAuto = byId("viewAutoBtn");
+    var bXl = byId("viewXlBtn");
+    if (bAuto && bAuto.classList) {
+      if (m === "auto") bAuto.classList.add("active");
+      else bAuto.classList.remove("active");
+    }
+    if (bXl && bXl.classList) {
+      if (m === "xl") bXl.classList.add("active");
+      else bXl.classList.remove("active");
+    }
+    if (persistir) {
+      try {
+        localStorage.setItem(DENSITY_KEY, m);
+      } catch (e) {}
+    }
   }
 
   function itemCoincide(it, omitirCampo) {
@@ -464,7 +490,7 @@
       badges.join("") +
       "</div>" +
       '<h2 class="card-title">' +
-      esc(it.titulo) +
+      resaltarCodigoInline(it.titulo) +
       "</h2>" +
       '<p class="card-nota">' +
       resaltarCodigoInline(it.nota) +
@@ -546,7 +572,7 @@
     if (state.visor.fotoPos >= fotos.length) state.visor.fotoPos = 0;
     var foto = fotos[state.visor.fotoPos] || { src: "", epigrafe: "" };
 
-    byId("visorTitle").textContent = it.titulo;
+    byId("visorTitle").innerHTML = resaltarCodigoInline(it.titulo);
     byId("visorCounter").textContent =
       "Foto " +
       (state.visor.fotoPos + 1) +
@@ -799,6 +825,19 @@
       }
     });
 
+    var bAuto = byId("viewAutoBtn");
+    var bXl = byId("viewXlBtn");
+    if (bAuto) {
+      bAuto.addEventListener("click", function () {
+        aplicarDensidad("auto", true);
+      });
+    }
+    if (bXl) {
+      bXl.addEventListener("click", function () {
+        aplicarDensidad("xl", true);
+      });
+    }
+
     byId("cardsGrid").addEventListener("click", function (ev) {
       var t = ev.target.closest("[data-act]");
       if (!t) return;
@@ -871,6 +910,14 @@
   }
 
   function arrancar() {
+    var guardada = "auto";
+    try {
+      var d = (localStorage.getItem(DENSITY_KEY) || "").trim();
+      if (d === "xl" || d === "auto") guardada = d;
+    } catch (e) {}
+    var qs = new URLSearchParams(window.location.search || "");
+    if (qs.get("vista") === "xl") guardada = "xl";
+    aplicarDensidad(guardada, false);
     leerParamsIniciales();
     registrarEventos();
     if (obtenerToken()) {
@@ -886,6 +933,7 @@
     state: state,
     cargarGaleria: cargarGaleria,
     aplicarFiltrosYPintar: aplicarFiltrosYPintar,
+    aplicarDensidad: aplicarDensidad,
     abrirVisor: abrirVisor,
     cerrarVisor: cerrarVisor
   };

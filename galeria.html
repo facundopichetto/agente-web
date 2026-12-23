@@ -3,21 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#090c10">
+<meta name="theme-color" content="#0f0f0f">
 <meta name="referrer" content="no-referrer">
-<title>FLOS Galerías Visuales</title>
+<title>FLOS Vistas — Galerías Visuales</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="galeria.css?v=2">
+<link rel="stylesheet" href="galeria.css?v=3">
 </head>
 <body>
   <header class="topbar">
     <div class="brand-wrap">
       <span class="brand-dot" aria-hidden="true"></span>
-      <span class="brand">FLOS Galerías</span>
+      <span class="brand">FLOS Vistas</span>
     </div>
     <div class="col-picker-wrap">
       <label class="sr-only" for="colSelect">Recopilación</label>
@@ -25,6 +25,10 @@
     </div>
     <span id="statsPill" class="pill"><span id="statsTxt">cargando…</span></span>
     <span class="spacer"></span>
+    <div class="density-switch" role="group" aria-label="Tamaño de grilla">
+      <button id="viewAutoBtn" class="btn density-btn active" type="button" data-density="auto" title="Grilla fluida estilo YouTube a pantalla completa">Fluido</button>
+      <button id="viewXlBtn" class="btn density-btn" type="button" data-density="xl" title="Tarjetas extra grandes (2 por fila en notebook)">XL 2 col</button>
+    </div>
     <button id="copyLinkBtn" class="btn" type="button" title="Copiar enlace directo a esta vista filtrada">Copiar link</button>
     <a class="btn" href="./">← Board</a>
   </header>
@@ -57,6 +61,11 @@
     </section>
 
     <section class="filters-panel" aria-label="Filtros de galería">
+      <div class="search-row">
+        <input id="searchInp" class="search-inp" type="search" autocomplete="off" spellcheck="false" placeholder="Buscar por nombre, modelo (501, 502, 505, 13MWZ, 124MJ, SM58…), talle o nota…">
+        <button id="resetBtn" class="btn" type="button" hidden>Limpiar filtros</button>
+        <span id="countInfo" class="count-info"></span>
+      </div>
       <div id="secFilterRow" class="filter-row" hidden>
         <span class="filter-lbl" id="lblSeccion">Sección</span>
         <div id="secChips" class="chips-strip"></div>
@@ -72,11 +81,6 @@
       <div id="modeloFilterRow" class="filter-row" hidden>
         <span class="filter-lbl" id="lblModelo">Modelo</span>
         <div id="modeloChips" class="chips-strip"></div>
-      </div>
-      <div class="search-row">
-        <input id="searchInp" class="search-inp" type="search" autocomplete="off" spellcheck="false" placeholder="Buscar por nombre, modelo (501, 505, 13MWZ, 124MJ, Type II, sherpa…), años o nota…">
-        <button id="resetBtn" class="btn" type="button" hidden>Limpiar filtros</button>
-        <span id="countInfo" class="count-info"></span>
       </div>
     </section>
 
@@ -103,27 +107,29 @@
         </div>
       </div>
 
-      <div id="visorStage" class="visor-stage">
-        <button id="visorPrevFoto" class="nav-arrow prev" type="button" aria-label="Foto anterior">‹</button>
-        <div id="visorImgWrap" class="visor-img-wrap">
-          <img id="visorImg" alt="">
+      <div class="visor-body">
+        <div id="visorStage" class="visor-stage">
+          <button id="visorPrevFoto" class="nav-arrow prev" type="button" aria-label="Foto anterior">‹</button>
+          <div id="visorImgWrap" class="visor-img-wrap">
+            <img id="visorImg" alt="">
+          </div>
+          <button id="visorNextFoto" class="nav-arrow next" type="button" aria-label="Siguiente foto">›</button>
         </div>
-        <button id="visorNextFoto" class="nav-arrow next" type="button" aria-label="Siguiente foto">›</button>
-      </div>
 
-      <div class="visor-foot">
-        <div id="visorCaption" class="visor-caption"></div>
-        <div id="visorThumbs" class="visor-thumbs"></div>
-        <div id="visorBadges" class="badges-row"></div>
-        <p id="visorNota" class="visor-nota"></p>
-        <p id="visorDetalle" class="visor-detalle"></p>
-        <div id="visorSources" class="sources-row"></div>
+        <aside class="visor-foot" aria-label="Detalles de la foto seleccionada">
+          <div id="visorCaption" class="visor-caption"></div>
+          <div id="visorThumbs" class="visor-thumbs"></div>
+          <div id="visorBadges" class="badges-row"></div>
+          <p id="visorNota" class="visor-nota"></p>
+          <p id="visorDetalle" class="visor-detalle"></p>
+          <div id="visorSources" class="sources-row"></div>
+        </aside>
       </div>
     </div>
   </div>
 
   <div id="toast" class="toast" aria-live="polite"></div>
 
-  <script src="galeria.js?v=2"></script>
+  <script src="galeria.js?v=3"></script>
 </body>
 </html>
