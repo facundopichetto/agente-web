@@ -1298,7 +1298,7 @@ function copiar(texto, nodo){
   return copiarSeguro(texto).then(function(ok){ destelloCopiado(nodo, ok); return ok; });
 }
 
-// ---------- 1214: botones `copiar` de un toque en las respuestas de claudio ----------
+// ---------- 1214: botones `copiar` de un toque en las respuestas de flaudio ----------
 // links, `code` con url / clave / token, valores `clave: ...` y los bloques ``` (drafts). el portapapeles se
 // pide adentro del click (gesto del usuario); si safari lo rechaza, fallback de seleccion.
 var COPIADO_MS = 1000;

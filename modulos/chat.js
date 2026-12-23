@@ -877,6 +877,18 @@ function cmdLocal(texto){
   f();
   return true;
 }
+function _sanearCmdQue(q){
+  if(!q) return "";
+  return String(q)
+    .replace(/\bqué cuenta de claude está activa\b/i, "qué cuenta está activa")
+    .replace(/\barranca el login de claude de esa cuenta\b/i, "arranca el login de esa cuenta")
+    .replace(/\bapaga el simulacro y lo contesta claude\b/i, "apaga el simulacro y lo contesta el motor principal")
+    .replace(/\b(el|del|al)\s+agente\b/gi, function(_, p){
+      var l = p.toLowerCase();
+      return l === "del" ? "de FLOS" : l === "al" ? "a FLOS" : "FLOS";
+    })
+    .replace(/\bclaudio\b/gi, "FLOS");
+}
 function cmdCuerpo(listaCmd){
   var cu = document.createElement("div");
   if(!listaCmd || !(listaCmd.grupos || []).length){
@@ -897,7 +909,7 @@ function cmdCuerpo(listaCmd){
       b.setAttribute("data-cmd", c.cmd);
       b.setAttribute("data-cmd-i", String(idx));
       var local = c.offline === "local";
-      b.innerHTML = '<span class="cmdc">' + esc(c.cmd) + '</span><span class="cmdq">' + esc(c.que || "") + "</span>" +
+      b.innerHTML = '<span class="cmdc">' + esc(c.cmd) + '</span><span class="cmdq">' + esc(_sanearCmdQue(c.que || "")) + "</span>" +
         '<span class="cmdo' + (local ? " local" : "") + '" title="' + (local ? "anda sin conexión" : "sin conexión queda en espera y sale solo al volver") +
         '">' + (local ? "offline" : "en espera") + "</span>";
       frag.appendChild(b);

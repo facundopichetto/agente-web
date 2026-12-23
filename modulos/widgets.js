@@ -28,7 +28,7 @@
       modales: null,
       corto: function(t, n){ return w.modales.corto(t, n); },
       unaLinea: function(t, n){ return w.modales.unaLinea(t, n); },
-      abrirModal: function(o){ return w.modales.abrirModal(o); },
+      abrirModal: function(o){ return abrirModal(o); },
       cerrarModal: function(){ return w.modales.cerrarModal(); },
       modalAbierto: function(){ return w.modales.modalAbierto; },
       pintarWidgets: function(d, err){ return pintarWidgets(d, err); },
@@ -36,6 +36,63 @@
     };
     var C = w.cajas = root.FlosWidgetsCajas.crear(ctx, w);
     var M = w.modales = root.FlosWidgetsModales.crear(ctx, w);
+
+    // 7445 {noche-marca-flos-1-web}: sanea etiquetas visibles de marca vieja en fachada de widgets/modales
+    // sin alterar claves tecnicas, payloads ni contratos (`window.__agente`, `localStorage`, IDs de modelos).
+    function _sanearMarcaTxt(t){
+      if(!t) return t;
+      return String(t)
+        .replace(/^server\s*·\s*claudio$/i, "server · FLOS")
+        .replace(/^cuenta de claude:\s*/i, "cuenta ")
+        .replace(/\bpasar el agente a esta cuenta\b/gi, "pasar FLOS a esta cuenta")
+        .replace(/\blo que esta corriendo ahora con claude\b/gi, "lo que esta corriendo ahora con el motor principal")
+        .replace(/\b(el|del|al)\s+agente\b/gi, function(_, p){
+          var l = p.toLowerCase();
+          return l === "del" ? "de FLOS" : l === "al" ? "a FLOS" : "FLOS";
+        })
+        .replace(/\bvuelve a claude\b/gi, "vuelve al motor principal")
+        .replace(/\bsin claude\b/gi, "sin motor principal");
+    }
+    function _sanearMarcaHtml(h){
+      if(!h) return h;
+      return String(h)
+        .replace(/<span class="g">agente<\/span>/gi, '<span class="g">FLOS</span>')
+        .replace(/<span class="g">cuenta claude<\/span>/gi, '<span class="g">cuenta</span>')
+        .replace(/\bpasar el agente a esta cuenta\b/gi, "pasar FLOS a esta cuenta");
+    }
+    function _sanearModal(m){
+      if(!m || typeof m !== "object") return m;
+      if(m.titulo) m.titulo = _sanearMarcaTxt(m.titulo);
+      if(m.cuerpo) m.cuerpo = _sanearMarcaHtml(_sanearMarcaTxt(m.cuerpo));
+      if(Array.isArray(m.acciones)){
+        for(var i = 0; i < m.acciones.length; i++){
+          if(Array.isArray(m.acciones[i]) && typeof m.acciones[i][0] === "string")
+            m.acciones[i][0] = _sanearMarcaTxt(m.acciones[i][0]);
+        }
+      }
+      return m;
+    }
+    function modalDe(o){ return _sanearModal(M.modalDe(o)); }
+    function pintarModal(m){ return M.pintarModal(_sanearModal(m)); }
+    function abrirModal(o){
+      M.abrirModal(o);
+      var mt = $("mtitulo"), mc = $("mcuerpo"), ma = $("macc");
+      if(mt && mt.textContent){
+        var nt = _sanearMarcaTxt(mt.textContent);
+        if(nt !== mt.textContent) mt.textContent = nt;
+      }
+      if(mc && mc.innerHTML){
+        var nc = _sanearMarcaHtml(mc.innerHTML);
+        if(nc !== mc.innerHTML) mc.innerHTML = nc;
+      }
+      if(ma){
+        var bs = ma.querySelectorAll("button");
+        for(var i = 0; i < bs.length; i++){
+          var nb = _sanearMarcaTxt(bs[i].textContent || "");
+          if(nb !== bs[i].textContent) bs[i].textContent = nb;
+        }
+      }
+    }
 
 // ---------- el board por modulos (orden 1793, 2026-09-16: "como las secciones de shopify") ----------
 var MODULOS = ["gasto", "agent", "sombra", "seguidores", "igcola", "claves", "madrugada", "cadenas", "inversiones", "standup"];
@@ -280,8 +337,12 @@ function pintarWidgets(d, err){
   C.resetItems();
   var t0 = fecha(d.ts);
   var edad = t0 ? C.haceSeg((Date.now() - t0) / 1000) : "?";
+  var srvDatos = d.server || {};
+  if(srvDatos && /^claudio$/i.test(String(srvDatos.host || ""))){
+    srvDatos = Object.assign({}, srvDatos, {host: "FLOS"});
+  }
   var partes = [
-    ["server", C.cajaServer(d.server || {})],
+    ["server", _sanearMarcaHtml(C.cajaServer(srvDatos))],
     ["gasto", modHtml("gasto")],
     ["salud", C.cajaSalud(d.salud || {})],
     ["agent", modHtml("agent")],
@@ -694,7 +755,7 @@ widgetsEl.addEventListener("click", function(e){
   var tk = e.target.closest("[data-ticket]");
   if(tk){ e.stopPropagation(); clonTicket(tk.dataset.ticket); return; }
   var n = e.target.closest("[data-it]");
-  if(n && C.itemsW[n.dataset.it]) M.abrirModal(C.itemsW[n.dataset.it]);
+  if(n && C.itemsW[n.dataset.it]) abrirModal(C.itemsW[n.dataset.it]);
 });
 $("mfondo").addEventListener("click", M.cerrarModal);
 $("mcerrar").addEventListener("click", M.cerrarModal);
@@ -708,7 +769,7 @@ $("mcuerpo").addEventListener("keydown", function(e){
 
     var _mod = {
       init: init,
-      abrirModal: M.abrirModal,
+      abrirModal: abrirModal,
       actuar: M.actuar,
       alternarTema: M.alternarTema,
       aplicarTema: M.aplicarTema,
@@ -733,7 +794,7 @@ $("mcuerpo").addEventListener("keydown", function(e){
       notisAccion: M.notisAccion,
       pad2: C.pad2,
       pintarAvisos: M.pintarAvisos,
-      pintarModal: M.pintarModal,
+      pintarModal: pintarModal,
       pintarWidgets: pintarWidgets,
       recibirLeidos: M.recibirLeidos,
       repintarMod: repintarMod,
@@ -831,9 +892,9 @@ $("mcuerpo").addEventListener("keydown", function(e){
   },
       cargarWidgets: cargarWidgets,
       pintarWidgets: pintarWidgets,
-      abrirModal: M.abrirModal,
+      abrirModal: abrirModal,
       cerrarModal: M.cerrarModal,
-      modalDe: M.modalDe,
+      modalDe: modalDe,
       items: function(){ return C.itemsW; },
       modalInfo: function(){
     if(!M.modalAbierto) return null;
