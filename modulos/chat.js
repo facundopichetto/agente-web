@@ -62,6 +62,19 @@ var RE_TICKET_TXT = /\b(cx|mvp)[ -]?(\d{2,6})\b/gi;
 var RE_RUTA_CUERPO = /(?:^|[\s`'"(])(?:\/home\/agente\/\.claudio\/)?(personal|juegos|tinder|fuzzer|plata|server|podcast|flabs|mesa|flaudio|board|modelos|awtomic)\/[\w.\/-]+/gi;
 var RE_TAG_AGENTE = /^\s*\[([\w\/#-]+)\]\s*/;
 var RE_ESPACIOS = /\s+/g;
+var RE_DIACRITICOS = /[\u0300-\u036f]/g;
+var RE_TAG_BRACKET_CIERRE = /\[(?:modelo|toca|contexto|pestana|hilo)[^\]]*\]/g;
+var RE_CAJA_TOCO_CIERRE = /\[facundo toco la caja[^\]]*\]/g;
+var RE_PALABRAS_CIERRE = /[a-z0-9]{2,}/g;
+var RE_PEDISTE_CIERRE = /(?:^|\n)\s*(?:[-*]\s*)?\*{0,2}pediste\*{0,2}\s*:\s*([^\n]+)/i;
+var RE_CTA_AWTOMIC = /\bcuenta\s+awtomic\b/i;
+var RE_PESTANA_TXT = /\[pestana\s+([\w\/#-]+)\]/i;
+var RE_CLON_PREF = /^[a-z]\//;
+var RE_NO_ALNUM = /[^a-z0-9]/g;
+var RE_ORDEN_PREF = /^\s*orden\s*:\s*([\s\S]+)$/i;
+var RE_PESTANA_INI = /^\[pestana\s+[\w\/#-]+\]/i;
+var RE_TAB_TICKET = /<!--tab-ticket:/i;
+var RE_ERR_RED = /failed to fetch|networkerror|load failed|network/i;
 function ticketsEnTexto(s){
   var out = [], vistosT = {}, m;
   RE_TICKET_TXT.lastIndex = 0;
@@ -85,14 +98,14 @@ var STOP_CIERRE = {
 var CORTAS_CIERRE = {pc:1, ig:1, wa:1, rx:1, ip:1, db:1, pr:1, qa:1, ui:1};
 function normAcentosCierre(s){
   var r = String(s || "").toLowerCase();
-  try{ r = r.normalize("NFD").replace(/[\u0300-\u036f]/g, ""); }catch(x){}
+  try{ r = r.normalize("NFD").replace(RE_DIACRITICOS, ""); }catch(x){}
   return r;
 }
 function palabrasCierre(s){
   var lim = normAcentosCierre(s)
-    .replace(/\[(?:modelo|toca|contexto|pestana|hilo)[^\]]*\]/g, " ")
-    .replace(/\[facundo toco la caja[^\]]*\]/g, " ");
-  var ws = lim.match(/[a-z0-9]{2,}/g) || [], out = [], vistosW = {};
+    .replace(RE_TAG_BRACKET_CIERRE, " ")
+    .replace(RE_CAJA_TOCO_CIERRE, " ");
+  var ws = lim.match(RE_PALABRAS_CIERRE) || [], out = [], vistosW = {};
   for(var i = 0; i < ws.length; i++){
     var w = ws[i];
     if(STOP_CIERRE[w] || vistosW[w]) continue;
@@ -105,7 +118,7 @@ function palabrasCierre(s){
 function _prepCuerpoCierre(cuerpo){
   var cNorm = normAcentosCierre(cuerpo);
   if(!cNorm) return null;
-  var mPed = /(?:^|\n)\s*(?:[-*]\s*)?\*{0,2}pediste\*{0,2}\s*:\s*([^\n]+)/i.exec(cuerpo || "");
+  var mPed = RE_PEDISTE_CIERRE.exec(cuerpo || "");
   return {cNorm: cNorm, pedNorm: mPed ? normAcentosCierre(mPed[1]) : ""};
 }
 function puntajeCierreOrden(candSlug, candTexto, cuerpo, prep){
@@ -177,10 +190,10 @@ function temaCierreTarea(m, listaMsgs, _univ, _pc){
   var slug = pc.slug, cuerpo = String(pc.cuerpo || ""), cuerpoBajo = cuerpo.toLowerCase(), etq = String(pc.etiqueta || "");
   var prepCuerpo = !slug ? _prepCuerpoCierre(cuerpo) : null;
   var tickets = ticketsEnTexto((slug || "") + " " + cuerpo);
-  var ctaTema = /\bcuenta\s+awtomic\b/i.test(etq) ? "awtomic" : null;
+  var ctaTema = RE_CTA_AWTOMIC.test(etq) ? "awtomic" : null;
   var rutaTema = temaRutaEnCuerpo(cuerpo);
   var cuerpoTema = rutaTema || clasificar(cuerpo).tema;
-  var universo = _univ || _armarUniversoCierre((listaMsgs && listaMsgs.length) ? listaMsgs.slice() : ctx.msgs.concat(ctx.msgsCom || []));
+  var universo = _univ || _armarUniversoCierre((listaMsgs && listaMsgs.length) ? listaMsgs : null);
   var tsM = fecha(m.iso) || Infinity;
   var candPorTicket = null, candPorTema = null;
   var mejorTextoTema = null, mejorTextoPts = 0;
@@ -243,7 +256,7 @@ function temaCierreTarea(m, listaMsgs, _univ, _pc){
         if(!f) continue;
         var fSlug = String(f.slug || f.nombre || "").trim().toLowerCase();
         var fTxt = String(f.completo || f.texto || "");
-        var mpF = /\[pestana\s+([\w\/#-]+)\]/i.exec(fTxt);
+        var mpF = RE_PESTANA_TXT.exec(fTxt);
         var fDest = (mpF && esTema(mpF[1])) ? normTema(mpF[1]) : ((f.pestana && esTema(f.pestana)) ? normTema(f.pestana) : ((f.tema && esTema(f.tema)) ? normTema(f.tema) : null));
         var coincide = false;
         if(slug && fSlug && (fSlug === slug || fSlug.indexOf(slug) === 0 || slug.indexOf(fSlug) === 0)) coincide = true;
@@ -284,12 +297,12 @@ function temaCierreTarea(m, listaMsgs, _univ, _pc){
       var tkClon = ((typeof ticketDeTema === "function") ? ticketDeTema(ct) : null)
                    || (infoClon && (infoClon.nombre || infoClon.ticket)) || "";
       var visRaw = (typeof ctx.CLON_VIS !== "undefined" && ctx.CLON_VIS && ctx.CLON_VIS[ct]) ? String(ctx.CLON_VIS[ct]) : "";
-      var visClon = visRaw ? visRaw.toLowerCase().replace(/^[a-z]\//, "").replace(/[^a-z0-9]/g, "") : null;
+      var visClon = visRaw ? visRaw.toLowerCase().replace(RE_CLON_PREF, "").replace(RE_NO_ALNUM, "") : null;
       var tksClon = ticketsEnTexto(String(tkClon) + " " + visRaw);
       for(var tkIdx = 0; tkIdx < tickets.length; tkIdx++){
         var tkNorm = tickets[tkIdx];
         if(tksClon.indexOf(tkNorm) >= 0
-           || (tkClon && String(tkClon).toLowerCase().replace(/[^a-z0-9]/g, "") === tkNorm)
+           || (tkClon && String(tkClon).toLowerCase().replace(RE_NO_ALNUM, "") === tkNorm)
            || (visClon && visClon === tkNorm)){
           return normTema(ct);
         }
@@ -447,16 +460,21 @@ function mezclar(){
   if(lleNuevas){ guardarCache(); publicarTabs(); }
   var dueno = duenosFila(histKeys);
   histKeys.forEach(function(t){
-    var l = (ctx.msgsHist[t] || []).filter(function(m){ return !m.fila || dueno[m.fila] === m; });
+    var raw = ctx.msgsHist[t] || [], cae = false;
+    for(var ri = 0; ri < raw.length; ri++){
+      if(raw[ri].fila && dueno[raw[ri].fila] !== raw[ri]){ cae = true; break; }
+    }
+    var l = cae ? raw.filter(function(m){ return !m.fila || dueno[m.fila] === m; }) : raw;
     if(l.length) listas.push(l);
-    l.forEach(function(m){
+    for(var li = 0; li < l.length; li++){
+      var m = l[li];
       histReales.push(m);
       var item = {ts: fecha(m.iso), tema: normTema(m.tag || m.tema || t || ""), ts_resp: m.ts_resp || 0, usado: false};
       var k = claveMsg(m);
       (porClave[k] = porClave[k] || []).push(item);
       var kc = claveCierreMsg(m);
       if(kc) (porClave[kc] = porClave[kc] || []).push({ts: item.ts, tema: item.tema, ts_resp: 0, cierre: true, usado: false});
-    });
+    }
   });
   function temaCompatibleDedup(hTema, mTema){
     if(!mTema || mTema === AUTO || !hTema || hTema === AUTO) return true;
@@ -528,21 +546,31 @@ function sinDobles(l){
       if(ta && tb && Math.abs(ta - tb) > 30000) return false;
     }
     if(a.pregunta && b.pregunta){
-      var pa = String(a.pregunta).replace(/\s+/g, " ").trim().toLowerCase();
-      var pb = String(b.pregunta).replace(/\s+/g, " ").trim().toLowerCase();
+      var pa = String(a.pregunta).replace(RE_ESPACIOS, " ").trim().toLowerCase();
+      var pb = String(b.pregunta).replace(RE_ESPACIOS, " ").trim().toLowerCase();
       if(pa && pb && pa !== pb) return false;
     }
     return true;
   }
-  Object.keys(grupos).forEach(function(k){
-    var g = grupos[k], nube = g.filter(function(i){ return l[i].nodo === "cloud"; });
-    if(g.length < 2 || !nube.length) return;
-    g.forEach(function(i){
-      if(l[i].nodo === "cloud") return;
-      var t = fecha(l[i].iso);
-      if(nube.some(function(j){ return Math.abs(fecha(l[j].iso) - t) < DOBLE_MS && mismaPreguntaDoble(l[i], l[j]); })){ fuera[i] = true; hayFuera = true; }
-    });
-  });
+  for(var k in grupos){
+    var g = grupos[k];
+    if(g.length < 2) continue;
+    var nube = [], nubeTs = [];
+    for(var gi = 0; gi < g.length; gi++){
+      if(l[g[gi]].nodo === "cloud"){ nube.push(g[gi]); nubeTs.push(fecha(l[g[gi]].iso)); }
+    }
+    if(!nube.length) continue;
+    for(var gj = 0; gj < g.length; gj++){
+      var idxG = g[gj];
+      if(l[idxG].nodo === "cloud") continue;
+      var t = fecha(l[idxG].iso);
+      for(var ni = 0; ni < nube.length; ni++){
+        if(Math.abs(nubeTs[ni] - t) < DOBLE_MS && mismaPreguntaDoble(l[idxG], l[nube[ni]])){
+          fuera[idxG] = true; hayFuera = true; break;
+        }
+      }
+    }
+  }
   return hayFuera ? l.filter(function(m, i){ return !fuera[i]; }) : l;
 }
 var RE_META = /^\s*<!--nodo:([^>]*?)-->\s*\n?/, RE_NODO_VIEJO = /^((?:\s*\[[\w\/#-]+\])?)\s*\[(mac|cloud|nube)\]\s*/i;
@@ -578,12 +606,12 @@ function modeloCorto(s){
 // ---------- mandar ----------
 function cuerpoMsg(texto, tema, crudo, tsEnvio){
   var ya = RE_TEMA.test(texto);
-  var mOrd = (!crudo && tema && tema !== AUTO) ? /^\s*orden\s*:\s*([\s\S]+)$/i.exec(texto || "") : null;
+  var mOrd = (!crudo && tema && tema !== AUTO) ? RE_ORDEN_PREF.exec(texto || "") : null;
   var base;
   if(mOrd){
     var rOrd = mOrd[1].trim(), tNorm = normTema(tema);
     var prefOrd = "[pestana " + tNorm + "] tema " + (esClon(tNorm) ? baseTema(tNorm) : tNorm) + ": ";
-    if(/^\[pestana\s+[\w\/#-]+\]/i.test(rOrd)) base = "orden: " + rOrd;
+    if(RE_PESTANA_INI.test(rOrd)) base = "orden: " + rOrd;
     else if(RE_TEMA.test(rOrd)) base = "orden: [pestana " + tNorm + "] " + rOrd;
     else base = "orden: " + prefOrd + rOrd;
   }else{
@@ -591,7 +619,7 @@ function cuerpoMsg(texto, tema, crudo, tsEnvio){
   }
   var tkPend = (typeof clonesMod !== "undefined" && clonesMod && clonesMod.ticketPendienteDe)
     ? clonesMod.ticketPendienteDe(tema) : null;
-  var metaTk = (tkPend && !/<!--tab-ticket:/i.test(base)) ? ("\n<!--tab-ticket:" + tkPend + "-->") : "";
+  var metaTk = (tkPend && !RE_TAB_TICKET.test(base)) ? ("\n<!--tab-ticket:" + tkPend + "-->") : "";
   return base + metaTk + "\n" + marcaEnviado(tsEnvio) + "\n" + marcaDesde();
 }
 
@@ -604,10 +632,18 @@ function alEnviar(x, fn){
                            function(e){ var r = {ok: false, motivo: (e && e.message) || "error"};
                                         fn(false, r); return r; });
 }
-function _limpiarCajaEnvio(texto, tema, caja){
+function _limpiarTxtSiIgual(texto){
   if(txt.value.trim() === texto){ txt.value = ""; txt.style.height = ""; }
+}
+function _limpiarCajaEnvio(texto, tema, caja){
+  _limpiarTxtSiIgual(texto);
   borrarBorrador(tema);
   if(caja && caja !== tema) borrarBorrador(caja);
+}
+function _encolarEspera(texto, tema, cuerpo, caja, aparte, esCaja, motivo, motivoSalida){
+  if(!aparte && !esCaja) _limpiarCajaEnvio(texto, tema, caja);
+  guardarSalida(texto, tema, cuerpo, motivoSalida);
+  return Promise.resolve({ok: true, via: "espera", motivo: motivo});
 }
 function mandar(texto, tema, crudo, tsEnvio){
   texto = (texto || "").trim();
@@ -623,16 +659,8 @@ function mandar(texto, tema, crudo, tsEnvio){
   var cuerpo = cuerpoMsg(texto, tema, crudo, tsEnvio);
   var caja = ctx.temaCaja;
   ultimoTexto = texto; ultimoTs = Date.now();
-  if(Date.now() < ctx.frenoHasta){
-    if(!aparte && !esCaja) _limpiarCajaEnvio(texto, tema, caja);
-    guardarSalida(texto, tema, cuerpo);
-    return Promise.resolve({ok: true, via: "espera", motivo: "github frenado"});
-  }
-  if(sinRed()){
-    if(!aparte && !esCaja) _limpiarCajaEnvio(texto, tema, caja);
-    guardarSalida(texto, tema, cuerpo, "red");
-    return Promise.resolve({ok: true, via: "espera", motivo: "sin conexión"});
-  }
+  if(Date.now() < ctx.frenoHasta) return _encolarEspera(texto, tema, cuerpo, caja, aparte, esCaja, "github frenado");
+  if(sinRed()) return _encolarEspera(texto, tema, cuerpo, caja, aparte, esCaja, "sin conexión", "red");
   ctx.enviando++;
   if(!aparte && !esCaja) subioAManoSoltar();
   $("mandar").disabled = true;
@@ -703,7 +731,7 @@ function mandar(texto, tema, crudo, tsEnvio){
 
 var saliendo = false;
 function sinRed(){ return typeof navigator !== "undefined" && navigator.onLine === false; }
-function errRed(e){ return !!e && (e.name === "TypeError" || /failed to fetch|networkerror|load failed|network/i.test(e.message || "")); }
+function errRed(e){ return !!e && (e.name === "TypeError" || RE_ERR_RED.test(e.message || "")); }
 function guardarSalida(texto, tema, cuerpo, motivo){
   salida.push({texto: texto, tema: tema, cuerpo: cuerpo, ts: Date.now()});
   try{ localStorage.setItem("agente_salida", JSON.stringify(salida)); }catch(x){}
@@ -765,12 +793,8 @@ function enviarMensaje(texto){
   if(ctx.adjunto) return mandarAdjunto(texto, (ctx.adjunto && ctx.adjunto.tema) || temaActivo());
   if(ctx.cierreGrab) return ctx.cierreGrab.then(function(){ if(ctx.adjunto) return mandarAdjunto(texto, (ctx.adjunto && ctx.adjunto.tema) || temaActivo()); if(texto) return enviarMensaje(texto); });
   if(!texto) return;
-  if(cmdLocal(texto)){ if(txt.value.trim() === texto){ txt.value = ""; txt.style.height = ""; } return; }
-  if(ticketNorm(texto)){
-    if(txt.value.trim() === texto){ txt.value = ""; txt.style.height = ""; }
-    clonTicket(texto);
-    return;
-  }
+  if(cmdLocal(texto)){ _limpiarTxtSiIgual(texto); return; }
+  if(ticketNorm(texto)){ _limpiarTxtSiIgual(texto); clonTicket(texto); return; }
   if(RE_CRUDO.test(texto)){ mandar(texto, temaActivo(), true); return; }
   var activo = temaActivo(), c = clasificar(texto);
   if(c.fuente === "prefijo"){
@@ -873,8 +897,13 @@ function cmdAbrir(){
     ((l || {}).grupos || []).forEach(function(g){ n += (g.comandos || []).length; });
     return {titulo: "comandos sin modelo", cuenta: n ? String(n) : "", cuerpo: cmdCuerpo(l)};
   };
+  var firma0 = cmdLista ? JSON.stringify(cmdLista) : "";
   var r = cmdModal.abrir(pintar(cmdLista));
-  cmdCargar().then(function(l){ if(cmdModal.abierto && l) cmdModal.pintar(pintar(l)); });
+  cmdCargar().then(function(l){
+    if(!cmdModal.abierto || !l) return;
+    var firma1 = JSON.stringify(l);
+    if(firma1 !== firma0) cmdModal.pintar(pintar(l));
+  });
   return r;
 }
 

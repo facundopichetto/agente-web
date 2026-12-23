@@ -168,6 +168,47 @@ function tjChipsSpec(c, e){
   return out;
 }
 function _tjMismo(t){ return String(t || "").trim().toLowerCase(); }
+function _tjStopProp(ev){ ev.stopPropagation(); }
+function _tjLinkEx(el, href){
+  el.href = href; el.target = "_blank"; el.rel = "noopener";
+  el.addEventListener("click", _tjStopProp);
+}
+function _tjGuardarBuffer(clave, url, img, listo){
+  var prev = tjBuffer[clave];
+  if(prev && prev.img && prev.img !== img){
+    prev.img.onload = prev.img.onerror = null;
+    prev.img.src = "";
+  }
+  tjBuffer[clave] = {url: url, img: img, listo: !!listo};
+}
+function _tjPonerFoto(c, r, rutaLimpia, rutaOrig){
+  var prev = c.fotos || [], out = [r];
+  for(var i = 0; i < prev.length; i++){
+    var x = prev[i], xl = (x || "").split("?")[0];
+    if(xl !== rutaLimpia && x !== rutaOrig && x !== r && !/^https?:/i.test(x)) out.push(x);
+  }
+  c.fotos = out;
+}
+function _tjRepintarSiActual(c){
+  var a = tjActual();
+  if(a && String(a.id) === String(c.id)) tjPintar();
+}
+function _tjContarHist(e){
+  if(!e) return 0;
+  var hs = sel.tjHistorial || [], col = e.coleccion, n = 0;
+  for(var i = 0; i < hs.length; i++) if(hs[i].col === col) n++;
+  return n;
+}
+function _tjHayEnviado(e){
+  if(!e) return false;
+  var en = sel.tjEnviados || [], col = e.coleccion, ses = sel.sesion || "";
+  for(var i = 0; i < en.length; i++) if(en[i].col === col && en[i].ses === ses) return true;
+  return false;
+}
+function _tjRegistroVoto(h){
+  return {id: lidNuevo(), tipo: "tarjeta", ts: h.ts || Date.now(), candidata_id: h.c.id, cuenta: h.c.cuenta || "",
+          decision: h.q, texto: h.txt || "", sesion: sel.sesion || ""};
+}
 function _tjUrlCacheada(foto){
   var buf = tjBuffer[foto];
   return (buf && buf.listo) ? buf.url : (imgUrls[foto] || imgUrls[srcBuzon(foto)] || (/^(https?:|data:)/i.test(foto) ? foto : null));
@@ -192,8 +233,7 @@ function tjFicha(e, c){
   if(c.cuenta){
     var k = document.createElement(esLink ? "a" : "span");
     k.className = "tjfcta"; k.textContent = "@" + c.cuenta;
-    if(esLink){ k.href = c.link; k.target = "_blank"; k.rel = "noopener";
-      k.addEventListener("click", function(ev){ ev.stopPropagation(); }); }
+    if(esLink) _tjLinkEx(k, c.link);
     fila.appendChild(k);
   }
   var nom = String(c.titulo || "").trim();
@@ -300,10 +340,10 @@ function tjTecla(ev){
 function tjContar(){
   var e = sel.actual, c = tjActual();
   if(!e) return;
-  if(e.continua){
-    $("selcuenta").textContent = "";
-  } else $("selcuenta").textContent = c ? (sel.tj + 1) + (tjIng(e) ? " of " : " de ") + e.candidatas.length
-                                       : (tjIng(e) ? "done" : "listo");
+  var el = $("selcuenta");
+  var txt = e.continua ? "" : (c ? (sel.tj + 1) + (tjIng(e) ? " of " : " de ") + e.candidatas.length
+                                 : (tjIng(e) ? "done" : "listo"));
+  if(el.textContent !== txt) el.textContent = txt;
 }
 
 // ---------- filtro, apertura y render de tarjetas ----------
@@ -457,12 +497,10 @@ function tjPedirFoto(c, esHD){
             aplicado = true;
             imMem.onload = imMem.onerror = null;
             imgUrls[rutaLimpia] = imgUrls[r] = u;
-            tjBuffer[rutaLimpia] = tjBuffer[r] = {url: u, img: imMem, listo: true};
+            _tjGuardarBuffer(rutaLimpia, u, imMem, true);
+            if(r !== rutaLimpia) _tjGuardarBuffer(r, u, imMem, true);
             tjPodarBuffer();
-            c.fotos = [r].concat((c.fotos || []).filter(function(x){
-              var xl = (x || "").split("?")[0];
-              return xl !== rutaLimpia && x !== j.ruta && x !== r && !/^https?:/i.test(x);
-            }));
+            _tjPonerFoto(c, r, rutaLimpia, j.ruta);
             var a = tjActual();
             if(a && String(a.id) === String(c.id)){
               var t = $("seltarjeta");
@@ -481,39 +519,31 @@ function tjPedirFoto(c, esHD){
           imMem.onload = aplicar;
           imMem.onerror = function(){
             imMem.onload = imMem.onerror = null;
-            var a = tjActual();
-            if(a && String(a.id) === String(c.id)) tjPintar();
+            _tjRepintarSiActual(c);
           };
           imMem.src = u;
           if(imMem.complete && imMem.naturalWidth > 0) aplicar();
         }).catch(function(){
-          var a = tjActual();
-          if(a && String(a.id) === String(c.id)) tjPintar();
+          _tjRepintarSiActual(c);
         });
       } else {
-        c.fotos = [r].concat((c.fotos || []).filter(function(x){
-          var xl = (x || "").split("?")[0];
-          return xl !== rutaLimpia && x !== j.ruta && x !== r && !/^https?:/i.test(x);
-        }));
+        _tjPonerFoto(c, r, rutaLimpia, j.ruta);
         _tjCargarImg(r, false);
-        var a = tjActual();
-        if(a && String(a.id) === String(c.id)) tjPintar();
+        _tjRepintarSiActual(c);
       }
     } else {
       if(j.motivo){ tjFotoMotivo[c.id] = j.motivo; tjPodarMapa(tjFotoMotivo, TJ_FOTO_MAP_TOPE); }
       if(!c.fotos || !c.fotos.length){
         c.foto_pendiente = false; c.sin_foto = true;
       }
-      var a = tjActual();
-      if(a && String(a.id) === String(c.id)) tjPintar();
+      _tjRepintarSiActual(c);
     }
   }).catch(function(){
     delete tjFotoPedida[k];
     if(c.foto_vencida){
       tjFotoPedida[k] = true;
       c.foto_pendiente = false; c.sin_foto = true;
-      var a = tjActual();
-      if(a && String(a.id) === String(c.id)) tjPintar();
+      _tjRepintarSiActual(c);
     }
   });
   return true;
@@ -535,6 +565,7 @@ function tjBajarFoto(id, foto, pp, principal, alFallar){
         var viejo = pp.querySelector("img");
         if(viejo && viejo !== im && viejo.parentNode === pp){
           viejo.src = url;
+          im.src = "";
         } else if(!viejo || viejo === im){
           if(im.parentNode !== pp) pp.appendChild(im);
         }
@@ -564,6 +595,7 @@ function tjBajarFoto(id, foto, pp, principal, alFallar){
       return principal ? tjSinFoto(id, sinReintento) : null;
     }
     setTimeout(function(){
+      if(!viva()) return;
       (lan.base ? Promise.resolve() : probarLan()).then(bajar, bajar);
     }, TJ_REINTENTOS[intento++]);
   }
@@ -573,10 +605,11 @@ function tjNota(){
   var n = $("selnota"), cl = sel.filtro, txt = "";
   if(cl){
     var d = lisCacheLeer();
-    var f = (((movVista(d) || {}).listas) || []).filter(function(x){ return x.clave === cl; })[0];
+    var ls = ((movVista(d) || {}).listas) || [], f = null;
+    for(var i = 0; i < ls.length; i++) if(ls[i].clave === cl){ f = ls[i]; break; }
     if(f && f.foto && f.foto.vieja && f.aviso && f.aviso.motivo) txt = f.aviso.motivo;
   }
-  n.textContent = txt;
+  if(n.textContent !== txt) n.textContent = txt;
   n.classList.toggle("oculta", !txt);
 }
 function tjPintar(){
@@ -597,8 +630,8 @@ function tjPintar(){
   }
   $("seltxt").classList.add("oculta"); $("seltxt").value = "";
   tjContar();
-  var ing = tjIng(e), nv = tjHist(e).length;
-  var atras = nv > 0 || !!lis.origen || (sel.tjEnviados || []).some(function(x){ return x.col === e.coleccion && x.ses === (sel.sesion || ""); }), bk = $("selback");
+  var ing = tjIng(e), nv = _tjContarHist(e);
+  var atras = nv > 0 || !!lis.origen || _tjHayEnviado(e), bk = $("selback");
   var accionesEl = tjBotones(e);
   var _se = $("selextras");
   if(_se && (!_se.classList.contains("oculta") || _se.childNodes.length || _se.getAttribute("data-firma"))){
@@ -614,12 +647,14 @@ function tjPintar(){
     if(b.style.visibility !== visBtn) b.style.visibility = visBtn;
   });
   var cerrarEl = $("selcerrar");
-  cerrarEl.textContent = (ing ? "send" : "enviar") + (nv ? " (" + nv + ")" : "");
-  cerrarEl.style.display = (e.continua && tjPantalla()) ? "none" : "";
+  var cerrarTxt = (ing ? "send" : "enviar") + (nv ? " (" + nv + ")" : "");
+  if(cerrarEl.textContent !== cerrarTxt) cerrarEl.textContent = cerrarTxt;
+  var cerrarDisp = (e.continua && tjPantalla()) ? "none" : "";
+  if(cerrarEl.style.display !== cerrarDisp) cerrarEl.style.display = cerrarDisp;
   bk.classList.remove("oculta");
   bk.classList.toggle("apagado", !atras);
   if(c) tjFocoAsegurar();
-  bk.disabled = !atras;
+  if(bk.disabled !== !atras) bk.disabled = !atras;
   if(!c && e && e.circular && sel.tj > 0 && (e.candidatas || []).length){
     sel.tj = 0;
     return tjPintar();
@@ -757,7 +792,7 @@ function tjPintar(){
   if(c.cuenta){
     var lk = c.link && /^https:\/\//.test(c.link), k = document.createElement(lk ? "a" : "span");
     k.className = "tjcta"; k.textContent = "@" + c.cuenta;
-    if(lk){ k.href = c.link; k.target = "_blank"; k.rel = "noopener"; k.addEventListener("click", function(ev){ ev.stopPropagation(); }); }
+    if(lk) _tjLinkEx(k, c.link);
     nom.appendChild(k);
   }
   info.appendChild(nom);
@@ -765,7 +800,7 @@ function tjPintar(){
   function chip(txt, cls, href){
     var lk = href && /^https:\/\//.test(href), x = document.createElement(lk ? "a" : "span");
     x.className = "tjchip " + (cls || ""); x.textContent = txt;
-    if(lk){ x.href = href; x.target = "_blank"; x.rel = "noopener"; x.addEventListener("click", function(ev){ ev.stopPropagation(); }); }
+    if(lk) _tjLinkEx(x, href);
     est.appendChild(x); return x;
   }
   tjChipsSpec(c, e).forEach(function(b){ chip(b.texto, b.cls, b.href || ""); });
@@ -821,7 +856,7 @@ function tjVoto(e, c, q, txt){
   }
   if(i >= 0) hs.splice(i, 1);
   hs.push({col: e.coleccion, c: c, q: q, txt: txt || "", ts: Date.now()});
-  sel.tjVotos = tjHist(e).length;
+  sel.tjVotos = _tjContarHist(e);
   tjSubirViejos(e);
   movPoner(e, c, q);
   if(!tjSigueEnLista(e, q)){
@@ -856,8 +891,7 @@ function tjVotando(e){
 var tjVotandoYa = {};
 var TJ_VENTANA = 2, tjVentanaExplicita = false;
 function tjEnviarVoto(e, h){
-  var r = {id: lidNuevo(), tipo: "tarjeta", ts: h.ts || Date.now(), candidata_id: h.c.id, cuenta: h.c.cuenta || "",
-           decision: h.q, texto: h.txt || "", sesion: sel.sesion || ""};
+  var r = _tjRegistroVoto(h);
   var pend = selLeer("pend", []); pend.push({col: e.coleccion, lista: selListaDe(e.coleccion), r: r}); selEscribir("pend", pend);
   filaMarcar(e.coleccion, h.c.id);
   (sel.sesionVotos = sel.sesionVotos || []).push(h.c.id);
@@ -870,11 +904,15 @@ function tjEnviarVoto(e, h){
 }
 function tjSubirViejos(e){
   if(!e || !e.continua) return 0;
-  var hs = tjHist(e), sobran = hs.length - TJ_VENTANA;
+  var sobran = _tjContarHist(e) - TJ_VENTANA;
   if(sobran <= 0) return 0;
-  var salir = hs.slice(0, sobran);
-  sel.tjHistorial = (sel.tjHistorial || []).filter(function(x){ return salir.indexOf(x) < 0; });
-  for(var i = 0; i < salir.length; i++) tjEnviarVoto(e, salir[i]);
+  var hs = sel.tjHistorial || [], col = e.coleccion, salir = [], queda = [];
+  for(var i = 0; i < hs.length; i++){
+    if(hs[i].col === col && salir.length < sobran) salir.push(hs[i]);
+    else queda.push(hs[i]);
+  }
+  sel.tjHistorial = queda;
+  for(var j = 0; j < salir.length; j++) tjEnviarVoto(e, salir[j]);
   return salir.length;
 }
 function tjDeshacerEnviado(e){
@@ -891,7 +929,7 @@ function tjDeshacerEnviado(e){
   delete salioSet(e.coleccion, sel.filtro)[c.id];
   movSacar(c.id);
   sel.tj = tjReinsertar(e, c);
-  sel.tjVotos = tjHist(e).length;
+  sel.tjVotos = _tjContarHist(e);
   $("selestado").textContent = salio
     ? "back @" + (c.cuenta || c.id) + ": el " + accion + " ya pudo haber salido, programo el contrario"
     : "back @" + (c.cuenta || c.id) + ": " + (accion ? accion + " cancelado" : "deshecho");
@@ -900,25 +938,22 @@ function tjDeshacerEnviado(e){
   return true;
 }
 function tjRegistros(e){
-  return tjHist(e).map(function(h){
-    return {id: lidNuevo(), tipo: "tarjeta", ts: h.ts || Date.now(), candidata_id: h.c.id, cuenta: h.c.cuenta || "",
-            decision: h.q, texto: h.txt || "", sesion: sel.sesion || ""};
-  });
+  return tjHist(e).map(_tjRegistroVoto);
 }
 function tjSubirLocales(e){
   if(!e || !e.continua) return 0;
   var hist = tjHist(e);
   if(!hist.length) return 0;
-  var regs = hist.map(function(h){
-    return {id: lidNuevo(), tipo: "tarjeta", ts: h.ts || Date.now(), candidata_id: h.c.id, cuenta: h.c.cuenta || "",
-            decision: h.q, texto: h.txt || "", sesion: sel.sesion || ""};
-  });
+  var regs = hist.map(_tjRegistroVoto);
   var pend = selLeer("pend", []), li = selListaDe(e.coleccion);
-  regs.forEach(function(r){ pend.push({col: e.coleccion, lista: li, r: r}); });
+  var sesV = sel.sesionVotos = sel.sesionVotos || [];
+  for(var i = 0; i < regs.length; i++){
+    pend.push({col: e.coleccion, lista: li, r: regs[i]});
+    filaMarcar(e.coleccion, hist[i].c.id);
+    sesV.push(regs[i].candidata_id);
+  }
   selEscribir("pend", pend);
-  hist.forEach(function(h){ filaMarcar(e.coleccion, h.c.id); });
   sel.tjHistorial = (sel.tjHistorial || []).filter(function(h){ return h.col !== e.coleccion; });
-  sel.sesionVotos = (sel.sesionVotos || []).concat(regs.map(function(r){ return r.candidata_id; }));
   movEnviados(e.coleccion, sel.sesion || "");
   selSubir();
   return regs.length;
@@ -931,7 +966,7 @@ function tjAtras(){
   if(!e) return false;
   while(i >= 0 && hs[i].col !== e.coleccion) i--;
   if(i < 0){
-    if(e.continua && (sel.tjEnviados || []).some(function(x){ return x.col === e.coleccion && x.ses === (sel.sesion || ""); })){
+    if(e.continua && _tjHayEnviado(e)){
       if(Date.now() - (sel.tjAtrasUlt || 0) < TJ_BACK_MS) return false;
       sel.tjAtrasUlt = Date.now();
       return tjDeshacerEnviado(e);
@@ -955,7 +990,7 @@ function tjAtras(){
     selSubirPronto();
   }
   sel.tj = tjReinsertar(e, c);
-  sel.tjVotos = tjHist(e).length;
+  sel.tjVotos = _tjContarHist(e);
   $("selestado").textContent = "back @" + (c.cuenta || c.id);
   tjPintar();
   return true;
@@ -983,7 +1018,7 @@ function tjPodarBuffer(){
 function _tjCargarImg(f, limpiarPre){
   bajarImagen(f).then(function(url){
     var im = new Image();
-    tjBuffer[f] = {url: url, img: im, listo: false};
+    _tjGuardarBuffer(f, url, im, false);
     tjPodarBuffer();
     im.onload = function(){
       im.onload = im.onerror = null;
@@ -1112,10 +1147,17 @@ function tjSwSoltar(dx, ancho, ok, dy){
       $("selaceptar").addEventListener("click", selAceptar);
       $("selmandar").addEventListener("click", selEnviarTexto);
       $("selcerrar").addEventListener("click", selEnviar);
-      $("seltxt").addEventListener("input", selTxtCrecer);
-      $("seltxt").addEventListener("focus", function(){
-        function ver(){ ajustarAlto(); selTxtCrecer(); try { $("seltxt").scrollIntoView({block: "nearest"}); } catch(_){} }
-        ver(); setTimeout(ver, 150); setTimeout(ver, 400);
+      var selTxtEl = $("seltxt"), selTxtT1 = 0, selTxtT2 = 0;
+      function _limpiarSelTxtTimers(){
+        if(selTxtT1){ clearTimeout(selTxtT1); selTxtT1 = 0; }
+        if(selTxtT2){ clearTimeout(selTxtT2); selTxtT2 = 0; }
+      }
+      selTxtEl.addEventListener("input", selTxtCrecer);
+      selTxtEl.addEventListener("blur", _limpiarSelTxtTimers);
+      selTxtEl.addEventListener("focus", function(){
+        _limpiarSelTxtTimers();
+        function ver(){ ajustarAlto(); selTxtCrecer(); try { selTxtEl.scrollIntoView({block: "nearest"}); } catch(_){} }
+        ver(); selTxtT1 = setTimeout(ver, 150); selTxtT2 = setTimeout(ver, 400);
       });
       $("selacciones").addEventListener("click", function(ev){
         var b = ev.target.closest && ev.target.closest(".tjbtn[data-q]");
