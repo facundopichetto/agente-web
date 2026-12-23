@@ -97,6 +97,7 @@
 // ---------- el board por modulos (orden 1793, 2026-09-16: "como las secciones de shopify") ----------
 var MODULOS = ["gasto", "agent", "sombra", "seguidores", "igcola", "claves", "madrugada", "cadenas", "inversiones", "standup"];
 var MOD_DATOS = {gasto: "gasto", agent: "agente"};
+var MOD_TITULOS = {agent: "queue", gasto: "MODELS"};
 var mods = {}, modsVer = {}, modsTimers = {}, modsError = {}, modCargando = null, modsCargas = 0;
 var visibleForzada = false;
 
@@ -256,7 +257,7 @@ function modDatos(clave){
 function modHtml(clave){
   var m = mods[clave];
   if(m) return m.html(modDatos(clave));
-  return C.caja(clave, "", modsError[clave] ? '<span class="r">' + esc(modsError[clave]) + "</span>"
+  return C.caja(MOD_TITULOS[clave] || clave, "", modsError[clave] ? '<span class="r">' + esc(modsError[clave]) + "</span>"
                                             : C.vacio("cargando..."), false, clave);
 }
 function repintarMod(clave, v){
@@ -381,7 +382,8 @@ function pintarWidgets(d, err){
     var ocBuf = new Array(ocultas.length);
     for(var oi = 0; oi < ocultas.length; oi++){
       var oc = esc(ocultas[oi]);
-      ocBuf[oi] = '<button class="wbtn oc" type="button" data-mostrar="' + oc + '" title="volver a mostrarlo">' + oc + "</button>";
+      var ocTit = esc(MOD_TITULOS[ocultas[oi]] || ocultas[oi]);
+      ocBuf[oi] = '<button class="wbtn oc" type="button" data-mostrar="' + oc + '" title="volver a mostrarlo">' + ocTit + "</button>";
     }
     ocultasHtml = " · ocultos: " + ocBuf.join(" ");
   }
