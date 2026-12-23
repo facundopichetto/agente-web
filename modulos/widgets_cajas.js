@@ -141,7 +141,7 @@ function barraUso(b){
          '<span class="ub-p" ' + est + ">" + (pct === null ? "?" : Math.round(pct)) + "%</span></div>";
 }
 
-// ---------- server (la geekom `claudio`) ----------
+// ---------- server (la geekom FLOS) ----------
 function bytes(n){
   if(n === null || n === undefined) return "?";
   var u = ["b", "kb", "mb", "gb", "tb"], i = 0;
@@ -184,7 +184,7 @@ function cajaServer(s){
     '<span class="v">&darr;' + bytes(red.rx_s) + "/s</span> " +
     '<span class="c">&uarr;' + bytes(red.tx_s) + "/s</span>" +
     (thr.mbps ? '  <span class="g">mac&rarr;server</span> <span class="m b">' + thr.mbps + " mbps</span>" : ""));
-  filas.push('<span class="g">agente</span> ' +
+  filas.push('<span class="g">FLOS</span> ' +
     (s.agente ? '<span class="v b">corriendo</span>' : '<span class="r b">parado</span>') +
     (s.throughput && s.throughput.ts ? '  <span class="g">medido hace ' + hace(s.throughput.ts) + "</span>" : ""));
   var e = s.etapa || {};

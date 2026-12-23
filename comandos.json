@@ -227,7 +227,7 @@
     },
     {
      "cmd": "cuenta",
-     "que": "qué cuenta de claude está activa",
+     "que": "cuál es la cuenta activa",
      "escribe": null,
      "offline": "cola"
     },
@@ -263,7 +263,7 @@
     },
     {
      "cmd": "login cuenta",
-     "que": "arranca el login de claude de esa cuenta",
+     "que": "arranca el login del motor principal de esa cuenta",
      "escribe": "login ",
      "offline": "cola"
     },
@@ -551,7 +551,7 @@
     },
     {
      "cmd": "urgente: texto",
-     "que": "apaga el simulacro y lo contesta claude",
+     "que": "apaga el simulacro y lo contesta el motor principal",
      "escribe": "urgente: ",
      "offline": "cola"
     },

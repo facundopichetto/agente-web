@@ -531,7 +531,7 @@ function modalDe(o){
       (d.min || d.min === 0 ? '\n<span class="g">corriendo hace</span> ' + d.min + " min" : "") +
       (d.chrome ? '\n<span class="g">con chrome</span>' : "") +
       (d.motivo ? '\n\n<span class="g">' + esc(d.motivo) + "</span>" : "");
-    m.acciones.push(accHablar(o, "lo que esta corriendo ahora con " + (d.modelo || "claude")));
+    m.acciones.push(accHablar(o, "lo que esta corriendo ahora con " + (d.modelo || "motor principal")));
   } else if(o.tipo === "catbackup"){
     var v = d.veredicto || {};
     m.titulo = "backup: categoria " + d.cat;
@@ -572,7 +572,7 @@ function modalDe(o){
     m.acciones.push(["ver el uso ahora", function(){ actuar(tema, "usage", true); }, true]);
     m.acciones.push(accHablar(o, "el reparto de cuentas"));
   } else if(o.tipo === "cuenta"){
-    m.titulo = "cuenta de claude: " + d.nombre;
+    m.titulo = (d.activa ? "cuenta activa: " : "cuenta: ") + d.nombre;
     m.cuerpo = (d.activa ? '<span class="v">es la cuenta que usa FLOS ahora</span>'
                          : '<span class="g">no es la cuenta activa</span>') +
       (d.barras || []).map(function(b){
@@ -597,7 +597,7 @@ function modalDe(o){
       '  <span class="g">disco</span> ' + bytes((d.disco || {}).usado) + " / " + bytes((d.disco || {}).total) +
       '\n<span class="g">red</span> \u2193' + bytes((d.red || {}).rx_s) + "/s \u2191" + bytes((d.red || {}).tx_s) + "/s" +
       ((d.throughput || {}).mbps ? '  <span class="g">mac\u2192server</span> ' + d.throughput.mbps + " mbps" : "") +
-      '  <span class="g">agente</span> ' + (d.agente ? "corriendo" : "parado") +
+      '  <span class="g">FLOS</span> ' + (d.agente ? "corriendo" : "parado") +
       ((d.etapa || {}).titulo ? '\n\n<span class="a">' + esc(d.etapa.titulo) + "</span>\n" +
         (d.etapa.puntos || []).map(function(x){ return "· " + esc(x); }).join("\n") : "") +
       ((d.esperando || []).length ? '\n\n<span class="g">esperando a facundo</span>\n' +
@@ -626,7 +626,7 @@ function modalDe(o){
       (d.corriendo !== null && d.corriendo !== undefined
         ? '\n<span class="g">tareas</span> ' + d.corriendo + " corriendo" +
           (d.cola !== null && d.cola !== undefined ? " \u00b7 " + d.cola + " en cola" : "") : "") +
-      (d.cuenta ? '\n<span class="g">cuenta claude</span> <span class="c">' + esc(d.cuenta) + "</span>" +
+      (d.cuenta ? '\n<span class="g">cuenta activa</span> <span class="c">' + esc(d.cuenta) + "</span>" +
         (d.uso_pct !== null && d.uso_pct !== undefined ? '  <span class="g">uso</span> ' + d.uso_pct + "%" : "") : "") +
       (d.porque ? '\n<span class="g">' + esc(d.porque) + "</span>" : "") +
       (d.host ? '\n<span class="g">host</span> ' + esc(d.host) : "") +
