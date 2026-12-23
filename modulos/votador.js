@@ -178,13 +178,94 @@ function _tjLinkEx(el, href){
   el.href = href; el.target = "_blank"; el.rel = "noopener";
   el.addEventListener("click", _tjStopProp);
 }
+var TJ_REINTENTOS = [1000, 3000];
+var TJ_BUFFER_TOPE = 32;   // 7494: cota ajustada de bitmaps decodificados (6 precargadas + 2 atras + margen)
+var tjPre = {};
+var tjBuffer = {};
+function _tjSoltarImg(im){
+  if(!im) return;
+  im.onload = im.onerror = null;
+  im.removeAttribute("src");
+}
 function _tjGuardarBuffer(clave, url, img, listo){
   var prev = tjBuffer[clave];
-  if(prev && prev.img && prev.img !== img){
-    prev.img.onload = prev.img.onerror = null;
-    prev.img.src = "";
-  }
+  if(prev && prev.img && prev.img !== img) _tjSoltarImg(prev.img);
   tjBuffer[clave] = {url: url, img: img, listo: !!listo};
+}
+function _tjLimpiarBuffer(){
+  var ks = Object.keys(tjBuffer);
+  for(var i = 0; i < ks.length; i++){
+    var en = tjBuffer[ks[i]];
+    if(en && en.img) _tjSoltarImg(en.img);
+  }
+  tjBuffer = {};
+  tjPre = {};
+  tjFotoPedida = {};
+  tjFotoMotivo = {};
+}
+function tjPodarBuffer(){
+  var ks = Object.keys(tjBuffer);
+  if(ks.length <= TJ_BUFFER_TOPE) return;
+  var act = tjActual(), activas = {};
+  if(act && act.fotos) act.fotos.forEach(function(u){ activas[u] = true; });
+  var sobran = ks.length - TJ_BUFFER_TOPE;
+  for(var i = 0; i < ks.length && sobran > 0; i++){
+    var k = ks[i];
+    if(activas[k]) continue;
+    var en = tjBuffer[k];
+    if(en && en.img) _tjSoltarImg(en.img);
+    delete tjBuffer[k];
+    delete tjPre[k];
+    sobran--;
+  }
+}
+function _tjCargarImg(f, limpiarPre){
+  bajarImagen(f).then(function(url){
+    var im = new Image();
+    _tjGuardarBuffer(f, url, im, false);
+    tjPodarBuffer();
+    im.onload = function(){
+      im.onload = im.onerror = null;
+      if(tjBuffer[f]) tjBuffer[f].listo = true;
+    };
+    im.onerror = function(){
+      _tjSoltarImg(im);
+      delete tjBuffer[f];
+      if(limpiarPre) delete tjPre[f];
+    };
+    im.src = url;
+    if(im.complete && im.naturalWidth > 0){
+      im.onload = im.onerror = null;
+      if(tjBuffer[f]) tjBuffer[f].listo = true;
+    }
+  }).catch(function(){
+    delete tjBuffer[f];
+    if(limpiarPre) delete tjPre[f];
+  });
+}
+function tjBufferearFoto(f){
+  if(!f || (tjBuffer[f] && tjBuffer[f].listo)) return false;
+  _tjCargarImg(f, false);
+  return true;
+}
+function tjPrecargar(e, i){
+  var pedidas = [];
+  if(!e || !e.candidatas) return pedidas;
+  for(var k = i + 1; k <= i + 2 && k < e.candidatas.length; k++){
+    var candK = e.candidatas[k];
+    var f = candK && candK.fotos && candK.fotos[0];
+    if(!f || tjPre[f]) continue;
+    tjPre[f] = true; pedidas.push(f);
+    _tjCargarImg(f, true);
+  }
+  if(!ctx.lanStub && !ctx.apiStub){
+    for(var m = i + 3; m <= i + 6 && m < e.candidatas.length; m++){
+      var cm = e.candidatas[m];
+      var fm = cm && cm.fotos && cm.fotos[0];
+      if(fm) tjBufferearFoto(fm);
+    }
+  }
+  return pedidas;
 }
 function _tjPonerFoto(c, r, rutaLimpia, rutaOrig){
   var prev = c.fotos || [], out = [r];
@@ -243,7 +324,7 @@ function _tjSoltarFotos(fs){
   if(!fs) return;
   if(fs.__fnPintar){ fs.removeEventListener("scroll", fs.__fnPintar); fs.__fnPintar = null; }
   var imgs = fs.getElementsByTagName("img");
-  for(var i = 0; i < imgs.length; i++) imgs[i].onload = imgs[i].onerror = null;
+  for(var i = 0; i < imgs.length; i++) _tjSoltarImg(imgs[i]);
 }
 function tjFicha(e, c, chips){
   var caja = $("selficha");
@@ -545,8 +626,7 @@ function tjPedirFoto(c, esHD){
           };
           imMem.onload = aplicar;
           imMem.onerror = function(){
-            imMem.onload = imMem.onerror = null;
-            imMem.src = "";
+            _tjSoltarImg(imMem);
             _tjRepintarSiActual(c);
           };
           imMem.src = u;
@@ -599,9 +679,8 @@ function tjBajarFoto(id, foto, pp, principal, alFallar){
         }
       };
       im.onerror = function(){
-        im.onload = im.onerror = null;
         if(im.parentNode === pp) pp.removeChild(im);
-        im.src = "";
+        _tjSoltarImg(im);
         if(!pp.querySelector("img")) pp.classList.remove("confoto");
         pp.__url = null;
         if(!viva()) return;
@@ -779,9 +858,8 @@ function tjPintar(){
           im.src = cachedUrl;
           x.__url = cachedUrl;
           im.onerror = function(){
-            im.onerror = null;
             if(im.parentNode === x) x.removeChild(im);
-            im.src = "";
+            _tjSoltarImg(im);
             x.classList.remove("confoto"); x.__url = null;
             cuadroRoto(x, foto, RE_HTTP_SCH.test(foto));
           };
@@ -1027,75 +1105,6 @@ function tjAtras(){
   $("selestado").textContent = "back @" + (c.cuenta || c.id);
   tjPintar();
   return true;
-}
-var TJ_REINTENTOS = [1000, 3000];
-var TJ_BUFFER_TOPE = 80;   // 7443: cota de memoria para imagenes decodificadas en sesiones largas
-var tjPre = {};
-var tjBuffer = {};
-function tjPodarBuffer(){
-  var ks = Object.keys(tjBuffer);
-  if(ks.length <= TJ_BUFFER_TOPE) return;
-  var act = tjActual(), activas = {};
-  if(act && act.fotos) act.fotos.forEach(function(u){ activas[u] = true; });
-  var sobran = ks.length - TJ_BUFFER_TOPE;
-  for(var i = 0; i < ks.length && sobran > 0; i++){
-    var k = ks[i];
-    if(activas[k]) continue;
-    var en = tjBuffer[k];
-    if(en && en.img){ en.img.onload = en.img.onerror = null; en.img.src = ""; }
-    delete tjBuffer[k];
-    delete tjPre[k];
-    sobran--;
-  }
-}
-function _tjCargarImg(f, limpiarPre){
-  bajarImagen(f).then(function(url){
-    var im = new Image();
-    _tjGuardarBuffer(f, url, im, false);
-    tjPodarBuffer();
-    im.onload = function(){
-      im.onload = im.onerror = null;
-      if(tjBuffer[f]) tjBuffer[f].listo = true;
-    };
-    im.onerror = function(){
-      im.onload = im.onerror = null;
-      im.src = "";
-      delete tjBuffer[f];
-      if(limpiarPre) delete tjPre[f];
-    };
-    im.src = url;
-    if(im.complete && im.naturalWidth > 0){
-      im.onload = im.onerror = null;
-      if(tjBuffer[f]) tjBuffer[f].listo = true;
-    }
-  }).catch(function(){
-    delete tjBuffer[f];
-    if(limpiarPre) delete tjPre[f];
-  });
-}
-function tjBufferearFoto(f){
-  if(!f || (tjBuffer[f] && tjBuffer[f].listo)) return false;
-  _tjCargarImg(f, false);
-  return true;
-}
-function tjPrecargar(e, i){
-  var pedidas = [];
-  if(!e || !e.candidatas) return pedidas;
-  for(var k = i + 1; k <= i + 2 && k < e.candidatas.length; k++){
-    var candK = e.candidatas[k];
-    var f = candK && candK.fotos && candK.fotos[0];
-    if(!f || tjPre[f]) continue;
-    tjPre[f] = true; pedidas.push(f);
-    _tjCargarImg(f, true);
-  }
-  if(!ctx.lanStub && !ctx.apiStub){
-    for(var m = i + 3; m <= i + 6 && m < e.candidatas.length; m++){
-      var cm = e.candidatas[m];
-      var fm = cm && cm.fotos && cm.fotos[0];
-      if(fm) tjBufferearFoto(fm);
-    }
-  }
-  return pedidas;
 }
 function tjSinFoto(id, vencida){
   var e = sel.actual;
@@ -1421,8 +1430,9 @@ function tjSwSoltar(dx, ancho, ok, dy){
         marcadas: vistas.selMarcadas(), abiertas: sel.abiertas.map(function(a){ return a.coleccion; })}; },
       selFlushMin: function(){ return SEL_FLUSH_MIN; },
       selReset: function(){ sel.actual = null; sel.sesion = null; sel.abiertas = []; sel.ignorada = {}; sel.filaDe = {}; sel.tjHistorial = []; sel.tjEnviados = []; sel.agotadas = []; sel.totales = {}; tjVotandoYa = {}; tjVentanaExplicita = false;
+        _tjLimpiarBuffer();
         movs.resetEstado(); listas.resetEstado();
-        var _st = $("seltarjeta"); if(_st){ _st.removeAttribute("data-candidata"); _st.removeAttribute("data-coleccion"); _st.removeAttribute("data-sesion"); _st.textContent = ""; }
+        var _st = $("seltarjeta"); if(_st){ _tjSoltarFotos(_st.querySelector(".tjfotos")); _st.removeAttribute("data-candidata"); _st.removeAttribute("data-coleccion"); _st.removeAttribute("data-sesion"); _st.textContent = ""; }
         ["pend", "hechas", "fila", "cache"].forEach(function(s){ try{ localStorage.removeItem("agente_sel_" + s); }catch(x){} });
         try{ localStorage.removeItem(movs.MOV_LS); }catch(x){} },
       selFila: function(){ return selLeer("fila", {}); },
