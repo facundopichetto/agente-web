@@ -167,6 +167,11 @@ function tjChipsSpec(c, e){
   if(c.estado && !(sup && c.vinculo === "ninguno")) out.push({texto: c.estado, cls: "est"});
   return out;
 }
+var RE_HTTPS = /^https:\/\//;
+var RE_HTTP_SCH = /^https?:/i;
+var RE_HTTP_DATA = /^(https?:|data:)/i;
+var RE_IG_COL = /^ig-/;
+var RE_ARROBAS = /^@+/;
 function _tjMismo(t){ return String(t || "").trim().toLowerCase(); }
 function _tjStopProp(ev){ ev.stopPropagation(); }
 function _tjLinkEx(el, href){
@@ -185,7 +190,7 @@ function _tjPonerFoto(c, r, rutaLimpia, rutaOrig){
   var prev = c.fotos || [], out = [r];
   for(var i = 0; i < prev.length; i++){
     var x = prev[i], xl = (x || "").split("?")[0];
-    if(xl !== rutaLimpia && x !== rutaOrig && x !== r && !/^https?:/i.test(x)) out.push(x);
+    if(xl !== rutaLimpia && x !== rutaOrig && x !== r && !RE_HTTP_SCH.test(x)) out.push(x);
   }
   c.fotos = out;
 }
@@ -209,9 +214,30 @@ function _tjRegistroVoto(h){
   return {id: lidNuevo(), tipo: "tarjeta", ts: h.ts || Date.now(), candidata_id: h.c.id, cuenta: h.c.cuenta || "",
           decision: h.q, texto: h.txt || "", sesion: sel.sesion || ""};
 }
+function _tjRegistroDeshacer(c){
+  return {id: lidNuevo(), tipo: "deshacer", ts: Date.now(), candidata_id: c.id, cuenta: c.cuenta || "", texto: "",
+          sesion: sel.sesion || ""};
+}
+function _tjEncolarPend(col, r, conLista){
+  var pend = selLeer("pend", []);
+  pend.push(conLista ? {col: col, lista: selListaDe(col), r: r} : {col: col, r: r});
+  selEscribir("pend", pend);
+}
+function _tjSacarSesionVoto(id){
+  var sv = sel.sesionVotos;
+  if(sv && sv.indexOf(id) >= 0) sel.sesionVotos = sv.filter(function(x){ return x !== id; });
+}
+function _tjCerrarFin(e, r){
+  _tjEncolarPend(e.coleccion, r, false);
+  sel.actual = null;
+  selModoLista(true);
+  selSalir();
+  selBoton();
+  selSubir();
+}
 function _tjUrlCacheada(foto){
   var buf = tjBuffer[foto];
-  return (buf && buf.listo) ? buf.url : (imgUrls[foto] || imgUrls[srcBuzon(foto)] || (/^(https?:|data:)/i.test(foto) ? foto : null));
+  return (buf && buf.listo) ? buf.url : (imgUrls[foto] || imgUrls[srcBuzon(foto)] || (RE_HTTP_DATA.test(foto) ? foto : null));
 }
 function _tjSoltarFotos(fs){
   if(!fs) return;
@@ -219,7 +245,7 @@ function _tjSoltarFotos(fs){
   var imgs = fs.getElementsByTagName("img");
   for(var i = 0; i < imgs.length; i++) imgs[i].onload = imgs[i].onerror = null;
 }
-function tjFicha(e, c){
+function tjFicha(e, c, chips){
   var caja = $("selficha");
   caja.textContent = "";
   if(!c) return caja;
@@ -229,7 +255,7 @@ function tjFicha(e, c){
     var x = document.createElement("div"); x.className = cls; x.textContent = txt; frag.appendChild(x); return x;
   }
   var fila = document.createElement("div"); fila.className = "tjfila";
-  var esLink = c.link && /^https:\/\//.test(c.link);
+  var esLink = c.link && RE_HTTPS.test(c.link);
   if(c.cuenta){
     var k = document.createElement(esLink ? "a" : "span");
     k.className = "tjfcta"; k.textContent = "@" + c.cuenta;
@@ -243,7 +269,7 @@ function tjFicha(e, c){
   }
   frag.appendChild(fila);
   var ch = document.createElement("div"); ch.className = "tjfchips";
-  tjChipsSpec(c, e).forEach(function(b){
+  (chips || tjChipsSpec(c, e)).forEach(function(b){
     var x = document.createElement("span"); x.className = "tjfchip " + (b.cls || ""); x.textContent = b.texto; ch.appendChild(x);
   });
   frag.appendChild(ch);
@@ -259,7 +285,7 @@ function tjFicha(e, c){
 }
 function tjIng(e){
   e = e || sel.actual;
-  return /^ig-/.test(String((e && e.coleccion) || ""));
+  return RE_IG_COL.test(String((e && e.coleccion) || ""));
 }
 function tjProcQs(e){ return tjBotonesSpec(e).map(function(b){ return b.q; }); }
 function tjTodasQs(e){
@@ -308,12 +334,13 @@ function tjMover(d){
 }
 function tjTecla(ev){
   if(ev.defaultPrevented || ev.metaKey || ev.ctrlKey || ev.altKey) return;
-  var a = tjFocoReal();
-  if(tjEnCampoVotador(a)) return;
-  if(!sel.actual || !tjActual() || $("selacciones").classList.contains("oculta")) return;
-  if(!vistaEs("tinder") || $("selmodal").classList.contains("oculta")) return;
+  if(!sel.actual || !tjActual() || !vistaEs("tinder")) return;
+  var m = $("selmodal"), acc = $("selacciones");
+  if(!m || m.classList.contains("oculta") || !acc || acc.classList.contains("oculta")) return;
   var tope = capaTope();
   if(!tope || tope.nombre !== "seleccion") return;
+  var a = tjFocoReal();
+  if(tjEnCampoVotador(a)) return;
   if(ev.key === "Backspace"){
     if(tjEnCampo(a)) return;
     ev.preventDefault();
@@ -471,7 +498,7 @@ function tjPedirFoto(c, esHD){
   votLan().then(function(base){
     if(!base) throw new Error("sin lan");
     var q = esHD ? "?hd=1" : "";
-    var fotoId = String(c.id || "").replace(/^@+/, "") || String(c.cuenta || "").replace(/^@+/, "");
+    var fotoId = String(c.id || "").replace(RE_ARROBAS, "") || String(c.cuenta || "").replace(RE_ARROBAS, "");
     return lanFetch(base + "/ig/foto/" + encodeURIComponent(fotoId) + q, {method: "GET", cache: "no-store",
       headers: {"authorization": "Bearer " + ctx.token}})
       .then(function(r){ if(!r || !r.ok) throw new Error("http " + (r && r.status)); return r.json(); });
@@ -519,6 +546,7 @@ function tjPedirFoto(c, esHD){
           imMem.onload = aplicar;
           imMem.onerror = function(){
             imMem.onload = imMem.onerror = null;
+            imMem.src = "";
             _tjRepintarSiActual(c);
           };
           imMem.src = u;
@@ -550,7 +578,7 @@ function tjPedirFoto(c, esHD){
 }
 function tjBajarFoto(id, foto, pp, principal, alFallar){
   var intento = 0;
-  var vencida = /^https?:/i.test(foto);
+  var vencida = RE_HTTP_SCH.test(foto);
   var ses = sel.sesion;
   function viva(){ return sel.sesion === ses && tjActual() && tjActual().id === id; }
   function bajar(){
@@ -573,6 +601,7 @@ function tjBajarFoto(id, foto, pp, principal, alFallar){
       im.onerror = function(){
         im.onload = im.onerror = null;
         if(im.parentNode === pp) pp.removeChild(im);
+        im.src = "";
         if(!pp.querySelector("img")) pp.classList.remove("confoto");
         pp.__url = null;
         if(!viva()) return;
@@ -628,7 +657,9 @@ function tjPintar(){
     var viejoFnum = t.querySelector(".tjfnum");
     if(viejoFnum && viejoFnum.parentNode === t) t.removeChild(viejoFnum);
   }
-  $("seltxt").classList.add("oculta"); $("seltxt").value = "";
+  var selTxt = $("seltxt");
+  selTxt.classList.add("oculta");
+  if(selTxt.value) selTxt.value = "";
   tjContar();
   var ing = tjIng(e), nv = _tjContarHist(e);
   var atras = nv > 0 || !!lis.origen || _tjHayEnviado(e), bk = $("selback");
@@ -642,10 +673,11 @@ function tjPintar(){
   tjFull();
   tjNota();
   gracPintar();
-  var visBtn = c ? "" : "hidden";
-  [].forEach.call(accionesEl.querySelectorAll(".tjbtn"), function(b){
-    if(b.style.visibility !== visBtn) b.style.visibility = visBtn;
-  });
+  var visBtn = c ? "" : "hidden", accCh = accionesEl.children;
+  for(var bi0 = 0; bi0 < accCh.length; bi0++){
+    var bEl = accCh[bi0];
+    if(bEl.classList.contains("tjbtn") && bEl.style.visibility !== visBtn) bEl.style.visibility = visBtn;
+  }
   var cerrarEl = $("selcerrar");
   var cerrarTxt = (ing ? "send" : "enviar") + (nv ? " (" + nv + ")" : "");
   if(cerrarEl.textContent !== cerrarTxt) cerrarEl.textContent = cerrarTxt;
@@ -676,8 +708,10 @@ function tjPintar(){
   if(e && e.coleccion) t.setAttribute("data-coleccion", e.coleccion);
   if(sel.sesion) t.setAttribute("data-sesion", sel.sesion);
   var fs = fsViejo;
-  var ppUrl = c.privada ? "" : (c.link && /^https:\/\//.test(c.link) ? c.link : (c.cuenta ? "https://instagram.com/" + c.cuenta : ""));
-  var fotos = (c.fotos || []).filter(Boolean);
+  var ppUrl = c.privada ? "" : (c.link && RE_HTTPS.test(c.link) ? c.link : (c.cuenta ? "https://instagram.com/" + c.cuenta : ""));
+  var rawFotos = c.fotos || [], hayVacia = false;
+  for(var fi0 = 0; fi0 < rawFotos.length; fi0++){ if(!rawFotos[fi0]){ hayVacia = true; break; } }
+  var fotos = hayVacia ? rawFotos.filter(Boolean) : rawFotos;
   var cuadros = fotos.length ? fotos : ((c.foto_pendiente || c.sin_foto) ? [""] : []);
   var pp = null, fn = null, fnPintar = null;
   function cuadroRoto(x, foto, vencida){
@@ -732,9 +766,8 @@ function tjPintar(){
       ini.appendChild(letra); x.appendChild(ini);
       x.setAttribute("role", "button");
       x.setAttribute("aria-label", c.privada ? "agrandar la foto" : "abrir el perfil");
-      x.addEventListener("click", function(ev){
+      x.addEventListener("click", ppUrl ? _tjStopProp : function(ev){
         ev.stopPropagation();
-        if(ppUrl) return;
         if(x.__url) verImagen(x.__url, c.titulo || c.cuenta || "");
       });
       fs.appendChild(x);
@@ -748,8 +781,9 @@ function tjPintar(){
           im.onerror = function(){
             im.onerror = null;
             if(im.parentNode === x) x.removeChild(im);
+            im.src = "";
             x.classList.remove("confoto"); x.__url = null;
-            cuadroRoto(x, foto, /^https?:/i.test(foto));
+            cuadroRoto(x, foto, RE_HTTP_SCH.test(foto));
           };
           x.appendChild(im);
           x.classList.add("confoto");
@@ -790,7 +824,7 @@ function tjPintar(){
   tjPrecargar(e, sel.tj);
   var nom = document.createElement("div"); nom.className = "tjnom"; nom.textContent = c.titulo || c.id;
   if(c.cuenta){
-    var lk = c.link && /^https:\/\//.test(c.link), k = document.createElement(lk ? "a" : "span");
+    var lk = c.link && RE_HTTPS.test(c.link), k = document.createElement(lk ? "a" : "span");
     k.className = "tjcta"; k.textContent = "@" + c.cuenta;
     if(lk) _tjLinkEx(k, c.link);
     nom.appendChild(k);
@@ -798,12 +832,13 @@ function tjPintar(){
   info.appendChild(nom);
   var est = document.createElement("div"); est.className = "tjestado";
   function chip(txt, cls, href){
-    var lk = href && /^https:\/\//.test(href), x = document.createElement(lk ? "a" : "span");
+    var lk = href && RE_HTTPS.test(href), x = document.createElement(lk ? "a" : "span");
     x.className = "tjchip " + (cls || ""); x.textContent = txt;
     if(lk) _tjLinkEx(x, href);
     est.appendChild(x); return x;
   }
-  tjChipsSpec(c, e).forEach(function(b){ chip(b.texto, b.cls, b.href || ""); });
+  var chipsC = tjChipsSpec(c, e);
+  for(var ci0 = 0; ci0 < chipsC.length; ci0++) chip(chipsC[ci0].texto, chipsC[ci0].cls, chipsC[ci0].href || "");
   info.appendChild(est);
   if((c.datos || []).length){
     var ds = document.createElement("div"); ds.className = "tjdatos";
@@ -821,7 +856,7 @@ function tjPintar(){
     info.appendChild(hs);
   }
   t.appendChild(info);
-  tjFicha(e, c);
+  tjFicha(e, c, chipsC);
   if(!mismoCandidato){ t.scrollTop = 0; info.scrollTop = 0; }
   tjPedirMas(e);
 }
@@ -843,19 +878,22 @@ function tjDecidir(q){
 function tjVoto(e, c, q, txt){
   if(Date.now() - (sel.tjUlt || 0) < TJ_TOQUE_MS) return false;
   sel.tjUlt = Date.now();
-  var bq = null, bSpec = tjBotonesSpec(e);
-  for(var bi = 0; bi < bSpec.length; bi++) if(bSpec[bi].q === q){ bq = bSpec[bi]; break; }
+  var bq = null, bNorm = normalizarBotonesFollow(e && e.botones);
+  if(bNorm && bNorm.length){
+    for(var bi = 0; bi < bNorm.length; bi++) if(bNorm[bi].q === q){ bq = bNorm[bi]; break; }
+  }
   if(!bq){
     var pbs = tjProc(e.coleccion).botones;
     for(var pi = 0; pi < pbs.length; pi++) if(pbs[pi].q === q){ bq = pbs[pi]; break; }
   }
-  $("selestado").textContent = ((bq && bq.aria) || q) + " @" + (c.cuenta || c.id);
+  $("selestado").textContent = ((bq && (bq.texto || bq.aria)) || q) + " @" + (c.cuenta || c.id);
   var hs = sel.tjHistorial = sel.tjHistorial || [], i = -1;
   for(var k0 = hs.length - 1; k0 >= 0; k0--){
     if(hs[k0].col === e.coleccion && hs[k0].c && hs[k0].c.id === c.id){ i = k0; break; }
   }
   if(i >= 0) hs.splice(i, 1);
-  hs.push({col: e.coleccion, c: c, q: q, txt: txt || "", ts: Date.now()});
+  var ahoraV = Date.now();
+  hs.push({col: e.coleccion, c: c, q: q, txt: txt || "", ts: ahoraV});
   sel.tjVotos = _tjContarHist(e);
   tjSubirViejos(e);
   movPoner(e, c, q);
@@ -872,9 +910,7 @@ function tjVoto(e, c, q, txt){
     }
   }
   if(!e.continua){
-    var r = {id: lidNuevo(), tipo: "tarjeta", ts: Date.now(), candidata_id: c.id, cuenta: c.cuenta || "", decision: q,
-             texto: txt || "", sesion: sel.sesion || ""};
-    var pend = selLeer("pend", []); pend.push({col: e.coleccion, r: r}); selEscribir("pend", pend);
+    _tjEncolarPend(e.coleccion, _tjRegistroVoto({c: c, q: q, txt: txt || "", ts: ahoraV}), false);
     (sel.sesionVotos = sel.sesionVotos || []).push(c.id);
     selSubirPronto();
   }
@@ -892,7 +928,7 @@ var tjVotandoYa = {};
 var TJ_VENTANA = 2, tjVentanaExplicita = false;
 function tjEnviarVoto(e, h){
   var r = _tjRegistroVoto(h);
-  var pend = selLeer("pend", []); pend.push({col: e.coleccion, lista: selListaDe(e.coleccion), r: r}); selEscribir("pend", pend);
+  _tjEncolarPend(e.coleccion, r, true);
   filaMarcar(e.coleccion, h.c.id);
   (sel.sesionVotos = sel.sesionVotos || []).push(h.c.id);
   var en = sel.tjEnviados = sel.tjEnviados || [];
@@ -922,10 +958,9 @@ function tjDeshacerEnviado(e){
   var h = en.splice(i, 1)[0], c = h.c;
   var accion = (e.colas || {})[h.q] || "";
   var salio = accion && (Date.now() - h.ts) > Math.max(0, e.gracia_ms || 0);
-  var rd = {id: lidNuevo(), tipo: "deshacer", ts: Date.now(), candidata_id: c.id, cuenta: c.cuenta || "", texto: "", sesion: sel.sesion || ""};
-  var pd = selLeer("pend", []); pd.push({col: e.coleccion, lista: selListaDe(e.coleccion), r: rd}); selEscribir("pend", pd);
+  _tjEncolarPend(e.coleccion, _tjRegistroDeshacer(c), true);
   var f = selLeer("fila", {}); if(f[e.coleccion]){ delete f[e.coleccion][c.id]; selEscribir("fila", f); }
-  sel.sesionVotos = (sel.sesionVotos || []).filter(function(x){ return x !== c.id; });
+  _tjSacarSesionVoto(c.id);
   delete salioSet(e.coleccion, sel.filtro)[c.id];
   movSacar(c.id);
   sel.tj = tjReinsertar(e, c);
@@ -983,10 +1018,8 @@ function tjAtras(){
   delete salioSet(e.coleccion, sel.filtro)[c.id];
   movSacar(c.id);
   if(!e.continua){
-    var rd = {id: lidNuevo(), tipo: "deshacer", ts: Date.now(), candidata_id: c.id, cuenta: c.cuenta || "", texto: "",
-              sesion: sel.sesion || ""};
-    var pd = selLeer("pend", []); pd.push({col: e.coleccion, r: rd}); selEscribir("pend", pd);
-    sel.sesionVotos = (sel.sesionVotos || []).filter(function(x){ return x !== c.id; });
+    _tjEncolarPend(e.coleccion, _tjRegistroDeshacer(c), false);
+    _tjSacarSesionVoto(c.id);
     selSubirPronto();
   }
   sel.tj = tjReinsertar(e, c);
@@ -1026,6 +1059,7 @@ function _tjCargarImg(f, limpiarPre){
     };
     im.onerror = function(){
       im.onload = im.onerror = null;
+      im.src = "";
       delete tjBuffer[f];
       if(limpiarPre) delete tjPre[f];
     };
@@ -1077,13 +1111,7 @@ function tjSinFoto(id, vencida){
 function tjSinFotos(e){
   try{ (window.__cierres = window.__cierres || []).push("tjSinFotos " + new Error().stack.split("\n").slice(1,4).join(" | ")); }catch(x){}
   sel.ignorada[e.coleccion] = e.abrir_ts;
-  var r = {id: lidNuevo(), tipo: "sin_fotos", ts: Date.now(), fallidas: (sel.tjFallidas || []).length, marcadas: [], texto: ""};
-  var pend = selLeer("pend", []); pend.push({col: e.coleccion, r: r}); selEscribir("pend", pend);
-  sel.actual = null;
-  selModoLista(true);
-  selSalir();
-  selBoton();
-  selSubir();
+  _tjCerrarFin(e, {id: lidNuevo(), tipo: "sin_fotos", ts: Date.now(), fallidas: (sel.tjFallidas || []).length, marcadas: [], texto: ""});
 }
 function tjFin(){
   try{ (window.__cierres = window.__cierres || []).push("tjFin col=" + (sel.actual && sel.actual.coleccion) + " cont=" + (sel.actual && sel.actual.continua) + " n=" + (sel.actual && sel.actual.candidatas.length) + " tj=" + sel.tj + " votos=" + sel.tjVotos); }catch(x){}
@@ -1092,13 +1120,7 @@ function tjFin(){
   if(!sel.tjVotos) return tjSinFotos(e);
   tjSubirLocales(e);
   var hs = selLeer("hechas", {}); hs[e.coleccion] = e.abrir_ts; selEscribir("hechas", hs);
-  var r = {id: lidNuevo(), tipo: "aceptar", fin: true, ts: Date.now(), marcadas: [], texto: ""};
-  var pend = selLeer("pend", []); pend.push({col: e.coleccion, r: r}); selEscribir("pend", pend);
-  sel.actual = null;
-  selModoLista(true);
-  selSalir();
-  selBoton();
-  selSubir();
+  _tjCerrarFin(e, {id: lidNuevo(), tipo: "aceptar", fin: true, ts: Date.now(), marcadas: [], texto: ""});
 }
 
 // ---------- swipe horizontal de tarjetas ----------

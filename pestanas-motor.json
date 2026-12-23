@@ -2062,12 +2062,12 @@
     },
     "personal": {
       "motor": "agy",
-      "modelo": "agy"
+      "modelo": "gemini-4-carbon",
+      "effort": "medium"
     },
     "plata": {
-      "motor": "agy",
-      "modelo": "gemini-4-hydrogen",
-      "effort": "low"
+      "motor": "claude",
+      "modelo": "sin modelo"
     },
     "plata#2": {
       "motor": "agy",

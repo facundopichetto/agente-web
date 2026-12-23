@@ -42,17 +42,32 @@
     var V = ch.vuelo = root.FlosChatVuelo.crear(ctx, ch);
 
 // ---------- reparto de temas, cierres de tarea, mezcla y dedup ----------
+var RE_CIERRE_1 = /^(?:listo|fall[oó]\s*\(rc=-?\d+\))\s*\(([^\n]+)\)\s*:\s*(?:\n|$)([\s\S]*)$/i;
+var RE_CIERRE_2 = /^termin[oó]\s+`([^`\n]+)`\s*\(([^\n]+)\)(?:\s*·\s*sin verificar[^\n:]*)?\s*:\s*(?:\n|$)([\s\S]*)$/i;
+var RE_CIERRE_3 = /^fall[oó]\s*\(rc=-?\d+\)\s+`([^`\n]+)`\s*\(([^\n]+)\)\s*:\s*(?:\n|$)([\s\S]*)$/i;
+var RE_CIERRE_4 = /^`([^`\n]+)`\s+(?:corri[oó]\s+pero\s+no\s+cierra|espera\s+a\s+[^\n(]+)\s*\(([^\n]+)\)[^\n:]*:\s*(?:\n|$)([\s\S]*)$/i;
 function partesCierreTarea(texto){
   var s = String(texto || "").trim();
   if(!s) return null;
-  var m = /^(?:listo|fall[oó]\s*\(rc=-?\d+\))\s*\(([^\n]+)\)\s*:\s*(?:\n|$)([\s\S]*)$/i.exec(s);
-  if(m) return {slug: null, etiqueta: m[1], cuerpo: m[2] || ""};
-  m = /^termin[oó]\s+`([^`\n]+)`\s*\(([^\n]+)\)(?:\s*·\s*sin verificar[^\n:]*)?\s*:\s*(?:\n|$)([\s\S]*)$/i.exec(s);
-  if(m) return {slug: m[1].trim().toLowerCase(), etiqueta: m[2], cuerpo: m[3] || ""};
-  m = /^fall[oó]\s*\(rc=-?\d+\)\s+`([^`\n]+)`\s*\(([^\n]+)\)\s*:\s*(?:\n|$)([\s\S]*)$/i.exec(s);
-  if(m) return {slug: m[1].trim().toLowerCase(), etiqueta: m[2], cuerpo: m[3] || ""};
-  m = /^`([^`\n]+)`\s+(?:corri[oó]\s+pero\s+no\s+cierra|espera\s+a\s+[^\n(]+)\s*\(([^\n]+)\)[^\n:]*:\s*(?:\n|$)([\s\S]*)$/i.exec(s);
-  if(m) return {slug: m[1].trim().toLowerCase(), etiqueta: m[2], cuerpo: m[3] || ""};
+  var c0 = s.charCodeAt(0), m;
+  if(c0 === 108 || c0 === 76){
+    m = RE_CIERRE_1.exec(s);
+    return m ? {slug: null, etiqueta: m[1], cuerpo: m[2] || ""} : null;
+  }
+  if(c0 === 116 || c0 === 84){
+    m = RE_CIERRE_2.exec(s);
+    return m ? {slug: m[1].trim().toLowerCase(), etiqueta: m[2], cuerpo: m[3] || ""} : null;
+  }
+  if(c0 === 102 || c0 === 70){
+    m = RE_CIERRE_1.exec(s);
+    if(m) return {slug: null, etiqueta: m[1], cuerpo: m[2] || ""};
+    m = RE_CIERRE_3.exec(s);
+    return m ? {slug: m[1].trim().toLowerCase(), etiqueta: m[2], cuerpo: m[3] || ""} : null;
+  }
+  if(c0 === 96){
+    m = RE_CIERRE_4.exec(s);
+    return m ? {slug: m[1].trim().toLowerCase(), etiqueta: m[2], cuerpo: m[3] || ""} : null;
+  }
   return null;
 }
 function esCierreTarea(texto){
@@ -75,6 +90,11 @@ var RE_ORDEN_PREF = /^\s*orden\s*:\s*([\s\S]+)$/i;
 var RE_PESTANA_INI = /^\[pestana\s+[\w\/#-]+\]/i;
 var RE_TAB_TICKET = /<!--tab-ticket:/i;
 var RE_ERR_RED = /failed to fetch|networkerror|load failed|network/i;
+var RE_LLAVES = /^\{+|\}+$/g;
+var RE_GUION = /-/g;
+var RE_NUBE = /nube/i;
+var RE_MOD_SEP = /[\/:\s]/;
+var MOD_CORTOS = ["fable", "opus", "sonnet", "haiku"];
 function ticketsEnTexto(s){
   var out = [], vistosT = {}, m;
   RE_TICKET_TXT.lastIndex = 0;
@@ -125,9 +145,9 @@ function puntajeCierreOrden(candSlug, candTexto, cuerpo, prep){
   var p = prep !== undefined ? prep : _prepCuerpoCierre(cuerpo);
   if(!p || !p.cNorm) return 0;
   var cNorm = p.cNorm, pedNorm = p.pedNorm;
-  var sNorm = normAcentosCierre(candSlug || "").replace(/^\{+|\}+$/g, "").trim();
+  var sNorm = normAcentosCierre(candSlug || "").replace(RE_LLAVES, "").trim();
   if(sNorm.length >= 4 && cNorm.indexOf(sNorm) >= 0) return 100;
-  var wCand = palabrasCierre((sNorm ? sNorm.replace(/-/g, " ") + " " : "") + (candTexto || ""));
+  var wCand = palabrasCierre((sNorm ? sNorm.replace(RE_GUION, " ") + " " : "") + (candTexto || ""));
   if(!wCand.length) return 0;
   var hits = 0, pts = 0;
   for(var i = 0; i < wCand.length; i++){
@@ -230,7 +250,11 @@ function temaCierreTarea(m, listaMsgs, _univ, _pc){
         var opSlug = opSlugs[0] || String(op.slug || slugCajaOrden(x, op) || "").toLowerCase();
         var opTxt = String(op.texto || "");
         if(slug && opSlugs.indexOf(slug) >= 0) return tAg;
-        if(!slug && opSlugs.some(function(s0){ return s0 && s0.length >= 4 && cuerpoBajo.indexOf(s0) >= 0; })) return tAg;
+        if(!slug){
+          for(var sIdx = 0; sIdx < opSlugs.length; sIdx++){
+            if(opSlugs[sIdx] && opSlugs[sIdx].length >= 4 && cuerpoBajo.indexOf(opSlugs[sIdx]) >= 0) return tAg;
+          }
+        }
         if(tickets.length && !candPorTicket){
           var tksOp = ticketsEnTexto(opSlug + " " + opTxt);
           for(var tki = 0; tki < tickets.length; tki++){
@@ -248,9 +272,10 @@ function temaCierreTarea(m, listaMsgs, _univ, _pc){
   var ag = (typeof ctx.widDatos !== "undefined" && ctx.widDatos && ctx.widDatos.agent) ? ctx.widDatos.agent : null;
   var temaAgente = null;
   if(ag){
-    var bolsas = [ag.tabla || [], ag.corriendo || [], ag.hechas || [], ag.ultimas || [], ag.programadas || []];
+    var bolsas = [ag.tabla, ag.corriendo, ag.hechas, ag.ultimas, ag.programadas];
     for(var bi = 0; bi < bolsas.length; bi++){
-      var filas = bolsas[bi] || [];
+      var filas = bolsas[bi];
+      if(!filas || !filas.length) continue;
       for(var fi = 0; fi < filas.length; fi++){
         var f = filas[fi];
         if(!f) continue;
@@ -442,25 +467,31 @@ function filaId(f, t){
          (t ? "@" + logDe(t) : "");
 }
 function duenosFila(histKeys){
-  var dueno = {}, rango = {};
-  (histKeys || Object.keys(ctx.msgsHist).sort()).forEach(function(t){
-    (ctx.msgsHist[t] || []).forEach(function(m){
-      if(!m.fila) return;
-      var r = m.filaTema === t ? 2 : (padreTema(t) === t ? 1 : 0);
+  var dueno = {}, rango = {}, keys = histKeys || Object.keys(ctx.msgsHist).sort();
+  for(var ki = 0; ki < keys.length; ki++){
+    var t = keys[ki], arr = ctx.msgsHist[t];
+    if(!arr) continue;
+    var padreEsT = padreTema(t) === t;
+    for(var mi = 0; mi < arr.length; mi++){
+      var m = arr[mi];
+      if(!m.fila) continue;
+      var r = m.filaTema === t ? 2 : (padreEsT ? 1 : 0);
       if(!dueno[m.fila] || r > rango[m.fila]){ dueno[m.fila] = m; rango[m.fila] = r; }
-    });
-  });
+    }
+  }
   return dueno;
 }
 function mezclar(){
   var porClave = {}, listas = [], lleNuevas = false, histReales = [];
   var histKeys = Object.keys(ctx.msgsHist).sort();
-  histKeys.forEach(function(t){ if(conLlegadas(ctx.msgsHist[t] || [], true)) lleNuevas = true; });
+  for(var hk = 0; hk < histKeys.length; hk++){
+    if(conLlegadas(ctx.msgsHist[histKeys[hk]] || [], true)) lleNuevas = true;
+  }
   if(conLlegadas(ctx.msgsCom, false)) lleNuevas = true;
   if(lleNuevas){ guardarCache(); publicarTabs(); }
   var dueno = duenosFila(histKeys);
-  histKeys.forEach(function(t){
-    var raw = ctx.msgsHist[t] || [], cae = false;
+  for(var hki = 0; hki < histKeys.length; hki++){
+    var t = histKeys[hki], raw = ctx.msgsHist[t] || [], cae = false;
     for(var ri = 0; ri < raw.length; ri++){
       if(raw[ri].fila && dueno[raw[ri].fila] !== raw[ri]){ cae = true; break; }
     }
@@ -475,7 +506,7 @@ function mezclar(){
       var kc = claveCierreMsg(m);
       if(kc) (porClave[kc] = porClave[kc] || []).push({ts: item.ts, tema: item.tema, ts_resp: 0, cierre: true, usado: false});
     }
-  });
+  }
   function temaCompatibleDedup(hTema, mTema){
     if(!mTema || mTema === AUTO || !hTema || hTema === AUTO) return true;
     return deEstaTab(hTema, mTema) || deEstaTab(mTema, hTema);
@@ -503,7 +534,7 @@ function mezclar(){
     cands[mejor].usado = true;
     return true;
   }
-  var sueltos = ctx.msgsCom.filter(function(m){
+  var sueltos = ctx.msgsCom.length ? ctx.msgsCom.filter(function(m){
     var ts = fecha(m.iso);
     var mTema = normTema(m.tag || m.tema || "");
     if(S.esCmdClearWeb(m.texto)) return false;
@@ -513,7 +544,7 @@ function mezclar(){
     var kc = claveCierreMsg(m);
     if(kc && consumirDup(porClave[kc], ts, m, true)) return false;
     return true;
-  });
+  }) : [];
   if(sueltos.length) listas.push(ordenarCronologico(sueltos));
   var vivosActivos = V.reconciliarVivos(sueltos.length ? histReales.concat(sueltos) : histReales);
   if(vivosActivos.length) listas.push(ordenarCronologico(vivosActivos));
@@ -578,17 +609,18 @@ function leerMeta(cuerpo){
   cuerpo = String(cuerpo || "");
   var meta = {}, m = RE_META.exec(cuerpo);
   if(m){
-    ("nodo:" + m[1]).split(/\s+/).forEach(function(p){
-      var i = p.indexOf(":");
-      if(i > 0 && p.slice(i + 1)) meta[p.slice(0, i)] = p.slice(i + 1).replace(/_/g, " ");
-    });
+    var pts = ("nodo:" + m[1]).split(RE_ESPACIOS);
+    for(var pi = 0; pi < pts.length; pi++){
+      var p = pts[pi], idxP = p.indexOf(":");
+      if(idxP > 0 && p.slice(idxP + 1)) meta[p.slice(0, idxP)] = p.slice(idxP + 1).replace(/_/g, " ");
+    }
     if(meta.dur !== undefined){ meta.dur = parseInt(meta.dur, 10); if(isNaN(meta.dur)) delete meta.dur; }
     if(meta.envio !== undefined){ meta.envio = parseInt(meta.envio, 10); if(isNaN(meta.envio) || meta.envio <= 0) delete meta.envio; }
     return {meta: meta, cuerpo: cuerpo.slice(m[0].length)};
   }
   var v = RE_NODO_VIEJO.exec(cuerpo);
   if(v){
-    meta.nodo = /nube/i.test(v[2]) ? "cloud" : v[2].toLowerCase();
+    meta.nodo = RE_NUBE.test(v[2]) ? "cloud" : v[2].toLowerCase();
     var tg = (v[1] || "").trim();
     cuerpo = (tg ? tg + " " : "") + cuerpo.slice(v[0].length);
   }
@@ -596,11 +628,11 @@ function leerMeta(cuerpo){
 }
 function modeloCorto(s){
   s = String(s || "").trim();
-  var b = s.toLowerCase(), ks = ["fable", "opus", "sonnet", "haiku"];
-  for(var i = 0; i < ks.length; i++) if(b.indexOf(ks[i]) >= 0) return ks[i];
+  var b = s.toLowerCase();
+  for(var i = 0; i < MOD_CORTOS.length; i++) if(b.indexOf(MOD_CORTOS[i]) >= 0) return MOD_CORTOS[i];
   if(!s) return "";
   if(b.indexOf("sin modelo") === 0) return "sin modelo";
-  return s.split(/[\/:\s]/)[0].slice(0, 20);
+  return s.split(RE_MOD_SEP)[0].slice(0, 20);
 }
 
 // ---------- mandar ----------
@@ -640,6 +672,13 @@ function _limpiarCajaEnvio(texto, tema, caja){
   borrarBorrador(tema);
   if(caja && caja !== tema) borrarBorrador(caja);
 }
+function _nuevoMsgYo(id, texto, tema, iso, creado, sd, enviando){
+  var m = {id: id, clase: "yo", quien: QUIEN_F, texto: texto, iso: iso,
+           explicito: true, tema: tema, creado: creado || null,
+           disp: dispDe(sd.desde) || null, modo: modoDe(sd.desde) || null};
+  if(enviando) m.enviando = true;
+  return m;
+}
 function _encolarEspera(texto, tema, cuerpo, caja, aparte, esCaja, motivo, motivoSalida){
   if(!aparte && !esCaja) _limpiarCajaEnvio(texto, tema, caja);
   guardarSalida(texto, tema, cuerpo, motivoSalida);
@@ -665,10 +704,7 @@ function mandar(texto, tema, crudo, tsEnvio){
   if(!aparte && !esCaja) subioAManoSoltar();
   $("mandar").disabled = true;
   if(!aparte && !esCaja) _limpiarCajaEnvio(texto, tema, caja);
-  var sdEnv = sacarDesde(cuerpo);
-  var m = {id: "env:" + tsEnvio, clase: "yo", quien: QUIEN_F, texto: texto, iso: new Date(tsEnvio).toISOString(),
-           explicito: true, tema: tema, creado: null, enviando: true,
-           disp: dispDe(sdEnv.desde) || null, modo: modoDe(sdEnv.desde) || null};
+  var m = _nuevoMsgYo("env:" + tsEnvio, texto, tema, new Date(tsEnvio).toISOString(), null, sacarDesde(cuerpo), true);
   if(!aparte){
     ctx.msgsCom.push(m); ctx.msgs.push(m); R.pintarMsg(m, false);
     if(!esCaja) V.vueloIniciar(m, cuerpo);
@@ -761,11 +797,8 @@ function vaciarSalida(){
         ctx.vistos[r.json.id] = true;
         var sdSal = sacarDesde(m.cuerpo);
         var ye = enviadoValido(sacarEnviado(sdSal.texto).enviado, r.json.created_at);
-        var y = {id: r.json.id, clase: "yo", quien: QUIEN_F, texto: m.texto,
-                 iso: ye ? new Date(ye).toISOString() : r.json.created_at,
-                 creado: r.json.created_at || null,
-                 explicito: true, tema: m.tema, disp: dispDe(sdSal.desde) || null,
-                 modo: modoDe(sdSal.desde) || null};
+        var y = _nuevoMsgYo(r.json.id, m.texto, m.tema, ye ? new Date(ye).toISOString() : r.json.created_at,
+                            r.json.created_at, sdSal, false);
         ctx.msgsCom.push(y); ctx.msgs.push(y); R.pintarMsg(y, false); R.alFinal();
       }
       ctx.etagCom = null;
