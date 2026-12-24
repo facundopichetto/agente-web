@@ -1,6 +1,6 @@
 {
   "v": 1,
-  "actualizado": "2026-12-24T13:58:17-03:00",
+  "actualizado": "2026-12-24T15:44:59-03:00",
   "default": "denim-lealtad-y-desgaste",
   "galerias": [
     {
@@ -193,6 +193,56 @@
       ],
       "portada": "galerias/amazon-ropa-renovacion/fotos/01-levis-502-taper-dont-be-so-r-01-d761a633a4.jpg",
       "ruta_json": "galerias/amazon-ropa-renovacion/galeria.json"
+    },
+    {
+      "slug": "amazon-carrito-reviews",
+      "titulo": "Reviews del Carrito de Amazon (9 Productos · 10 Unidades · $300.20)",
+      "subtitulo": "Reviews reales (Amazon, Reddit y YouTube) de las 9 prendas cargadas hoy en tu carrito — cada foto y video fue revisado visualmente y aclara siempre si es producto exacto o equivalente cercano",
+      "tema": "personal",
+      "fecha": "2026-12-24",
+      "actualizado": "2026-12-24T15:44:59-03:00",
+      "total_items": 10,
+      "total_fotos": 36,
+      "marcas": [
+        "Amazon (Carrito)",
+        "Carhartt",
+        "Shaka Wear",
+        "Wrangler",
+        "Quiksilver",
+        "Tommy Hilfiger",
+        "Lee"
+      ],
+      "prendas": [
+        "Resumen Carrito",
+        "Remera Pesada",
+        "Camisa Manga Corta",
+        "Camisa Manga Larga",
+        "Jeans"
+      ],
+      "secciones": [
+        {
+          "id": "carrito",
+          "titulo": "Resumen del Carrito en Vivo"
+        },
+        {
+          "id": "remeras",
+          "titulo": "Remeras Pesadas (3 productos · 4 u.)"
+        },
+        {
+          "id": "camisas-corta",
+          "titulo": "Camisas Manga Corta (3 productos)"
+        },
+        {
+          "id": "camisas-larga",
+          "titulo": "Camisas Manga Larga (2 productos)"
+        },
+        {
+          "id": "jeans",
+          "titulo": "Jeans (1 producto)"
+        }
+      ],
+      "portada": "galerias/amazon-carrito-reviews/fotos/01-resumen-carrito-amazon-en-vi-01-2c9c561d7b.jpg",
+      "ruta_json": "galerias/amazon-carrito-reviews/galeria.json"
     }
   ]
 }
