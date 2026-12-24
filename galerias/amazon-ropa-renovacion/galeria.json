@@ -1,76 +1,965 @@
 {
   "v": 1,
   "slug": "amazon-ropa-renovacion",
-  "titulo": "Renovación Amazon: Camisas (Corta & Larga), Remeras Pesadas y Medias Eternas",
-  "subtitulo": "22 prendas individuales (0 combos, 0 música): camisas negras y verde militar en 100% algodón o 100% lino (prioridad manga corta), remeras pesadas/garment-dyed y medias Darn Tough Merino USA — verificadas a Buenos Aires con botón Add to Cart",
-  "resumen": "Relevamiento desde cero tras auditar tu carrito real de hoy ($89.72: conviene sacar la Tommy Hilfiger de lino $49.75 que cobra $30.08 fijos de envío y dejar la Wrangler Black Denim S $39.97 elegible >$99). Filtramos al 100% mezclas ocultas con poliéster/acrílico/spandex y ofertas de Zappos: solo fibras naturales (100% algodón, 100% lino y lana Merino Made in USA con garantía de por vida) que se ablandan y toman pátina con el uso.",
+  "titulo": "Renovación Amazon + Zappos: Jeans, Jackets, Camisas (Corta & Larga), Remeras Pesadas y Medias Eternas",
+  "subtitulo": "38 prendas individuales (16 nuevas arriba + 22 actuales intactas abajo): jeans nuevos sin repetir tus 58, jackets en lona/algodón/enceradas y ofertas Sold by Zappos arriba de camisas, remeras y medias — verificadas a Buenos Aires con botón Add to Cart",
+  "resumen": "Ampliación en vivo levantando el bloqueo a Zappos y ubicando todo lo nuevo arriba de todo: sumamos 8 jeans y pantalones workwear en fibras naturales (0 repetidos de tus 58 jeans), 5 jackets que sí valen la pena en lona Depot, Harrington Mod 100% algodón, duck con sherpa y enceradas Halley Stevensons/Martexin USA (0 Truckers denim repetidas) y 3 destacados Zappos/workwear, conservando intactas abajo las 22 camisas, remeras pesadas y medias Darn Tough actuales.",
   "tema": "personal",
   "fecha": "2026-12-24",
-  "actualizado": "2026-12-24T03:22:24-03:00",
+  "actualizado": "2026-12-24T12:06:37-03:00",
   "doc_origen": "personal/amazon-ropa-renovacion.md",
   "etiquetas_filtros": {
     "seccion": "Categoría",
     "marca": "Marca",
     "prenda": "Tela / Fibra",
-    "modelo": "Envío a AR"
+    "modelo": "Envío / Vendedor"
   },
   "destacados": [
-    "Tu carrito hoy (`$89.72`, `2` ítems): `Wrangler Denim Collection Black S` (`B0DM22GKLK`, `$39.97`, `100% algodón`, sí suma a `FREE Shipping >$99`) + `Tommy Hilfiger Linen Black S` (`B0FGJYNZY6`, `$49.75`, cobra `$30.08` de envío fijo = `$96.60` y no entra en `>$99` -> conviene sacarla y sumar `$59.03+` de esta selección elegible).",
-    "Prioridad #1 cubierta (`6` camisas manga corta, hoy tenés `0`): `Carhartt 104369` chambray negro `M`, `Volcom Patterson` negra `M` (`Sold by Amazon.com`), `Quiksilver Seersucker` negra `M`/`S`, `Wrangler Authentics` `Caviar` `M`/`S` y `2` de `100% lino` puro negro `M` (cuello camp cubano y cuello clásico), todas elegibles `FREE Ship >$99`.",
-    "Filtro anti-plástico y `0% Zappos`: auditadas `48` fichas en vivo y descartadas `Dickies 1574` (`65% poliéster`), `Volcom Everett SS` (`44% poliéster / 3% elastano`), `Brixton Bowery` (`21% acrílico / 19% poliéster`), `Quiksilver Woven` (`2% spandex`) y `Stance Icon L` (`no envía a AR`).",
-    "Saldo `~$150 USD` de Gift Card (reclamos previos cerrados en `escudo-gmail` y actualizados como resueltos en `ESTADO.md`): armando un carrito de `$100–$125 USD` entre `19/22` prendas con `FREE Ship >$99`, el envío internacional baja a `$0.00` y tu Gift Card cubre el `100%` con impuestos incluidos."
+    "Lo nuevo arriba (`16` prendas sumadas hoy sin tocar las `22` actuales de abajo): `8` jeans y pantalones workwear en fibras naturales sin repetir ninguno de tus `58`, `5` jackets que abren siluetas nuevas fuera de tus `9` Truckers denim y `3` destacados `Zappos` / workwear.",
+    "Bloqueo a `Zappos` levantado (`5` ofertas `Sold by Zappos` en Buy Box + `1` catálogo `Zappos`/FBA, filtrando plástico oculto como `Volcom Kap Out 40% poliéster`): `Levi's 502 Taper Don't Be So Rigid Selvedge 33x32` (`$105`, envío `$0`, `$133.37` final AR), `Levi's 501 Punk Rock Non-Stretch 34x32` (`$110`, envío `$0`, `$140.41` final AR), `Levi's Workwear 100% Cotton Jacket Brown M` (`$74.99`, `$149.35` final AR), `Volcom Scaler Stone SS Navy M` (`$42`, `-30%`) y `Levi's Military Cotton Black M` (`$56.25`, `-48%`).",
+    "Jackets y jeans que entran `100%` en tu Gift Card de `~$150 USD` o destraban `FREE Ship >$99` con la `Wrangler Black Denim S` (`$39.97`) de tu carrito: `Levi's Canvas Depot Jacket Deep Olive M` (`$136.63` final sola con envío `$0`), `Lisskolo 100% Cotton Harrington M` (`$59.99` -> con tu camisa suma `$99.96` y borra el flete), `Wrangler 936 Black Whiskey 33x30` (`$59.99` `FREE >$99`), `Carhartt B01 Firm Duck 12 oz Black` (`$64.99` `FREE >$99`), `Dickies 1939 Duck 33x30` (`$39.99` `FREE >$99`) y `Lee 20089 100% Cotton 33x30` (`$34.49` `FREE >$99`).",
+    "Conservadas `100%` intactas abajo las `22` prendas actuales (`6` camisas manga corta en `100% algodón`/`100% lino`, `6` camisas manga larga negras y verde militar, `7` remeras pesadas `6.1–7.5 oz` y `3` medias `Darn Tough` Merino USA talle `L` `10–12 US`)."
   ],
   "secciones": [
     {
+      "id": "jeans-nuevos",
+      "titulo": "Nuevo · Jeans & Work Pants (8 · +Zappos)",
+      "descripcion": ""
+    },
+    {
+      "id": "jackets-camperas",
+      "titulo": "Nuevo · Jackets Fibras Naturales (5 · +Zappos)",
+      "descripcion": ""
+    },
+    {
+      "id": "zappos-extras",
+      "titulo": "Nuevo · Destacados Zappos & Extras (3)",
+      "descripcion": ""
+    },
+    {
       "id": "camisas-corta",
-      "titulo": "Camisas Manga Corta (6 · Prioridad)",
+      "titulo": "Actual · Camisas Manga Corta (6 · Prioridad)",
       "descripcion": ""
     },
     {
       "id": "camisas-larga",
-      "titulo": "Camisas Manga Larga (6 · Negra / Militar)",
+      "titulo": "Actual · Camisas Manga Larga (6 · Negra / Militar)",
       "descripcion": ""
     },
     {
       "id": "remeras",
-      "titulo": "Remeras Pesadas & Garment-Dyed (7)",
+      "titulo": "Actual · Remeras Pesadas & Garment-Dyed (7)",
       "descripcion": ""
     },
     {
       "id": "medias",
-      "titulo": "Medias Alta Calidad Merino USA (3)",
+      "titulo": "Actual · Medias Alta Calidad Merino USA (3)",
       "descripcion": ""
     }
   ],
   "marcas": [
+    "Levi's",
     "Carhartt",
-    "Volcom",
-    "Quiksilver",
     "Wrangler",
+    "Dickies",
+    "Lee",
+    "Lisskolo",
+    "Flint and Tinder",
+    "Volcom",
+    "Darn Tough Vermont",
+    "Quiksilver",
     "maamgic (100% Lino)",
     "CLSEN (100% Lino)",
     "Legendary Whitetails",
     "Shaka Wear",
     "Brixton",
-    "Dickies",
-    "Comfort Colors",
-    "Darn Tough Vermont"
+    "Comfort Colors"
   ],
   "prendas": [
+    "Selvedge 99% Algodón / 1% Elastano",
     "100% Algodón",
+    "100% Algodón (12 oz Duck)",
+    "100% Algodón (14.75 oz Raw)",
+    "100% Algodón (15 oz Denim)",
+    "100% Algodón (Canvas + Corderoy)",
+    "100% Algodón (Canvas)",
+    "100% Algodón Encerado (UK)",
+    "100% Algodón Encerado (USA)",
+    "Algodón / Viscosa Celulósica",
+    "100% Algodón (Exterior)",
+    "Lana Merino (Made in USA)",
     "100% Lino",
     "100% Algodón (6.75 oz)",
     "100% Algodón (7.5 oz Garment-Dyed)",
-    "100% Algodón (6.1 oz Garment-Dyed)",
-    "Lana Merino (Made in USA)"
+    "100% Algodón (6.1 oz Garment-Dyed)"
   ],
   "modelos": [
+    "Zappos · FREE Ship ($0)",
     "FREE Ship >$99",
-    "Envío AmazonGlobal pago"
+    "Envío AmazonGlobal pago",
+    "FREE Shipping ($0 solo)",
+    "Zappos · Envío AmazonGlobal"
   ],
-  "total_items": 22,
-  "total_fotos": 59,
+  "total_items": 38,
+  "total_fotos": 106,
   "items": [
+    {
+      "id": "levis-502-taper-dont-be-so-rigid-selvedge-33x32",
+      "seccion": "jeans-nuevos",
+      "titulo": "Levi's® Premium 502™ Taper Selvedge — Don't Be So Rigid Selvedge (33W × 32L · Sold by Zappos)",
+      "protagonista": "",
+      "marca": "Levi's",
+      "prenda": "Selvedge 99% Algodón / 1% Elastano",
+      "modelo": "Zappos · FREE Ship ($0)",
+      "uso": "$105.00 ítem · $133.37 final AR (sobran ~$16.63 GC)",
+      "tags": [
+        "Sold by Zappos (-30%)",
+        "Talle 33W × 32L",
+        "Telar angosto Redline Selvedge",
+        "Envío $0.00 FREE",
+        "0 pares de 502 en tu colección"
+      ],
+      "nota": "Al levantar el bloqueo a `Zappos`, entra el puente exacto de silueta que no tenés entre tus `512` (`16.0–16.3 cm`) y tus `505` (`20.0–21.0 cm`): `PC9 29507-1653` de telar de lanzadera con orillo rojo, parche de cuero bovino `Lot 502`, muslo cómodo `~30 cm` y botamanga `18.5 cm` (`19.0 cm` doblado sobre `Dr. Martens`).",
+      "detalle": "Verificado hoy en vivo (`B0H12LWSQX`, `Only 4 left`): `Ships from Amazon / Sold by Zappos`, `$105.00` (lista `$150.00`) + `$0.00` envío gratis + `$28.37` imp. = `$133.37 USD` exactos en CABA (cubierto `100%` por tu Gift Card `~$150`; también `32W×32L` `B0H12N12ZK` a `$133.37`). Nota: Amazon muestra por error `559 Lined Pant` en el título padre, pero la variante y fotos son `Don't Be So Rigid Selvedge`.",
+      "fotos": [
+        {
+          "src": "galerias/amazon-ropa-renovacion/fotos/01-levis-502-taper-dont-be-so-r-01-d761a633a4.jpg",
+          "epigrafe": "Levi's Premium 502 Taper Don't Be So Rigid Selvedge 33W×32L — $105.00 Sold by Zappos ($133.37 final AR)",
+          "ancho": 677,
+          "alto": 1500,
+          "origen_url": "https://www.amazon.com/dp/B0H12LWSQX?th=1&psc=1"
+        },
+        {
+          "src": "galerias/amazon-ropa-renovacion/fotos/01-levis-502-taper-dont-be-so-r-02-8f8b1937da.jpg",
+          "epigrafe": "Caída trasera limpia con parche de cuero Lot 502 y pespunte tabaco",
+          "ancho": 846,
+          "alto": 1500,
+          "origen_url": "https://www.amazon.com/dp/B0H12LWSQX?th=1&psc=1"
+        },
+        {
+          "src": "galerias/amazon-ropa-renovacion/fotos/01-levis-502-taper-dont-be-so-r-03-cc843bb408.jpg",
+          "epigrafe": "Orillo redline selvedge de telar angosto ideal para cuff de 32L a 30L",
+          "ancho": 846,
+          "alto": 1500,
+          "origen_url": "https://www.amazon.com/dp/B0H12LWSQX?th=1&psc=1"
+        }
+      ],
+      "fuentes": [
+        {
+          "titulo": "Ver en Amazon ($105.00)",
+          "url": "https://www.amazon.com/dp/B0H12LWSQX?th=1&psc=1"
+        },
+        {
+          "titulo": "Add to Cart",
+          "url": "https://www.amazon.com/gp/aws/cart/add.html?ASIN.1=B0H12LWSQX&Quantity.1=1"
+        },
+        {
+          "titulo": "Variante 32W×32L ($105)",
+          "url": "https://www.amazon.com/dp/B0H12N12ZK?th=1&psc=1"
+        }
+      ]
+    },
+    {
+      "id": "levis-501-original-punk-rock-non-stretch-34x32",
+      "seccion": "jeans-nuevos",
+      "titulo": "Levi's® 501® Original Non-Stretch — Punk Rock (34W × 32L · Sold by Zappos)",
+      "protagonista": "",
+      "marca": "Levi's",
+      "prenda": "100% Algodón",
+      "modelo": "Zappos · FREE Ship ($0)",
+      "uso": "$110.00 ítem · $140.41 final AR (sobran ~$9.59 GC)",
+      "tags": [
+        "Sold by Zappos",
+        "Talle 34W × 32L",
+        "100% Algodón Non-Stretch",
+        "Envío $0.00 FREE",
+        "Lavado Punk Rock inédito"
+      ],
+      "nota": "Edición cápsula `Punk Rock (Non-stretch)` del `501® Original` vendida por `Zappos` que no figura entre tus `58` jeans: denim `100% algodón` rígido sin elastano, bragueta de botones y envío internacional `$0.00` directo en `34W × 32L` (uno de tus tres talles activos junto a `32W` y `33W`).",
+      "detalle": "Verificado hoy en PDP (`B0DL852GRV`, `Only 4 left`): `Ships from Amazon / Sold by Zappos`, `$110.00` + `$0.00` envío gratis + `$30.41` imp. = `$140.41 USD` puestos en Buenos Aires (entra entero en tu Gift Card de `~$150 USD` dejando `~$9.59` a favor).",
+      "fotos": [
+        {
+          "src": "galerias/amazon-ropa-renovacion/fotos/02-levis-501-original-punk-rock-01-07067e82b8.jpg",
+          "epigrafe": "Levi's 501 Original Non-Stretch Punk Rock 34W×32L — $110.00 Sold by Zappos ($140.41 final AR)",
+          "ancho": 855,
+          "alto": 1500,
+          "origen_url": "https://www.amazon.com/dp/B0DL852GRV?th=1&psc=1"
+        },
+        {
+          "src": "galerias/amazon-ropa-renovacion/fotos/02-levis-501-original-punk-rock-02-e64fcb5f4d.jpg",
+          "epigrafe": "Vista trasera recta clásica del 501 Punk Rock",
+          "ancho": 822,
+          "alto": 1500,
+          "origen_url": "https://www.amazon.com/dp/B0DL852GRV?th=1&psc=1"
+        },
+        {
+          "src": "galerias/amazon-ropa-renovacion/fotos/02-levis-501-original-punk-rock-03-165bc9a2c8.jpg",
+          "epigrafe": "Detalle frontal y textura 100% algodón non-stretch",
+          "ancho": 996,
+          "alto": 1500,
+          "origen_url": "https://www.amazon.com/dp/B0DL852GRV?th=1&psc=1"
+        }
+      ],
+      "fuentes": [
+        {
+          "titulo": "Ver en Amazon ($110.00)",
+          "url": "https://www.amazon.com/dp/B0DL852GRV?th=1&psc=1"
+        },
+        {
+          "titulo": "Add to Cart",
+          "url": "https://www.amazon.com/gp/aws/cart/add.html?ASIN.1=B0DL852GRV&Quantity.1=1"
+        }
+      ]
+    },
+    {
+      "id": "carhartt-b01-firm-duck-double-front-black-32x32",
+      "seccion": "jeans-nuevos",
+      "titulo": "Carhartt Iconic B01 Loose Fit Firm Duck Double-Front Dungaree — Black (32W × 32L = cintura ~33W)",
+      "protagonista": "",
+      "marca": "Carhartt",
+      "prenda": "100% Algodón (12 oz Duck)",
+      "modelo": "FREE Ship >$99",
+      "uso": "$64.99 ítem · ~$81.24 en >$99 ($116.70 solo)",
+      "tags": [
+        "Talle 32W×32L (Loose = ~33W)",
+        "12 oz 100% Ringspun Cotton Duck",
+        "Doble frente remachado",
+        "FREE Ship >$99",
+        "0 pantalones Carhartt hoy"
+      ],
+      "nota": "El pantalón workwear/punk más legendario de EE. UU. y `0` repetido en tu placard: lona cruda `12 oz 100% algodón ringspun Firm-Hand Duck` en negro con doble capa frontal remachada. Nace duro como un raw denim pesado y quiebra con pátina gris carbón única. *(En Loose Fit de Carhartt el `32W` calza como `33W` real; `33W` hoy no envía a AR).*",
+      "detalle": "Verificado hoy en PDP (`B0CN83XQZX` `32W × 32L` `Black`): `Ships from Amazon / Sold by WW Distribution`, `$64.99`, elegible `FREE delivery >$99` (`~$81.24 USD` en carrito `>=$99`, ideal sumado a tu camisa Wrangler `$39.97` del carrito = `$104.96` subtotal con envío `$0`; suelto `$116.70` = `+$31.46` env. `+$20.25` imp.).",
+      "fotos": [
+        {
+          "src": "galerias/amazon-ropa-renovacion/fotos/03-carhartt-b01-firm-duck-doubl-01-f916a67f9e.jpg",
+          "epigrafe": "Carhartt Iconic B01 Firm Duck Double-Front 12 oz 100% Cotton Black 32W×32L — $64.99 (FREE Ship >$99)",
+          "ancho": 739,
+          "alto": 1054,
+          "origen_url": "https://www.amazon.com/dp/B0CN83XQZX?th=1&psc=1"
+        },
+        {
+          "src": "galerias/amazon-ropa-renovacion/fotos/03-carhartt-b01-firm-duck-doubl-02-8f0814ba8d.jpg",
+          "epigrafe": "Bolsillos traseros reforzados y presilla utilitaria en lona 12 oz",
+          "ancho": 831,
+          "alto": 1080,
+          "origen_url": "https://www.amazon.com/dp/B0CN83XQZX?th=1&psc=1"
+        },
+        {
+          "src": "galerias/amazon-ropa-renovacion/fotos/03-carhartt-b01-firm-duck-doubl-03-7bc537d52e.jpg",
+          "epigrafe": "Doble frente con remaches metálicos que toma desgaste propio",
+          "ancho": 831,
+          "alto": 1080,
+          "origen_url": "https://www.amazon.com/dp/B0CN83XQZX?th=1&psc=1"
+        }
+      ],
+      "fuentes": [
+        {
+          "titulo": "Ver en Amazon ($64.99)",
+          "url": "https://www.amazon.com/dp/B0CN83XQZX?th=1&psc=1"
+        },
+        {
+          "titulo": "Add to Cart",
+          "url": "https://www.amazon.com/gp/aws/cart/add.html?ASIN.1=B0CN83XQZX&Quantity.1=1"
+        }
+      ]
+    },
+    {
+      "id": "wrangler-936-cowboy-cut-slim-black-whiskey-33x30",
+      "seccion": "jeans-nuevos",
+      "titulo": "Wrangler Cowboy Cut Slim Fit Jean (936) — Black Whiskey (33W × 30L · 100% Cotton)",
+      "protagonista": "",
+      "marca": "Wrangler",
+      "prenda": "100% Algodón",
+      "modelo": "FREE Ship >$99",
+      "uso": "$59.99 ítem · ~$74.99 en >$99 ($112.12 solo)",
+      "tags": [
+        "Talle exacto 33W × 30L",
+        "100% Algodón Heavyweight",
+        "Color Black Whiskey inédito",
+        "Sold by Amazon Export",
+        "FREE Ship >$99"
+      ],
+      "nota": "Tenés `4` `Wrangler 13MWZ`, pero `0` del corte `936 Cowboy Cut Slim Fit` (más limpio en cadera y muslo que el `13MWZ`). El lavado `Black Whiskey` (`100% algodón` pesado) suma un negro-carbón cálido distinto del `Shadow Black` y sí entra en envío gratis `>$99`.",
+      "detalle": "Verificado hoy en PDP (`B008O348U8` `33W × 30L`): `Sold by Amazon Export Sales LLC`, `$59.99`, `FREE delivery >$99` (`~$74.99 USD` en `>=$99` —con la camisa Wrangler `$39.97` de tu carrito suman `$99.96` y destraban envío `$0.00` exacto—; suelto `$112.12` = `+$32.67` env. `+$19.46` imp.).",
+      "fotos": [
+        {
+          "src": "galerias/amazon-ropa-renovacion/fotos/04-wrangler-936-cowboy-cut-slim-01-219a55e63d.jpg",
+          "epigrafe": "Wrangler 936 Cowboy Cut Slim Fit Black Whiskey 33W×30L — $59.99 (FREE Ship >$99)",
+          "ancho": 838,
+          "alto": 1500,
+          "origen_url": "https://www.amazon.com/dp/B008O348U8?th=1&psc=1"
+        },
+        {
+          "src": "galerias/amazon-ropa-renovacion/fotos/04-wrangler-936-cowboy-cut-slim-02-4dcfe18daf.jpg",
+          "epigrafe": "Costura W y parche trasero en el corte 936 más limpio de asiento y muslo",
+          "ancho": 798,
+          "alto": 1500,
+          "origen_url": "https://www.amazon.com/dp/B008O348U8?th=1&psc=1"
+        },
+        {
+          "src": "galerias/amazon-ropa-renovacion/fotos/04-wrangler-936-cowboy-cut-slim-03-a6c16eaa5b.jpg",
+          "epigrafe": "Perfil lateral recto en sarga pesada 100% algodón",
+          "ancho": 829,
+          "alto": 1500,
+          "origen_url": "https://www.amazon.com/dp/B008O348U8?th=1&psc=1"
+        }
+      ],
+      "fuentes": [
+        {
+          "titulo": "Ver en Amazon ($59.99)",
+          "url": "https://www.amazon.com/dp/B008O348U8?th=1&psc=1"
+        },
+        {
+          "titulo": "Add to Cart",
+          "url": "https://www.amazon.com/gp/aws/cart/add.html?ASIN.1=B008O348U8&Quantity.1=1"
+        }
+      ]
+    },
+    {
+      "id": "wrangler-936den-cowboy-cut-slim-rigid-33x30",
+      "seccion": "jeans-nuevos",
+      "titulo": "Wrangler Cowboy Cut Slim Fit Jean (936DEN) — Rigid Indigo Raw (33W × 30L · 14.75 oz 100% Cotton)",
+      "protagonista": "",
+      "marca": "Wrangler",
+      "prenda": "100% Algodón (14.75 oz Raw)",
+      "modelo": "Envío AmazonGlobal pago",
+      "uso": "$32.98 ítem · $78.48 final AR",
+      "tags": [
+        "Talle exacto 33W × 30L",
+        "14.75 oz Broken Twill Raw",
+        "Sold by Amazon.com",
+        "4.4★ (24.6K reseñas)",
+        "0 pares de 936 hoy"
+      ],
+      "nota": "El clásico `936DEN` crudo sin lavar (`14.75 oz 100% algodón Sanforized Broken Twill` que no revira la pierna): ajusta asiento y muslo respecto a tus `13MWZ Rigid` manteniendo la misma tela indestructible de `14.75 oz` y botamanga recta de `21.0 cm` planos.",
+      "detalle": "Verificado hoy en PDP (`B0006U69H2` `33W × 30L`): `Shipped and sold by Amazon.com`, `$32.98` + `$31.88` envío + `$13.62` imp. = `$78.48 USD` finales en CABA (`Buy 2 or more, save 5%`).",
+      "fotos": [
+        {
+          "src": "galerias/amazon-ropa-renovacion/fotos/05-wrangler-936den-cowboy-cut-s-01-0f2c193401.jpg",
+          "epigrafe": "Wrangler 936DEN Cowboy Cut Slim Rigid Indigo 14.75 oz 33W×30L — $32.98 ($78.48 final AR)",
+          "ancho": 855,
+          "alto": 1500,
+          "origen_url": "https://www.amazon.com/dp/B0006U69H2?th=1&psc=1"
+        },
+        {
+          "src": "galerias/amazon-ropa-renovacion/fotos/05-wrangler-936den-cowboy-cut-s-02-15de485b2d.jpg",
+          "epigrafe": "Espalda con parche Wrangler y remaches planos anti-rayones",
+          "ancho": 694,
+          "alto": 1500,
+          "origen_url": "https://www.amazon.com/dp/B0006U69H2?th=1&psc=1"
+        },
+        {
+          "src": "galerias/amazon-ropa-renovacion/fotos/05-wrangler-936den-cowboy-cut-s-03-d26b6dba2a.jpg",
+          "epigrafe": "Textura cruda broken twill 14.75 oz 100% algodón",
+          "ancho": 1125,
+          "alto": 1500,
+          "origen_url": "https://www.amazon.com/dp/B0006U69H2?th=1&psc=1"
+        }
+      ],
+      "fuentes": [
+        {
+          "titulo": "Ver en Amazon ($32.98)",
+          "url": "https://www.amazon.com/dp/B0006U69H2?th=1&psc=1"
+        },
+        {
+          "titulo": "Add to Cart",
+          "url": "https://www.amazon.com/gp/aws/cart/add.html?ASIN.1=B0006U69H2&Quantity.1=1"
+        }
+      ]
+    },
+    {
+      "id": "carhartt-b17-heavyweight-15oz-tapered-darkstone",
+      "seccion": "jeans-nuevos",
+      "titulo": "Carhartt B17 Relaxed Fit Heavyweight 15 oz 100% Cotton Tapered Jean — Darkstone (32W × 32L = calce 33W)",
+      "protagonista": "",
+      "marca": "Carhartt",
+      "prenda": "100% Algodón (15 oz Denim)",
+      "modelo": "Envío AmazonGlobal pago",
+      "uso": "$45.69 ítem · $100.50 final AR",
+      "tags": [
+        "Talle 32W×32L (Relaxed = ~33W)",
+        "15 oz 100% Algodón (el más pesado)",
+        "Pierna Tapered (no bota ancha)",
+        "Índigo oscuro Darkstone",
+        "Only 5 left"
+      ],
+      "nota": "Joyita oculta en denim pesado: `15 oz 100% algodón` (más grueso que cualquiera de tus `501`/`505`) con asiento cómodo *Relaxed Fit* y pierna `Tapered` que afina abajo para no sobrar tela sobre zapatillas o `Dr. Martens` bajos.",
+      "detalle": "Verificado hoy en PDP (`B000JHHEXA` `32W × 32L` `Darkstone`, `Only 5 left`): `Ships from Amazon / Sold by H&H Sellers`, `$45.69` + `$37.37` env. + `$17.44` imp. = `$100.50 USD` finales en CABA (cubierto entero por tu Gift Card).",
+      "fotos": [
+        {
+          "src": "galerias/amazon-ropa-renovacion/fotos/06-carhartt-b17-heavyweight-15o-01-151a8cc76f.jpg",
+          "epigrafe": "Carhartt B17 Heavyweight 15 oz 100% Cotton Tapered Darkstone 32W×32L — $45.69 ($100.50 final AR)",
+          "ancho": 500,
+          "alto": 959,
+          "origen_url": "https://www.amazon.com/dp/B000JHHEXA?th=1&psc=1"
+        },
+        {
+          "src": "galerias/amazon-ropa-renovacion/fotos/06-carhartt-b17-heavyweight-15o-02-c1b232503f.jpg",
+          "epigrafe": "Bolsillos traseros reforzados con parche Carhartt y pasacintos cosidos en costura",
+          "ancho": 616,
+          "alto": 1498,
+          "origen_url": "https://www.amazon.com/dp/B000JHHEXA?th=1&psc=1"
+        }
+      ],
+      "fuentes": [
+        {
+          "titulo": "Ver en Amazon ($45.69)",
+          "url": "https://www.amazon.com/dp/B000JHHEXA?th=1&psc=1"
+        },
+        {
+          "titulo": "Add to Cart",
+          "url": "https://www.amazon.com/gp/aws/cart/add.html?ASIN.1=B000JHHEXA&Quantity.1=1"
+        }
+      ]
+    },
+    {
+      "id": "dickies-1939-duck-carpenter-cotton-33x30",
+      "seccion": "jeans-nuevos",
+      "titulo": "Dickies 1939 Relaxed Straight 100% Cotton Duck Carpenter Jean — Brown Duck / Slate (33W × 30L)",
+      "protagonista": "",
+      "marca": "Dickies",
+      "prenda": "100% Algodón (12 oz Duck)",
+      "modelo": "FREE Ship >$99",
+      "uso": "$39.99 ítem · ~$49.99 en >$99 ($84.14 solo)",
+      "tags": [
+        "Talle exacto 33W × 30L",
+        "100% Cotton Sanded Duck",
+        "Sold by Amazon.com",
+        "4.4★ (40.8K reseñas)",
+        "FREE Ship >$99"
+      ],
+      "nota": "A diferencia del pantalón `874` de poliéster, el `Dickies 1939` es `100% algodón Sanded Duck` prelavado con triple costura, remaches de bronce y bolsillos utilitarios: sale cómodo desde el día uno, suma un color tierra/gris fuera del azul-negro y mejora con cada lavado.",
+      "detalle": "Verificado hoy en PDP (`B0026JH2KE` `Brown 33W×30L` a `$39.99`; también disponible en gris pizarra oscuro `Slate 33W×30L` `B0026JOOMS` a `$40.17`): `Shipped and sold by Amazon.com`, `FREE delivery >$99` (`~$49.99 USD` en `>=$99`; suelto `$84.14` = `+$29.55` env. `+$14.60` imp.).",
+      "fotos": [
+        {
+          "src": "galerias/amazon-ropa-renovacion/fotos/07-dickies-1939-duck-carpenter--01-32e2f96be5.jpg",
+          "epigrafe": "Dickies 1939 100% Cotton Sanded Duck Carpenter 33W×30L — $39.99 (Sold by Amazon.com · FREE Ship >$99)",
+          "ancho": 784,
+          "alto": 1500,
+          "origen_url": "https://www.amazon.com/dp/B0026JH2KE?th=1&psc=1"
+        },
+        {
+          "src": "galerias/amazon-ropa-renovacion/fotos/07-dickies-1939-duck-carpenter--02-e162c37550.jpg",
+          "epigrafe": "Espalda con bolsillos utilitarios y triple costura Dickies",
+          "ancho": 722,
+          "alto": 1500,
+          "origen_url": "https://www.amazon.com/dp/B0026JH2KE?th=1&psc=1"
+        },
+        {
+          "src": "galerias/amazon-ropa-renovacion/fotos/07-dickies-1939-duck-carpenter--03-5ec0ce8d71.jpg",
+          "epigrafe": "Cierre de bronce reforzado y lona 100% algodón esmerilada",
+          "ancho": 1154,
+          "alto": 1500,
+          "origen_url": "https://www.amazon.com/dp/B0026JH2KE?th=1&psc=1"
+        }
+      ],
+      "fuentes": [
+        {
+          "titulo": "Ver en Amazon ($39.99)",
+          "url": "https://www.amazon.com/dp/B0026JH2KE?th=1&psc=1"
+        },
+        {
+          "titulo": "Add to Cart",
+          "url": "https://www.amazon.com/gp/aws/cart/add.html?ASIN.1=B0026JH2KE&Quantity.1=1"
+        },
+        {
+          "titulo": "Variante Slate Gris 33×30 ($40.17)",
+          "url": "https://www.amazon.com/dp/B0026JOOMS?th=1&psc=1"
+        }
+      ]
+    },
+    {
+      "id": "lee-20089-regular-straight-cotton-pepperstone-33",
+      "seccion": "jeans-nuevos",
+      "titulo": "Lee Regular Fit Straight Leg Heavyweight 100% Cotton Jean (20089) — Pepperstone (33W × 30L)",
+      "protagonista": "",
+      "marca": "Lee",
+      "prenda": "100% Algodón",
+      "modelo": "FREE Ship >$99",
+      "uso": "$34.49 ítem · ~$43.11 en >$99 ($79.22 solo)",
+      "tags": [
+        "Talle exacto 33W × 30L",
+        "100% Algodón Heavyweight",
+        "Botamanga 16\" (20.3 cm)",
+        "4.5★ (35.2K reseñas)",
+        "0 jeans Lee en tu colección"
+      ],
+      "nota": "Hoy tenés `0` jeans `Lee` (solo tu campera Rider y tu camisa franela): el `20089` en `Pepperstone` conserva la tercera gran casa heritage estadounidense en `100% algodón` pesado sin elastano, tiro medio clásico, bolsillos escudo característicos de Lee y boca recta prolija de `16\"` (`20.3 cm` planos).",
+      "detalle": "Verificado hoy en PDP (`B0008EOG5S` `33W × 30L`): `Sold by Amazon Export Sales LLC`, `$34.49`, elegible `FREE delivery >$99` (`~$43.11 USD` en `>=$99`; suelto `$79.22` = `+$30.98` env. `+$13.75` imp.).",
+      "fotos": [
+        {
+          "src": "galerias/amazon-ropa-renovacion/fotos/08-lee-20089-regular-straight-c-01-5b99e5cb2c.jpg",
+          "epigrafe": "Lee Regular Fit Straight Leg 100% Cotton Pepperstone 33W×30L — $34.49 (FREE Ship >$99)",
+          "ancho": 802,
+          "alto": 1500,
+          "origen_url": "https://www.amazon.com/dp/B0008EOG5S?th=1&psc=1"
+        },
+        {
+          "src": "galerias/amazon-ropa-renovacion/fotos/08-lee-20089-regular-straight-c-02-aec8e2dcb5.jpg",
+          "epigrafe": "Bolsillos traseros escudo clásicos de Lee y parche en cintura",
+          "ancho": 969,
+          "alto": 1500,
+          "origen_url": "https://www.amazon.com/dp/B0008EOG5S?th=1&psc=1"
+        },
+        {
+          "src": "galerias/amazon-ropa-renovacion/fotos/08-lee-20089-regular-straight-c-03-993d8b128f.jpg",
+          "epigrafe": "Caída recta de 20.3 cm planos en 100% algodón",
+          "ancho": 976,
+          "alto": 1500,
+          "origen_url": "https://www.amazon.com/dp/B0008EOG5S?th=1&psc=1"
+        }
+      ],
+      "fuentes": [
+        {
+          "titulo": "Ver en Amazon ($34.49)",
+          "url": "https://www.amazon.com/dp/B0008EOG5S?th=1&psc=1"
+        },
+        {
+          "titulo": "Add to Cart",
+          "url": "https://www.amazon.com/gp/aws/cart/add.html?ASIN.1=B0008EOG5S&Quantity.1=1"
+        }
+      ]
+    },
+    {
+      "id": "levis-cotton-canvas-depot-chore-jacket-olive-m",
+      "seccion": "jackets-camperas",
+      "titulo": "Levi's® 100% Cotton Canvas Depot Chore Jacket (cuello corderoy) — Deep Olive (Medium)",
+      "protagonista": "",
+      "marca": "Levi's",
+      "prenda": "100% Algodón (Canvas + Corderoy)",
+      "modelo": "FREE Shipping ($0 solo)",
+      "uso": "$105.00 ítem · $136.63 final AR (sobran ~$13.37 GC)",
+      "tags": [
+        "Talle Medium",
+        "Lona 100% Algodón + cuello corderoy",
+        "Sold by Amazon Export",
+        "Envío $0.00 FREE sola",
+        "0 jackets de lona hoy"
+      ],
+      "nota": "Tenés `9` camperas Trucker/Rider de denim azul y negro, pero `0` *chore/depot jackets* en lona `100% algodón` verde oliva militar (`Deep Olive`) con cuello de corderoy marrón: corta de raíz el 'doble jean igual' sobre tus `501`/`505` negros o índigo y mejora con el roce.",
+      "detalle": "Verificada hoy en PDP (`B0CBQDNQ9W` `Deep Olive Medium`): `Sold by Amazon Export Sales LLC`, `$105.00` + `$0.00` envío gratis + `$31.63` imp. = `$136.63 USD` finales en CABA (cubierta `100%` por tu Gift Card `~$150`; también en `Brown Quilt Lined M` `B0D2PJDGPM` a `$126` y `Black Canvas S` `B0CNS88YLY` a `$110.50`).",
+      "fotos": [
+        {
+          "src": "galerias/amazon-ropa-renovacion/fotos/09-levis-cotton-canvas-depot-ch-01-c0bbdd3010.jpg",
+          "epigrafe": "Levi's Cotton Canvas Depot Jacket Deep Olive Medium — $105.00 + FREE Shipping ($136.63 final AR)",
+          "ancho": 981,
+          "alto": 1500,
+          "origen_url": "https://www.amazon.com/dp/B0CBQDNQ9W?th=1&psc=1"
+        },
+        {
+          "src": "galerias/amazon-ropa-renovacion/fotos/09-levis-cotton-canvas-depot-ch-02-106967178c.jpg",
+          "epigrafe": "Espalda limpia corte workwear relajado en lona de algodón",
+          "ancho": 676,
+          "alto": 1500,
+          "origen_url": "https://www.amazon.com/dp/B0CBQDNQ9W?th=1&psc=1"
+        },
+        {
+          "src": "galerias/amazon-ropa-renovacion/fotos/09-levis-cotton-canvas-depot-ch-03-36f8da735d.jpg",
+          "epigrafe": "Cuello de corderoy contrastante, cierre metálico y bolsillo frontal con Red Tab",
+          "ancho": 1113,
+          "alto": 1500,
+          "origen_url": "https://www.amazon.com/dp/B0CBQDNQ9W?th=1&psc=1"
+        }
+      ],
+      "fuentes": [
+        {
+          "titulo": "Ver en Amazon ($105.00)",
+          "url": "https://www.amazon.com/dp/B0CBQDNQ9W?th=1&psc=1"
+        },
+        {
+          "titulo": "Add to Cart",
+          "url": "https://www.amazon.com/gp/aws/cart/add.html?ASIN.1=B0CBQDNQ9W&Quantity.1=1"
+        },
+        {
+          "titulo": "Variante Brown Quilt Medium ($126)",
+          "url": "https://www.amazon.com/dp/B0D2PJDGPM?th=1&psc=1"
+        },
+        {
+          "titulo": "Variante Black Canvas Small ($110.50)",
+          "url": "https://www.amazon.com/dp/B0CNS88YLY?th=1&psc=1"
+        }
+      ]
+    },
+    {
+      "id": "lisskolo-100-cotton-harrington-tartan-jacket-m",
+      "seccion": "jackets-camperas",
+      "titulo": "Lisskolo Men's 100% Cotton Mod Harrington Jacket (forro tartán) — Dark Khaki / Olive Green (Medium)",
+      "protagonista": "",
+      "marca": "Lisskolo",
+      "prenda": "100% Algodón",
+      "modelo": "FREE Ship >$99",
+      "uso": "$59.99 ítem · ~$74.99 en >$99 ($108.05 sola)",
+      "tags": [
+        "Talle Medium",
+        "Exterior 100% Algodón",
+        "Forro escocés tartán Mod G9",
+        "Cuello 2 botones + puños rib",
+        "FREE Ship >$99"
+      ],
+      "nota": "La silueta británica Mod / Skinhead `G9` por excelencia (cuello alto abotonado, bolsillos oblicuos con solapa y forro tartán) en exterior `100% algodón` que habías marcado para marzo/otoño y quedó sin comprar. En `Dark Khaki` (el tono original Steve McQueen) o `Olive Green` levanta cualquier jean negro con `Dr. Martens`.",
+      "detalle": "Verificada hoy en PDP (`B0HKHKSWLZ` `Dark Khaki Medium`, `Only 3 left`; también `B0HKHL3YLJ` `Olive Green Medium`): `Sold by Lisskolo` (`FBA`), `$59.99`, elegible `FREE delivery >$99` (`~$74.99 USD` en carrito `>=$99` —con tu camisa Wrangler `$39.97` del carrito suman `$99.96` y el envío baja a `$0.00`—; suelta `$108.05`).",
+      "fotos": [
+        {
+          "src": "galerias/amazon-ropa-renovacion/fotos/10-lisskolo-100-cotton-harringt-01-b7b64e1e65.jpg",
+          "epigrafe": "Lisskolo 100% Cotton Harrington Jacket Dark Khaki Medium — $59.99 (FREE Ship >$99)",
+          "ancho": 1280,
+          "alto": 1252,
+          "origen_url": "https://www.amazon.com/dp/B0HKHKSWLZ?th=1&psc=1"
+        },
+        {
+          "src": "galerias/amazon-ropa-renovacion/fotos/10-lisskolo-100-cotton-harringt-02-7ab4344656.jpg",
+          "epigrafe": "Interior con forro tartán clásico estilo G9 Mod",
+          "ancho": 844,
+          "alto": 1500,
+          "origen_url": "https://www.amazon.com/dp/B0HKHKSWLZ?th=1&psc=1"
+        },
+        {
+          "src": "galerias/amazon-ropa-renovacion/fotos/10-lisskolo-100-cotton-harringt-03-7cbfda6bb1.jpg",
+          "epigrafe": "Cuello alto con presilla de 2 botones y cierre metálico",
+          "ancho": 844,
+          "alto": 1500,
+          "origen_url": "https://www.amazon.com/dp/B0HKHKSWLZ?th=1&psc=1"
+        }
+      ],
+      "fuentes": [
+        {
+          "titulo": "Ver en Amazon ($59.99)",
+          "url": "https://www.amazon.com/dp/B0HKHKSWLZ?th=1&psc=1"
+        },
+        {
+          "titulo": "Add to Cart",
+          "url": "https://www.amazon.com/gp/aws/cart/add.html?ASIN.1=B0HKHKSWLZ&Quantity.1=1"
+        },
+        {
+          "titulo": "Variante Olive Green Medium",
+          "url": "https://www.amazon.com/dp/B0HKHL3YLJ?th=1&psc=1"
+        }
+      ]
+    },
+    {
+      "id": "levis-workwear-cotton-duck-sherpa-collar-zappos",
+      "seccion": "jackets-camperas",
+      "titulo": "Levi's® Workwear 100% Cotton Duck Jacket with Sherpa Collar — Brown (Medium · Sold by Zappos)",
+      "protagonista": "",
+      "marca": "Levi's",
+      "prenda": "100% Algodón (Canvas)",
+      "modelo": "Zappos · Envío AmazonGlobal",
+      "uso": "$74.99 ítem · $149.35 final AR (entra en ~$150 GC)",
+      "tags": [
+        "Sold by Zappos",
+        "Talle Medium",
+        "Fabric Type: 100% Cotton",
+        "Estilo Detroit Brown Duck + Sherpa",
+        "$149.35 <= Gift Card ~$150"
+      ],
+      "nota": "Como Amazon bloquea hoy el envío a Argentina de la `Carhartt J01 Detroit` en `S`/`M`, esta oferta de `Zappos` resuelve exacto ese hueco en lona workwear `100% algodón` marrón tabaco (`Brown`) corta a la cintura con cuello sherpa contrastante y bolsillo ojal al pecho.",
+      "detalle": "Verificada hoy en PDP (`B0HH9XPYWR` `Medium`, `Only 2 left`): `Fabric type: 100% Cotton`, `Ships from Amazon / Sold by Zappos`, `$74.99` + `$48.44` env. + `$25.92` imp. = `$149.35 USD` finales en CABA (entra clavada en los `~$150 USD` de tu Gift Card sin poner diferencia).",
+      "fotos": [
+        {
+          "src": "galerias/amazon-ropa-renovacion/fotos/11-levis-workwear-cotton-duck-s-01-fe9488d6f4.jpg",
+          "epigrafe": "Levi's Workwear 100% Cotton Jacket Sherpa Collar Brown Medium — $74.99 Sold by Zappos ($149.35 final AR)",
+          "ancho": 853,
+          "alto": 1500,
+          "origen_url": "https://www.amazon.com/dp/B0HH9XPYWR?th=1&psc=1"
+        },
+        {
+          "src": "galerias/amazon-ropa-renovacion/fotos/11-levis-workwear-cotton-duck-s-02-ed33a332c7.jpg",
+          "epigrafe": "Espalda corta a la cintura estilo Detroit en lona marrón",
+          "ancho": 465,
+          "alto": 1500,
+          "origen_url": "https://www.amazon.com/dp/B0HH9XPYWR?th=1&psc=1"
+        },
+        {
+          "src": "galerias/amazon-ropa-renovacion/fotos/11-levis-workwear-cotton-duck-s-03-26f9db4fb8.jpg",
+          "epigrafe": "Detalle de cuello sherpa, cierre frontal y bolsillo workwear",
+          "ancho": 803,
+          "alto": 1500,
+          "origen_url": "https://www.amazon.com/dp/B0HH9XPYWR?th=1&psc=1"
+        }
+      ],
+      "fuentes": [
+        {
+          "titulo": "Ver en Amazon ($74.99)",
+          "url": "https://www.amazon.com/dp/B0HH9XPYWR?th=1&psc=1"
+        },
+        {
+          "titulo": "Add to Cart",
+          "url": "https://www.amazon.com/gp/aws/cart/add.html?ASIN.1=B0HH9XPYWR&Quantity.1=1"
+        }
+      ]
+    },
+    {
+      "id": "flint-and-tinder-scottish-waxed-harrington-olive",
+      "seccion": "jackets-camperas",
+      "titulo": "Flint and Tinder Scottish Waxed Cotton Harrington Jacket (Halley Stevensons) — Olive (Medium)",
+      "protagonista": "",
+      "marca": "Flint and Tinder",
+      "prenda": "100% Algodón Encerado (UK)",
+      "modelo": "FREE Shipping ($0 solo)",
+      "uso": "$268.00 ítem · $331.16 final AR (~$181 netos c/GC)",
+      "tags": [
+        "Talle Medium",
+        "100% Algodón Encerado Halley Stevensons (1864)",
+        "Forro franela 100% Algodón",
+        "Cuello corderoy + manga raglán",
+        "Envío $0.00 FREE"
+      ],
+      "nota": "Si buscás una *jacket para toda la vida* que realmente valga saltar de liga: exterior en algodón encerado seco escocés `100% Halley Stevensons P200` (molino de Dundee, `1864`), forro del cuerpo en franela `100% algodón` y cuello de corderoy. Repele lluvia porteña y marca pátina en pliegues igual que un jean selvedge crudo.",
+      "detalle": "Verificada hoy en PDP (`B0FLFBTP26` `Olive Medium`, `4.8★`): `Ships from Amazon / Sold by Huckberry` oficial, `$268.00` + `$0.00` envío gratis + `$63.16` imp. = `$331.16 USD` finales en CABA (`~$181.16` netos aplicando tu Gift Card `~$150`).",
+      "fotos": [
+        {
+          "src": "galerias/amazon-ropa-renovacion/fotos/12-flint-and-tinder-scottish-wa-01-2335148026.jpg",
+          "epigrafe": "Flint and Tinder Halley Stevensons Waxed Cotton Harrington Olive Medium — $268.00 + FREE Shipping",
+          "ancho": 1280,
+          "alto": 1198,
+          "origen_url": "https://www.amazon.com/dp/B0FLFBTP26?th=1&psc=1"
+        },
+        {
+          "src": "galerias/amazon-ropa-renovacion/fotos/12-flint-and-tinder-scottish-wa-02-6d1bf8d43f.jpg",
+          "epigrafe": "Espalda raglán con ajustadores laterales abotonados",
+          "ancho": 1200,
+          "alto": 1500,
+          "origen_url": "https://www.amazon.com/dp/B0FLFBTP26?th=1&psc=1"
+        },
+        {
+          "src": "galerias/amazon-ropa-renovacion/fotos/12-flint-and-tinder-scottish-wa-03-009bd5081c.jpg",
+          "epigrafe": "Cuello de corderoy, presilla de tormenta y forro de franela 100% algodón",
+          "ancho": 1200,
+          "alto": 1500,
+          "origen_url": "https://www.amazon.com/dp/B0FLFBTP26?th=1&psc=1"
+        }
+      ],
+      "fuentes": [
+        {
+          "titulo": "Ver en Amazon ($268.00)",
+          "url": "https://www.amazon.com/dp/B0FLFBTP26?th=1&psc=1"
+        },
+        {
+          "titulo": "Add to Cart",
+          "url": "https://www.amazon.com/gp/aws/cart/add.html?ASIN.1=B0FLFBTP26&Quantity.1=1"
+        }
+      ]
+    },
+    {
+      "id": "flint-and-tinder-usa-waxed-trucker-flannel-lined",
+      "seccion": "jackets-camperas",
+      "titulo": "Flint and Tinder Made in USA Flannel-Lined Martexin Waxed Sailcloth Jacket — Field Tan / Forest (M o L)",
+      "protagonista": "",
+      "marca": "Flint and Tinder",
+      "prenda": "100% Algodón Encerado (USA)",
+      "modelo": "FREE Shipping ($0 solo)",
+      "uso": "$328.00 ítem · $404.31 final AR (~$254 netos c/GC)",
+      "tags": [
+        "Made in Los Angeles, USA",
+        "Lona 7 oz Martexin Waxed Sailcloth (NJ 1930)",
+        "Forrada en franela cuerpo y mangas",
+        "Re-encerable por décadas",
+        "Envío $0.00 FREE"
+      ],
+      "nota": "El grial absoluto de las camperas de lona encerada estadounidenses (famosa por *The Last of Us* y `0` enceradas en tu armario): cortada y cosida en Los Ángeles con `7 oz Martexin 100% Waxed Sailcloth` de Nueva Jersey (`1930`) que envejece como cuero. *(Calza justa de pecho: `Medium` al cuerpo o `Large` `B0BHZTKSP3` para superponer).*",
+      "detalle": "Verificada hoy en PDP (`B0BHZSLWP4` `Field Tan Medium`, `B0BSLWR2WS` `Forest Medium` y `B0BHZTKSP3` `Field Tan Large`): `Ships from Amazon / Sold by Huckberry`, `$328.00` + `$0.00` envío gratis + `$76.31` imp. = `$404.31 USD` finales en CABA (`~$254.31` netos descontando tu Gift Card).",
+      "fotos": [
+        {
+          "src": "galerias/amazon-ropa-renovacion/fotos/13-flint-and-tinder-usa-waxed-t-01-0183774319.jpg",
+          "epigrafe": "Flint and Tinder Made in USA Flannel-Lined Waxed Jacket Field Tan — $328.00 + FREE Shipping",
+          "ancho": 1011,
+          "alto": 953,
+          "origen_url": "https://www.amazon.com/dp/B0BHZSLWP4?th=1&psc=1"
+        },
+        {
+          "src": "galerias/amazon-ropa-renovacion/fotos/13-flint-and-tinder-usa-waxed-t-02-c68102dd2c.jpg",
+          "epigrafe": "Espalda limpia en lona Martexin 7 oz Waxed Sailcloth",
+          "ancho": 868,
+          "alto": 1080,
+          "origen_url": "https://www.amazon.com/dp/B0BHZSLWP4?th=1&psc=1"
+        },
+        {
+          "src": "galerias/amazon-ropa-renovacion/fotos/13-flint-and-tinder-usa-waxed-t-03-05f307fa5f.jpg",
+          "epigrafe": "Forro interno completo de franela suave y confección en Los Ángeles, CA",
+          "ancho": 1080,
+          "alto": 1080,
+          "origen_url": "https://www.amazon.com/dp/B0BHZSLWP4?th=1&psc=1"
+        }
+      ],
+      "fuentes": [
+        {
+          "titulo": "Ver en Amazon ($328.00)",
+          "url": "https://www.amazon.com/dp/B0BHZSLWP4?th=1&psc=1"
+        },
+        {
+          "titulo": "Add to Cart",
+          "url": "https://www.amazon.com/gp/aws/cart/add.html?ASIN.1=B0BHZSLWP4&Quantity.1=1"
+        },
+        {
+          "titulo": "Variante Large Field Tan ($328)",
+          "url": "https://www.amazon.com/dp/B0BHZTKSP3?th=1&psc=1"
+        },
+        {
+          "titulo": "Variante Forest Medium ($328)",
+          "url": "https://www.amazon.com/dp/B0BSLWR2WS?th=1&psc=1"
+        }
+      ]
+    },
+    {
+      "id": "volcom-scaler-stone-ss-woven-zappos-navy-m",
+      "seccion": "zappos-extras",
+      "titulo": "Volcom Scaler Stone Short Sleeve Woven Shirt — Dark Navy (Medium · Sold by Zappos -30%)",
+      "protagonista": "",
+      "marca": "Volcom",
+      "prenda": "Algodón / Viscosa Celulósica",
+      "modelo": "Zappos · Envío AmazonGlobal",
+      "uso": "$42.00 ítem (-30%) · $84.87 final AR",
+      "tags": [
+        "Sold by Zappos (-30% de $60)",
+        "Talle Medium",
+        "55% Algodón / 45% Viscosa vegetal",
+        "0% poliéster / 0% spandex",
+        "Prioridad Manga Corta"
+      ],
+      "nota": "Tras auditar las camisas manga corta de `Zappos` y descartar las mezclas con plástico (`Volcom Kap Out` `40% poliéster` y `Bankstone II` `25% poliéster`), la `Scaler Stone` (`A0432402`) sí pasa limpia: mezcla fresca `55% algodón / 45% viscosa` (fibra celulósica de pulpa vegetal, cero sintético derivado de petróleo) con caída fluida de verano en `Dark Navy`.",
+      "detalle": "Verificada hoy en PDP (`B0FFJV57Y7` `Medium / Dark Navy`, `Only 3 left`): `Ships from Amazon / Sold by Zappos`, `$42.00` (lista `$60.00`) + `$28.14` env. + `$14.73` imp. = `$84.87 USD` finales en CABA.",
+      "fotos": [
+        {
+          "src": "galerias/amazon-ropa-renovacion/fotos/14-volcom-scaler-stone-ss-woven-01-5b5344fd28.jpg",
+          "epigrafe": "Volcom Scaler Stone Short Sleeve Dark Navy Medium — $42.00 Sold by Zappos ($84.87 final AR)",
+          "ancho": 761,
+          "alto": 1500,
+          "origen_url": "https://www.amazon.com/dp/B0FFJV57Y7?th=1&psc=1"
+        },
+        {
+          "src": "galerias/amazon-ropa-renovacion/fotos/14-volcom-scaler-stone-ss-woven-02-3b68e3559f.jpg",
+          "epigrafe": "Caída trasera fresca en algodón + viscosa celulósica sin poliéster",
+          "ancho": 653,
+          "alto": 1500,
+          "origen_url": "https://www.amazon.com/dp/B0FFJV57Y7?th=1&psc=1"
+        },
+        {
+          "src": "galerias/amazon-ropa-renovacion/fotos/14-volcom-scaler-stone-ss-woven-03-56ecde09c9.jpg",
+          "epigrafe": "Detalle de tejido, bolsillo frontal y botones Volcom",
+          "ancho": 1003,
+          "alto": 1500,
+          "origen_url": "https://www.amazon.com/dp/B0FFJV57Y7?th=1&psc=1"
+        }
+      ],
+      "fuentes": [
+        {
+          "titulo": "Ver en Amazon ($42.00)",
+          "url": "https://www.amazon.com/dp/B0FFJV57Y7?th=1&psc=1"
+        },
+        {
+          "titulo": "Add to Cart",
+          "url": "https://www.amazon.com/gp/aws/cart/add.html?ASIN.1=B0FFJV57Y7&Quantity.1=1"
+        }
+      ]
+    },
+    {
+      "id": "levis-washed-cotton-military-jacket-black-zappos",
+      "seccion": "zappos-extras",
+      "titulo": "Levi's® Washed 100% Cotton Two-Pocket Military Jacket — Black (Medium · Sold by Zappos -48%)",
+      "protagonista": "",
+      "marca": "Levi's",
+      "prenda": "100% Algodón (Exterior)",
+      "modelo": "Zappos · Envío AmazonGlobal",
+      "uso": "$56.25 ítem (-48%) · $157.15 final AR",
+      "tags": [
+        "Sold by Zappos (-48% de $108)",
+        "Talle Medium",
+        "Exterior 100% Algodón Washed Slub",
+        "Cuello militar alto + cierre y broches",
+        "Negro pleno"
+      ],
+      "nota": "Oferta fuerte de `Zappos` (`$56.25` contra `$108.00` de lista) si buscás una campera militar negra utilitaria distinta de tus Truckers: exterior en `100% algodón washed slub` que toma desgaste en costuras, cuello alto con detalle de cierre y cuatro bolsillos frontales. *(Nota transparente: el forro interno matelaseado de abrigo es poliéster).*",
+      "detalle": "Verificada hoy en PDP (`B075DKBK9Y` `Medium / Black Filled`): `Ships from Amazon / Sold by Zappos`, `$56.25` + `$77.29` env. por peso/volumen + `$23.61` imp. = `$157.15 USD` finales en CABA (`~$7` sobre el saldo estimado de tu Gift Card).",
+      "fotos": [
+        {
+          "src": "galerias/amazon-ropa-renovacion/fotos/15-levis-washed-cotton-military-01-0f08a08694.jpg",
+          "epigrafe": "Levi's Washed 100% Cotton Military Jacket Black Medium — $56.25 Sold by Zappos (-48% off)",
+          "ancho": 761,
+          "alto": 1500,
+          "origen_url": "https://www.amazon.com/dp/B075DKBK9Y?th=1&psc=1"
+        },
+        {
+          "src": "galerias/amazon-ropa-renovacion/fotos/15-levis-washed-cotton-military-02-5c652746c9.jpg",
+          "epigrafe": "Espalda limpia en algodón lavado negro",
+          "ancho": 696,
+          "alto": 1500,
+          "origen_url": "https://www.amazon.com/dp/B075DKBK9Y?th=1&psc=1"
+        },
+        {
+          "src": "galerias/amazon-ropa-renovacion/fotos/15-levis-washed-cotton-military-03-2f59e17df7.jpg",
+          "epigrafe": "Interior matelaseado onion-quilt y cartera doble con cierre + broches",
+          "ancho": 798,
+          "alto": 1500,
+          "origen_url": "https://www.amazon.com/dp/B075DKBK9Y?th=1&psc=1"
+        }
+      ],
+      "fuentes": [
+        {
+          "titulo": "Ver en Amazon ($56.25)",
+          "url": "https://www.amazon.com/dp/B075DKBK9Y?th=1&psc=1"
+        },
+        {
+          "titulo": "Add to Cart",
+          "url": "https://www.amazon.com/gp/aws/cart/add.html?ASIN.1=B075DKBK9Y&Quantity.1=1"
+        }
+      ]
+    },
+    {
+      "id": "darn-tough-2001-john-henry-boot-merino-gravel-l",
+      "seccion": "zappos-extras",
+      "titulo": "Darn Tough Vermont 2001 John Henry Boot Midweight Cushion Merino Socks — Gravel (Large: 10–12 US)",
+      "protagonista": "",
+      "marca": "Darn Tough Vermont",
+      "prenda": "Lana Merino (Made in USA)",
+      "modelo": "FREE Ship >$99",
+      "uso": "$25.95 ítem · ~$32.44 en >$99 ($67.13 sola)",
+      "tags": [
+        "Talle Large (calzado 10 US)",
+        "62% Lana Merino USA",
+        "Línea Workwear John Henry 2001",
+        "Garantía de por vida",
+        "Catálogo Zappos · FREE >$99"
+      ],
+      "nota": "Relevada en el catálogo de `Zappos` para sumar a tus medias eternas: el modelo específico de trabajo pesado `2001 John Henry` (homenaje al legendario obrero ferroviario estadounidense) en gris carbón jaspeado `Gravel` con vivos clásicos de media work-boot americana, `62% lana Merino` tejida en Vermont y garantía de por vida.",
+      "detalle": "Verificada hoy en PDP (`B00KY4VVTG` `Large 10–12 US` `Gravel`, también en `Timber` `B096LZN8Z3`): listada en catálogo `Zappos` y servida en Buy Box por `GoBros` (`FBA`) a `$25.95` con `FREE delivery >$99` (`~$32.44 USD` en `>=$99`; suelta `$67.13`).",
+      "fotos": [
+        {
+          "src": "galerias/amazon-ropa-renovacion/fotos/16-darn-tough-2001-john-henry-b-01-3e6bd4302b.jpg",
+          "epigrafe": "Darn Tough 2001 John Henry Work Boot Midweight Merino Gravel Large (10-12 US) — $25.95 (FREE Ship >$99)",
+          "ancho": 1104,
+          "alto": 1500,
+          "origen_url": "https://www.amazon.com/dp/B00KY4VVTG?th=1&psc=1"
+        },
+        {
+          "src": "galerias/amazon-ropa-renovacion/fotos/16-darn-tough-2001-john-henry-b-02-4ac5e986be.jpg",
+          "epigrafe": "Tejido denso en Vermont USA con garantía incondicional de por vida",
+          "ancho": 1280,
+          "alto": 1239,
+          "origen_url": "https://www.amazon.com/dp/B00KY4VVTG?th=1&psc=1"
+        },
+        {
+          "src": "galerias/amazon-ropa-renovacion/fotos/16-darn-tough-2001-john-henry-b-03-784ef9de2f.jpg",
+          "epigrafe": "Amortiguación Midweight Cushion ideal para Dr. Martens 10 US",
+          "ancho": 925,
+          "alto": 1500,
+          "origen_url": "https://www.amazon.com/dp/B00KY4VVTG?th=1&psc=1"
+        }
+      ],
+      "fuentes": [
+        {
+          "titulo": "Ver en Amazon ($25.95)",
+          "url": "https://www.amazon.com/dp/B00KY4VVTG?th=1&psc=1"
+        },
+        {
+          "titulo": "Add to Cart",
+          "url": "https://www.amazon.com/gp/aws/cart/add.html?ASIN.1=B00KY4VVTG&Quantity.1=1"
+        },
+        {
+          "titulo": "Variante Timber Large ($25.95)",
+          "url": "https://www.amazon.com/dp/B096LZN8Z3?th=1&psc=1"
+        }
+      ]
+    },
     {
       "id": "carhartt-104369-ss-chambray-black-m",
       "seccion": "camisas-corta",
@@ -91,21 +980,21 @@
       "detalle": "Verificada hoy en PDP (`B083XTR93M`): `Add to Cart` activo, `Sold by Vandelay Group` (`FBA`, cero Zappos), `$42.88`, elegible `FREE delivery to Argentina >$99` (`~$53.60 USD` en carrito `>=$99`; suelta `$86.74` = `+$28.81` env. `+$15.05` imp.).",
       "fotos": [
         {
-          "src": "galerias/amazon-ropa-renovacion/fotos/01-carhartt-104369-ss-chambray--01-f3a29d00ba.jpg",
+          "src": "galerias/amazon-ropa-renovacion/fotos/17-carhartt-104369-ss-chambray--01-f3a29d00ba.jpg",
           "epigrafe": "Carhartt 104369 Short-Sleeve Chambray Black Medium — $42.88 (FREE Ship >$99)",
           "ancho": 714,
           "alto": 1000,
           "origen_url": "https://www.amazon.com/dp/B083XTR93M?th=1&psc=1"
         },
         {
-          "src": "galerias/amazon-ropa-renovacion/fotos/01-carhartt-104369-ss-chambray--02-6224df48e2.jpg",
+          "src": "galerias/amazon-ropa-renovacion/fotos/17-carhartt-104369-ss-chambray--02-6224df48e2.jpg",
           "epigrafe": "Espalda con pliegues de movimiento y caída cuadrada para usar afuera del jean",
           "ancho": 1280,
           "alto": 959,
           "origen_url": "https://www.amazon.com/dp/B083XTR93M?th=1&psc=1"
         },
         {
-          "src": "galerias/amazon-ropa-renovacion/fotos/01-carhartt-104369-ss-chambray--03-9306e6618e.jpg",
+          "src": "galerias/amazon-ropa-renovacion/fotos/17-carhartt-104369-ss-chambray--03-9306e6618e.jpg",
           "epigrafe": "Detalle de trama chambray 100% algodón ringspun",
           "ancho": 1000,
           "alto": 1000,
@@ -143,14 +1032,14 @@
       "detalle": "Verificada hoy en PDP (`B0DMBD6RWX`): `Shipped and sold by Amazon.com`, `$30.34`, elegible `FREE delivery Sat, Jan 2 >$99` (`~$37.93 USD` en carrito `>=$99`; suelta `$69.79` = `+$27.34` env. `+$12.11` imp.).",
       "fotos": [
         {
-          "src": "galerias/amazon-ropa-renovacion/fotos/02-volcom-patterson-ss-cotton-b-01-cd4d8d93db.jpg",
+          "src": "galerias/amazon-ropa-renovacion/fotos/18-volcom-patterson-ss-cotton-b-01-cd4d8d93db.jpg",
           "epigrafe": "Volcom Patterson Short Sleeve 100% Cotton Black Medium — $30.34 (Sold by Amazon.com)",
           "ancho": 755,
           "alto": 1500,
           "origen_url": "https://www.amazon.com/dp/B0DMBD6RWX?th=1&psc=1"
         },
         {
-          "src": "galerias/amazon-ropa-renovacion/fotos/02-volcom-patterson-ss-cotton-b-02-813506687c.jpg",
+          "src": "galerias/amazon-ropa-renovacion/fotos/18-volcom-patterson-ss-cotton-b-02-813506687c.jpg",
           "epigrafe": "Vista trasera limpia de la Volcom Patterson Black",
           "ancho": 775,
           "alto": 1500,
@@ -188,21 +1077,21 @@
       "detalle": "Verificada hoy en PDP (`B0FC6Y367Y` `Medium` a `$28.12`; también `B0FC6X37ZJ` `Small` a `$24.00`): `Sold by Amazon Export Sales LLC`, `FREE delivery >$99` (`~$35.15 USD` en `>=$99`; suelta `$68.11` = `+$28.17` env. `+$11.82` imp.).",
       "fotos": [
         {
-          "src": "galerias/amazon-ropa-renovacion/fotos/03-quiksilver-seersucker-ss-cot-01-72439473dd.jpg",
+          "src": "galerias/amazon-ropa-renovacion/fotos/19-quiksilver-seersucker-ss-cot-01-72439473dd.jpg",
           "epigrafe": "Quiksilver 100% Cotton Seersucker Short Sleeve Black Medium — $28.12 (FREE Ship >$99)",
           "ancho": 941,
           "alto": 1500,
           "origen_url": "https://www.amazon.com/dp/B0FC6Y367Y?th=1&psc=1"
         },
         {
-          "src": "galerias/amazon-ropa-renovacion/fotos/03-quiksilver-seersucker-ss-cot-02-cce5707598.jpg",
+          "src": "galerias/amazon-ropa-renovacion/fotos/19-quiksilver-seersucker-ss-cot-02-cce5707598.jpg",
           "epigrafe": "Caída trasera Regular Fit para usar afuera del pantalón",
           "ancho": 1280,
           "alto": 1295,
           "origen_url": "https://www.amazon.com/dp/B0FC6Y367Y?th=1&psc=1"
         },
         {
-          "src": "galerias/amazon-ropa-renovacion/fotos/03-quiksilver-seersucker-ss-cot-03-df696a6a52.jpg",
+          "src": "galerias/amazon-ropa-renovacion/fotos/19-quiksilver-seersucker-ss-cot-03-df696a6a52.jpg",
           "epigrafe": "Textura seersucker 100% algodón que mejora con los lavados",
           "ancho": 1280,
           "alto": 1317,
@@ -244,21 +1133,21 @@
       "detalle": "Verificada hoy en PDP (`B00XH7INY8` `Medium` `$27.57` y `B00XH7IOS8` `Small` `$26.00`): `Sold by Amazon Export Sales LLC`, `FREE delivery >$99` (`~$34.46 USD` en `>=$99`; suelta `$70.31` = `+$30.54` env. `+$12.20` imp.).",
       "fotos": [
         {
-          "src": "galerias/amazon-ropa-renovacion/fotos/04-wrangler-authentics-ss-woven-01-c63da555bd.jpg",
+          "src": "galerias/amazon-ropa-renovacion/fotos/20-wrangler-authentics-ss-woven-01-c63da555bd.jpg",
           "epigrafe": "Wrangler Authentics 100% Cotton Short Sleeve Caviar Black Medium — $27.57 (FREE Ship >$99)",
           "ancho": 943,
           "alto": 1500,
           "origen_url": "https://www.amazon.com/dp/B00XH7INY8?th=1&psc=1"
         },
         {
-          "src": "galerias/amazon-ropa-renovacion/fotos/04-wrangler-authentics-ss-woven-02-da01d0cc56.jpg",
+          "src": "galerias/amazon-ropa-renovacion/fotos/20-wrangler-authentics-ss-woven-02-da01d0cc56.jpg",
           "epigrafe": "Espalda limpia con canesú workwear",
           "ancho": 994,
           "alto": 1500,
           "origen_url": "https://www.amazon.com/dp/B00XH7INY8?th=1&psc=1"
         },
         {
-          "src": "galerias/amazon-ropa-renovacion/fotos/04-wrangler-authentics-ss-woven-03-fa21c3e18b.jpg",
+          "src": "galerias/amazon-ropa-renovacion/fotos/20-wrangler-authentics-ss-woven-03-fa21c3e18b.jpg",
           "epigrafe": "Detalle de bolsillo con tapa y sarga 100% algodón",
           "ancho": 943,
           "alto": 1500,
@@ -300,21 +1189,21 @@
       "detalle": "Verificada hoy en PDP (`B0HL7NKDWP`): `Fabric: 100% Linen`, `Sold by Baohui Fashion Store` (`FBA`, no Zappos), `$39.99`, `FREE delivery >$99` (`~$49.99 USD` en `>=$99`; suelta `$81.95` = `+$27.74` env. `+$14.22` imp.).",
       "fotos": [
         {
-          "src": "galerias/amazon-ropa-renovacion/fotos/05-maamgic-100-linen-cuban-camp-01-c820c8ecfd.jpg",
+          "src": "galerias/amazon-ropa-renovacion/fotos/21-maamgic-100-linen-cuban-camp-01-c820c8ecfd.jpg",
           "epigrafe": "Camisa 100% Lino Cuello Camp Manga Corta Black Medium — $39.99 (FREE Ship >$99)",
           "ancho": 1108,
           "alto": 1500,
           "origen_url": "https://www.amazon.com/dp/B0HL7NKDWP?th=1&psc=1"
         },
         {
-          "src": "galerias/amazon-ropa-renovacion/fotos/05-maamgic-100-linen-cuban-camp-02-fdcb37bdbc.jpg",
+          "src": "galerias/amazon-ropa-renovacion/fotos/21-maamgic-100-linen-cuban-camp-02-fdcb37bdbc.jpg",
           "epigrafe": "Caída recta de lino puro en espalda",
           "ancho": 1200,
           "alto": 1500,
           "origen_url": "https://www.amazon.com/dp/B0HL7NKDWP?th=1&psc=1"
         },
         {
-          "src": "galerias/amazon-ropa-renovacion/fotos/05-maamgic-100-linen-cuban-camp-03-0fd06fc9fa.jpg",
+          "src": "galerias/amazon-ropa-renovacion/fotos/21-maamgic-100-linen-cuban-camp-03-0fd06fc9fa.jpg",
           "epigrafe": "Detalle macro de la fibra 100% lino negro",
           "ancho": 1200,
           "alto": 1500,
@@ -352,21 +1241,21 @@
       "detalle": "Verificada hoy en PDP (`B0GSNHJTP8`): `100% Linen`, `Sold by CLSEN` (`FBA`, no Zappos), `$49.99`, `FREE delivery >$99` (`~$62.49 USD` en `>=$99`; suelta `$93.16` = `+$27.00` env. `+$16.17` imp.).",
       "fotos": [
         {
-          "src": "galerias/amazon-ropa-renovacion/fotos/06-clsen-100-linen-button-down--01-a3f1cac6df.jpg",
+          "src": "galerias/amazon-ropa-renovacion/fotos/22-clsen-100-linen-button-down--01-a3f1cac6df.jpg",
           "epigrafe": "Camisa 100% Lino Manga Corta Cuello Clásico Black Medium — $49.99 (FREE Ship >$99)",
           "ancho": 998,
           "alto": 1500,
           "origen_url": "https://www.amazon.com/dp/B0GSNHJTP8?th=1&psc=1"
         },
         {
-          "src": "galerias/amazon-ropa-renovacion/fotos/06-clsen-100-linen-button-down--02-b97e348328.jpg",
+          "src": "galerias/amazon-ropa-renovacion/fotos/22-clsen-100-linen-button-down--02-b97e348328.jpg",
           "epigrafe": "Vista trasera y ruedo",
           "ancho": 818,
           "alto": 1500,
           "origen_url": "https://www.amazon.com/dp/B0GSNHJTP8?th=1&psc=1"
         },
         {
-          "src": "galerias/amazon-ropa-renovacion/fotos/06-clsen-100-linen-button-down--03-d9da3fd36d.jpg",
+          "src": "galerias/amazon-ropa-renovacion/fotos/22-clsen-100-linen-button-down--03-d9da3fd36d.jpg",
           "epigrafe": "Textura de lino puro negro",
           "ancho": 953,
           "alto": 1500,
@@ -404,21 +1293,21 @@
       "detalle": "Verificada hoy en PDP (`B000RF91BM` `Medium`): `Sold by Amazon Export Sales LLC`, `$44.99`, `FREE delivery >$99` (`~$56.24 USD` en `>=$99`; suelta `$89.92` = `+$29.32` env. `+$15.61` imp.).",
       "fotos": [
         {
-          "src": "galerias/amazon-ropa-renovacion/fotos/07-wrangler-cowboy-cut-firm-fin-01-a11dba4aa1.jpg",
+          "src": "galerias/amazon-ropa-renovacion/fotos/23-wrangler-cowboy-cut-firm-fin-01-a11dba4aa1.jpg",
           "epigrafe": "Wrangler Cowboy Cut Firm Finish Black Forest Green Medium — $44.99 (FREE Ship >$99)",
           "ancho": 565,
           "alto": 1500,
           "origen_url": "https://www.amazon.com/dp/B000RF91BM?th=1&psc=1"
         },
         {
-          "src": "galerias/amazon-ropa-renovacion/fotos/07-wrangler-cowboy-cut-firm-fin-02-8384bc7ed9.jpg",
+          "src": "galerias/amazon-ropa-renovacion/fotos/23-wrangler-cowboy-cut-firm-fin-02-8384bc7ed9.jpg",
           "epigrafe": "Canesú western-workwear trasero en sarga 100% algodón",
           "ancho": 1125,
           "alto": 1500,
           "origen_url": "https://www.amazon.com/dp/B000RF91BM?th=1&psc=1"
         },
         {
-          "src": "galerias/amazon-ropa-renovacion/fotos/07-wrangler-cowboy-cut-firm-fin-03-c3de04a006.jpg",
+          "src": "galerias/amazon-ropa-renovacion/fotos/23-wrangler-cowboy-cut-firm-fin-03-c3de04a006.jpg",
           "epigrafe": "Broches snap y tejido pesado Firm Finish",
           "ancho": 881,
           "alto": 1500,
@@ -456,14 +1345,14 @@
       "detalle": "Verificada hoy en PDP (`B0DNNP3MW6` `Medium`): `Sold by Amazon Export Sales LLC`, `$40.71`, `FREE delivery >$99` (`~$50.89 USD` en `>=$99`; suelta `$84.39` = `+$29.03` env. `+$14.65` imp.).",
       "fotos": [
         {
-          "src": "galerias/amazon-ropa-renovacion/fotos/08-volcom-orion-ls-cotton-oxfor-01-66e53a425d.jpg",
+          "src": "galerias/amazon-ropa-renovacion/fotos/24-volcom-orion-ls-cotton-oxfor-01-66e53a425d.jpg",
           "epigrafe": "Volcom Orion Long Sleeve 100% Cotton Oxford Black Medium — $40.71 (FREE Ship >$99)",
           "ancho": 1280,
           "alto": 1250,
           "origen_url": "https://www.amazon.com/dp/B0DNNP3MW6?th=1&psc=1"
         },
         {
-          "src": "galerias/amazon-ropa-renovacion/fotos/08-volcom-orion-ls-cotton-oxfor-02-563851583b.jpg",
+          "src": "galerias/amazon-ropa-renovacion/fotos/24-volcom-orion-ls-cotton-oxfor-02-563851583b.jpg",
           "epigrafe": "Espalda limpia en algodón Oxford 8.4 oz",
           "ancho": 1280,
           "alto": 1282,
@@ -501,21 +1390,21 @@
       "detalle": "Verificada hoy en tu carrito y en PDP (`B0DM22GKLK` `Small`, modelo `112361699`): `Sold by Amazon Export Sales LLC`, `$39.97`, elegible `FREE delivery >$99` (`~$49.96 USD` en `>=$99`; suelta `$84.63`).",
       "fotos": [
         {
-          "src": "galerias/amazon-ropa-renovacion/fotos/09-wrangler-denim-collection-ls-01-afd4776231.jpg",
+          "src": "galerias/amazon-ropa-renovacion/fotos/25-wrangler-denim-collection-ls-01-afd4776231.jpg",
           "epigrafe": "Wrangler Denim Collection 100% Cotton Black Denim Small — $39.97 (la buena de tu carrito)",
           "ancho": 862,
           "alto": 1500,
           "origen_url": "https://www.amazon.com/dp/B0DM22GKLK?th=1&psc=1"
         },
         {
-          "src": "galerias/amazon-ropa-renovacion/fotos/09-wrangler-denim-collection-ls-02-0cf33f5bd3.jpg",
+          "src": "galerias/amazon-ropa-renovacion/fotos/25-wrangler-denim-collection-ls-02-0cf33f5bd3.jpg",
           "epigrafe": "Espalda con canesú western clásico en denim negro 100% algodón",
           "ancho": 1125,
           "alto": 1500,
           "origen_url": "https://www.amazon.com/dp/B0DM22GKLK?th=1&psc=1"
         },
         {
-          "src": "galerias/amazon-ropa-renovacion/fotos/09-wrangler-denim-collection-ls-03-f6e3d70e54.jpg",
+          "src": "galerias/amazon-ropa-renovacion/fotos/25-wrangler-denim-collection-ls-03-f6e3d70e54.jpg",
           "epigrafe": "Detalle de broches nacarados oscuros y etiqueta azul",
           "ancho": 850,
           "alto": 1500,
@@ -553,21 +1442,21 @@
       "detalle": "Verificada hoy en PDP (`B0006SCZU4` `Medium`): `Sold by Amazon Export Sales LLC`, `$44.99`, `FREE delivery >$99` (`~$56.24 USD` en `>=$99`; suelta `$96.47` = `+$34.74` env. `+$16.74` imp.).",
       "fotos": [
         {
-          "src": "galerias/amazon-ropa-renovacion/fotos/10-wrangler-cowboy-cut-firm-fin-01-98e3a99bf1.jpg",
+          "src": "galerias/amazon-ropa-renovacion/fotos/26-wrangler-cowboy-cut-firm-fin-01-98e3a99bf1.jpg",
           "epigrafe": "Wrangler Cowboy Cut Firm Finish Twill Black Medium — $44.99 (FREE Ship >$99)",
           "ancho": 813,
           "alto": 1500,
           "origen_url": "https://www.amazon.com/dp/B0006SCZU4?th=1&psc=1"
         },
         {
-          "src": "galerias/amazon-ropa-renovacion/fotos/10-wrangler-cowboy-cut-firm-fin-02-fda812b6ba.jpg",
+          "src": "galerias/amazon-ropa-renovacion/fotos/26-wrangler-cowboy-cut-firm-fin-02-fda812b6ba.jpg",
           "epigrafe": "Vista trasera de sarga rígida negra",
           "ancho": 1125,
           "alto": 1500,
           "origen_url": "https://www.amazon.com/dp/B0006SCZU4?th=1&psc=1"
         },
         {
-          "src": "galerias/amazon-ropa-renovacion/fotos/10-wrangler-cowboy-cut-firm-fin-03-9e97902193.jpg",
+          "src": "galerias/amazon-ropa-renovacion/fotos/26-wrangler-cowboy-cut-firm-fin-03-9e97902193.jpg",
           "epigrafe": "Bolsillos workwear con broche",
           "ancho": 1125,
           "alto": 1500,
@@ -605,21 +1494,21 @@
       "detalle": "Verificada hoy en PDP (`B07CHQJY55` `Small`): `Sold by Amazon Export Sales LLC`, `$27.26`, `FREE delivery >$99` (`~$34.08 USD` en `>=$99`; suelta `$69.72` = `+$30.36` env. `+$12.10` imp.).",
       "fotos": [
         {
-          "src": "galerias/amazon-ropa-renovacion/fotos/11-wrangler-authentics-ls-woven-01-ce6d6d4f21.jpg",
+          "src": "galerias/amazon-ropa-renovacion/fotos/27-wrangler-authentics-ls-woven-01-ce6d6d4f21.jpg",
           "epigrafe": "Wrangler Authentics 100% Cotton Long Sleeve Burnt Olive Small — $27.26 (FREE Ship >$99)",
           "ancho": 989,
           "alto": 1500,
           "origen_url": "https://www.amazon.com/dp/B07CHQJY55?th=1&psc=1"
         },
         {
-          "src": "galerias/amazon-ropa-renovacion/fotos/11-wrangler-authentics-ls-woven-02-ca56a12865.jpg",
+          "src": "galerias/amazon-ropa-renovacion/fotos/27-wrangler-authentics-ls-woven-02-ca56a12865.jpg",
           "epigrafe": "Espalda limpia en verde militar Burnt Olive",
           "ancho": 1125,
           "alto": 1500,
           "origen_url": "https://www.amazon.com/dp/B07CHQJY55?th=1&psc=1"
         },
         {
-          "src": "galerias/amazon-ropa-renovacion/fotos/11-wrangler-authentics-ls-woven-03-84bebac45c.jpg",
+          "src": "galerias/amazon-ropa-renovacion/fotos/27-wrangler-authentics-ls-woven-03-84bebac45c.jpg",
           "epigrafe": "Detalle de bolsillo con botón y tejido 100% algodón",
           "ancho": 1280,
           "alto": 1066,
@@ -657,21 +1546,21 @@
       "detalle": "Verificada hoy en PDP (`B01KTUM0SK` `Small`): `Sold by Amazon Export Sales LLC`, `$36.99`, `FREE delivery >$99` (`~$46.24 USD` en `>=$99`; suelta `$80.23` = `+$29.31` env. `+$13.93` imp.).",
       "fotos": [
         {
-          "src": "galerias/amazon-ropa-renovacion/fotos/12-legendary-whitetails-buck-ca-01-6d3171bf4f.jpg",
+          "src": "galerias/amazon-ropa-renovacion/fotos/28-legendary-whitetails-buck-ca-01-6d3171bf4f.jpg",
           "epigrafe": "Legendary Whitetails Buck Camp 100% Cotton Army Olive Small — $36.99 (FREE Ship >$99)",
           "ancho": 1280,
           "alto": 1400,
           "origen_url": "https://www.amazon.com/dp/B01KTUM0SK?th=1&psc=1"
         },
         {
-          "src": "galerias/amazon-ropa-renovacion/fotos/12-legendary-whitetails-buck-ca-02-2bafced86a.jpg",
+          "src": "galerias/amazon-ropa-renovacion/fotos/28-legendary-whitetails-buck-ca-02-2bafced86a.jpg",
           "epigrafe": "Corte recto para usar de camisa o sobrecamisa en otoño",
           "ancho": 1280,
           "alto": 1360,
           "origen_url": "https://www.amazon.com/dp/B01KTUM0SK?th=1&psc=1"
         },
         {
-          "src": "galerias/amazon-ropa-renovacion/fotos/12-legendary-whitetails-buck-ca-03-a16061613c.jpg",
+          "src": "galerias/amazon-ropa-renovacion/fotos/28-legendary-whitetails-buck-ca-03-a16061613c.jpg",
           "epigrafe": "Detalle del refuerzo interno de corderoy en cuello y puños",
           "ancho": 1280,
           "alto": 1367,
@@ -709,21 +1598,21 @@
       "detalle": "Verificada hoy en PDP (`B07DVTJ4DL` `Small`): `Sold by Amazon Export Sales LLC`, `$19.99`, `FREE delivery >$99` (`~$24.99 USD` en `>=$99`; suelta `$58.07` = `+$28.00` env. `+$10.08` imp.).",
       "fotos": [
         {
-          "src": "galerias/amazon-ropa-renovacion/fotos/13-carhartt-103296-k87-heavywei-01-3725e5ce86.jpg",
+          "src": "galerias/amazon-ropa-renovacion/fotos/29-carhartt-103296-k87-heavywei-01-3725e5ce86.jpg",
           "epigrafe": "Carhartt Heavyweight 6.75 oz 100% Cotton Pocket Tee Black Small — $19.99 (FREE Ship >$99)",
           "ancho": 669,
           "alto": 1000,
           "origen_url": "https://www.amazon.com/dp/B07DVTJ4DL?th=1&psc=1"
         },
         {
-          "src": "galerias/amazon-ropa-renovacion/fotos/13-carhartt-103296-k87-heavywei-02-198daf2ca4.jpg",
+          "src": "galerias/amazon-ropa-renovacion/fotos/29-carhartt-103296-k87-heavywei-02-198daf2ca4.jpg",
           "epigrafe": "Espalda cuadrada en algodón pesado 6.75 oz",
           "ancho": 622,
           "alto": 1076,
           "origen_url": "https://www.amazon.com/dp/B07DVTJ4DL?th=1&psc=1"
         },
         {
-          "src": "galerias/amazon-ropa-renovacion/fotos/13-carhartt-103296-k87-heavywei-03-f93d83b8fb.jpg",
+          "src": "galerias/amazon-ropa-renovacion/fotos/29-carhartt-103296-k87-heavywei-03-f93d83b8fb.jpg",
           "epigrafe": "Bolsillo frontal con etiqueta tejida Carhartt",
           "ancho": 653,
           "alto": 1000,
@@ -761,21 +1650,21 @@
       "detalle": "Verificada hoy en PDP (`B002PARN6M` `Black Small` a `$32.29`; también existen `B0036DDWRQ` `Black Medium` y `B0CN7ZFBRW` `Dusty Olive Small`): `Sold by doc'sdepot` (`FBA`, no Zappos), `FREE delivery >$99` (`~$40.36 USD` en `>=$99`; suelta `$74.85`).",
       "fotos": [
         {
-          "src": "galerias/amazon-ropa-renovacion/fotos/14-carhartt-k84-dearborn-heavyw-01-6f8aa8f4c1.jpg",
+          "src": "galerias/amazon-ropa-renovacion/fotos/30-carhartt-k84-dearborn-heavyw-01-6f8aa8f4c1.jpg",
           "epigrafe": "Carhartt K84 Heavyweight 6.75 oz Cotton Henley Black — $32.29 (FREE Ship >$99)",
           "ancho": 729,
           "alto": 961,
           "origen_url": "https://www.amazon.com/dp/B002PARN6M?th=1&psc=1"
         },
         {
-          "src": "galerias/amazon-ropa-renovacion/fotos/14-carhartt-k84-dearborn-heavyw-02-8e39f445b2.jpg",
+          "src": "galerias/amazon-ropa-renovacion/fotos/30-carhartt-k84-dearborn-heavyw-02-8e39f445b2.jpg",
           "epigrafe": "Vista trasera Loose Fit",
           "ancho": 1140,
           "alto": 1500,
           "origen_url": "https://www.amazon.com/dp/B002PARN6M?th=1&psc=1"
         },
         {
-          "src": "galerias/amazon-ropa-renovacion/fotos/14-carhartt-k84-dearborn-heavyw-03-b4b86be388.jpg",
+          "src": "galerias/amazon-ropa-renovacion/fotos/30-carhartt-k84-dearborn-heavyw-03-b4b86be388.jpg",
           "epigrafe": "Cartera Henley de 3 botones y bolsillo con logo Carhartt",
           "ancho": 888,
           "alto": 1500,
@@ -821,21 +1710,21 @@
       "detalle": "Verificada hoy en PDP (`B08T69HXTZ` `Medium`): `Sold by shaka wear` oficial, `$13.00` ítem (envío directo de marca sin FBA `$99`: `$51.04` pidiendo 1 sola = `+$29.18` env. `+$8.86` imp.; rinde pidiendo 2 o 3 unidades juntas en el mismo flete).",
       "fotos": [
         {
-          "src": "galerias/amazon-ropa-renovacion/fotos/15-shaka-wear-75oz-max-heavywei-01-ce922be886.jpg",
+          "src": "galerias/amazon-ropa-renovacion/fotos/31-shaka-wear-75oz-max-heavywei-01-ce922be886.jpg",
           "epigrafe": "Shaka Wear 7.5 oz Max Heavyweight Garment-Dyed 100% USA Cotton Black Medium — $13.00",
           "ancho": 1280,
           "alto": 1295,
           "origen_url": "https://www.amazon.com/dp/B08T69HXTZ?th=1&psc=1"
         },
         {
-          "src": "galerias/amazon-ropa-renovacion/fotos/15-shaka-wear-75oz-max-heavywei-02-26b3b164f2.jpg",
+          "src": "galerias/amazon-ropa-renovacion/fotos/31-shaka-wear-75oz-max-heavywei-02-26b3b164f2.jpg",
           "epigrafe": "Corte boxy estructurado con caída pesada 7.5 oz",
           "ancho": 1125,
           "alto": 1500,
           "origen_url": "https://www.amazon.com/dp/B08T69HXTZ?th=1&psc=1"
         },
         {
-          "src": "galerias/amazon-ropa-renovacion/fotos/15-shaka-wear-75oz-max-heavywei-03-954b0164e9.jpg",
+          "src": "galerias/amazon-ropa-renovacion/fotos/31-shaka-wear-75oz-max-heavywei-03-954b0164e9.jpg",
           "epigrafe": "Cuello alto denso característico de Shaka Wear",
           "ancho": 1125,
           "alto": 1500,
@@ -873,7 +1762,7 @@
       "detalle": "Verificada hoy en PDP (`B0BJ15TH9C` `Medium`): `Sold by Amazon Export Sales LLC`, `$22.20`, `FREE delivery >$99` (`~$27.75 USD` en `>=$99`; suelta `$62.76` = `+$29.67` env. `+$10.89` imp.).",
       "fotos": [
         {
-          "src": "galerias/amazon-ropa-renovacion/fotos/16-brixton-rival-ii-cotton-skat-01-f7f806d8a4.jpg",
+          "src": "galerias/amazon-ropa-renovacion/fotos/32-brixton-rival-ii-cotton-skat-01-f7f806d8a4.jpg",
           "epigrafe": "Brixton Rival II 100% Cotton Black Medium — $22.20 (FREE Ship >$99)",
           "ancho": 928,
           "alto": 954,
@@ -911,21 +1800,21 @@
       "detalle": "Verificada hoy en PDP (`B0FVCB5JKS` `Medium`): `Sold by Amazon Export Sales LLC`, `$27.99` el pack de 2, `FREE delivery >$99` (`~$34.99 USD` final en `>=$99`; suelto `$69.32`).",
       "fotos": [
         {
-          "src": "galerias/amazon-ropa-renovacion/fotos/17-wrangler-classic-core-cotton-01-8037f713e0.jpg",
+          "src": "galerias/amazon-ropa-renovacion/fotos/33-wrangler-classic-core-cotton-01-8037f713e0.jpg",
           "epigrafe": "Wrangler Classic Core 100% Cotton Pocket Tee 2-Pack Jet Black Medium — $27.99 (FREE Ship >$99)",
           "ancho": 1280,
           "alto": 1265,
           "origen_url": "https://www.amazon.com/dp/B0FVCB5JKS?th=1&psc=1"
         },
         {
-          "src": "galerias/amazon-ropa-renovacion/fotos/17-wrangler-classic-core-cotton-02-d6e7975b6b.jpg",
+          "src": "galerias/amazon-ropa-renovacion/fotos/33-wrangler-classic-core-cotton-02-d6e7975b6b.jpg",
           "epigrafe": "Calce Regular Fit con bolsillo limpio",
           "ancho": 875,
           "alto": 1500,
           "origen_url": "https://www.amazon.com/dp/B0FVCB5JKS?th=1&psc=1"
         },
         {
-          "src": "galerias/amazon-ropa-renovacion/fotos/17-wrangler-classic-core-cotton-03-d016235811.jpg",
+          "src": "galerias/amazon-ropa-renovacion/fotos/33-wrangler-classic-core-cotton-03-d016235811.jpg",
           "epigrafe": "Espalda lisa en algodón 100%",
           "ancho": 1280,
           "alto": 1280,
@@ -963,14 +1852,14 @@
       "detalle": "Verificada hoy en PDP (`B07NQ6BPDF` `Medium`): `Shipped and sold by Amazon.com`, `$14.99` (en esta variante `Medium` hoy marca envío pago `$31.56` + `$9.78` imp. = `$56.33`; en `Large` `B07PY1XHSK` `$17.16` entra en `FREE Ship >$99`).",
       "fotos": [
         {
-          "src": "galerias/amazon-ropa-renovacion/fotos/18-dickies-heavyweight-crew-nec-01-58dce33b69.jpg",
+          "src": "galerias/amazon-ropa-renovacion/fotos/34-dickies-heavyweight-crew-nec-01-58dce33b69.jpg",
           "epigrafe": "Dickies Heavyweight 6.75 oz 100% Cotton Crew Neck Black Medium — $14.99 (Sold by Amazon.com)",
           "ancho": 960,
           "alto": 1500,
           "origen_url": "https://www.amazon.com/dp/B07NQ6BPDF?th=1&psc=1"
         },
         {
-          "src": "galerias/amazon-ropa-renovacion/fotos/18-dickies-heavyweight-crew-nec-02-10984b7a10.jpg",
+          "src": "galerias/amazon-ropa-renovacion/fotos/34-dickies-heavyweight-crew-nec-02-10984b7a10.jpg",
           "epigrafe": "Espalda en jersey grueso 6.75 oz",
           "ancho": 999,
           "alto": 1500,
@@ -1008,14 +1897,14 @@
       "detalle": "Verificada hoy en PDP (`B0FMSQKNB1` `Medium`): `Shipped and sold by Amazon.com`, `$13.07` (`+$29.94` env. `+$9.03` imp. = `$52.04` suelta; en otros colores de `1717`/`G6030` como `B07M5HDXPX` `$13.62` activa `FREE Ship >$99`).",
       "fotos": [
         {
-          "src": "galerias/amazon-ropa-renovacion/fotos/19-comfort-colors-g6030-garment-01-92b07a6b90.jpg",
+          "src": "galerias/amazon-ropa-renovacion/fotos/35-comfort-colors-g6030-garment-01-92b07a6b90.jpg",
           "epigrafe": "Comfort Colors G6030 Garment-Dyed 100% Ring-Spun Cotton Black Medium — $13.07",
           "ancho": 763,
           "alto": 1500,
           "origen_url": "https://www.amazon.com/dp/B0FMSQKNB1?th=1&psc=1"
         },
         {
-          "src": "galerias/amazon-ropa-renovacion/fotos/19-comfort-colors-g6030-garment-02-c75cb89704.jpg",
+          "src": "galerias/amazon-ropa-renovacion/fotos/35-comfort-colors-g6030-garment-02-c75cb89704.jpg",
           "epigrafe": "Construcción tubular clásica sin costuras laterales",
           "ancho": 784,
           "alto": 1500,
@@ -1053,14 +1942,14 @@
       "detalle": "Verificada hoy en PDP (`B078SMNW8N` `Large` = `US Men 10–12`): `Sold by GoBros` (`FBA` autorizado, cero Zappos), `$25.95`, `FREE delivery >$99` (`~$32.44 USD` en `>=$99`; sueltas `$65.78` = `+$28.41` env. `+$11.42` imp.).",
       "fotos": [
         {
-          "src": "galerias/amazon-ropa-renovacion/fotos/20-darn-tough-t4066-tactical-mi-01-95a11dad78.jpg",
+          "src": "galerias/amazon-ropa-renovacion/fotos/36-darn-tough-t4066-tactical-mi-01-95a11dad78.jpg",
           "epigrafe": "Darn Tough Tactical Micro Crew Midweight Merino T4066 Black Large (10-12 US) — $25.95 (FREE Ship >$99)",
           "ancho": 1163,
           "alto": 1500,
           "origen_url": "https://www.amazon.com/dp/B078SMNW8N?th=1&psc=1"
         },
         {
-          "src": "galerias/amazon-ropa-renovacion/fotos/20-darn-tough-t4066-tactical-mi-02-6b26b25420.jpg",
+          "src": "galerias/amazon-ropa-renovacion/fotos/36-darn-tough-t4066-tactical-mi-02-6b26b25420.jpg",
           "epigrafe": "Tejido denso en Vermont USA con soporte de arco y garantía de por vida",
           "ancho": 1280,
           "alto": 1151,
@@ -1098,21 +1987,21 @@
       "detalle": "Verificada hoy en PDP (`B000XFW6O0` `Olive Large` y `B000XFW6OU` `Black Large`, ambas `$25.95`): `Sold by GoBros` (`FBA`, no Zappos), `FREE delivery >$99` (`~$32.44 USD` en `>=$99`; sueltas `$63.98` = `+$26.93` env. `+$11.10` imp.).",
       "fotos": [
         {
-          "src": "galerias/amazon-ropa-renovacion/fotos/21-darn-tough-1466-hiker-micro--01-4991e85de1.jpg",
+          "src": "galerias/amazon-ropa-renovacion/fotos/37-darn-tough-1466-hiker-micro--01-4991e85de1.jpg",
           "epigrafe": "Darn Tough 1466 Hiker Midweight Merino Olive Large (10-12 US) — $25.95 (FREE Ship >$99)",
           "ancho": 1280,
           "alto": 1429,
           "origen_url": "https://www.amazon.com/dp/B000XFW6O0?th=1&psc=1"
         },
         {
-          "src": "galerias/amazon-ropa-renovacion/fotos/21-darn-tough-1466-hiker-micro--02-16e81f317d.jpg",
+          "src": "galerias/amazon-ropa-renovacion/fotos/37-darn-tough-1466-hiker-micro--02-16e81f317d.jpg",
           "epigrafe": "También disponible en Black (B000XFW6OU) al mismo precio ($25.95)",
           "ancho": 1280,
           "alto": 1425,
           "origen_url": "https://www.amazon.com/dp/B000XFW6O0?th=1&psc=1"
         },
         {
-          "src": "galerias/amazon-ropa-renovacion/fotos/21-darn-tough-1466-hiker-micro--03-3472f50117.jpg",
+          "src": "galerias/amazon-ropa-renovacion/fotos/37-darn-tough-1466-hiker-micro--03-3472f50117.jpg",
           "epigrafe": "Amortiguación Midweight Cushion bajo el pie y puntera True Seamless",
           "ancho": 1280,
           "alto": 1280,
@@ -1154,21 +2043,21 @@
       "detalle": "Verificada hoy en PDP (`B078SKR1KJ` `Large` `Black`): `Sold by GoBros` (`FBA`, no Zappos), `$29.95`, `FREE delivery >$99` (`~$37.44 USD` en `>=$99`; sueltas `$69.88` = `+$27.80` env. `+$12.13` imp.).",
       "fotos": [
         {
-          "src": "galerias/amazon-ropa-renovacion/fotos/22-darn-tough-t4021-tactical-bo-01-f5d7cc6558.jpg",
+          "src": "galerias/amazon-ropa-renovacion/fotos/38-darn-tough-t4021-tactical-bo-01-f5d7cc6558.jpg",
           "epigrafe": "Darn Tough Tactical Boot Midweight Merino T4021 Black Large (10-12 US) — $29.95 (FREE Ship >$99)",
           "ancho": 1099,
           "alto": 1500,
           "origen_url": "https://www.amazon.com/dp/B078SKR1KJ?th=1&psc=1"
         },
         {
-          "src": "galerias/amazon-ropa-renovacion/fotos/22-darn-tough-t4021-tactical-bo-02-f01d0e73a3.jpg",
+          "src": "galerias/amazon-ropa-renovacion/fotos/38-darn-tough-t4021-tactical-bo-02-f01d0e73a3.jpg",
           "epigrafe": "Tejidas en Vermont USA con garantía incondicional de por vida",
           "ancho": 955,
           "alto": 1500,
           "origen_url": "https://www.amazon.com/dp/B078SKR1KJ?th=1&psc=1"
         },
         {
-          "src": "galerias/amazon-ropa-renovacion/fotos/22-darn-tough-t4021-tactical-bo-03-be2cff736d.jpg",
+          "src": "galerias/amazon-ropa-renovacion/fotos/38-darn-tough-t4021-tactical-bo-03-be2cff736d.jpg",
           "epigrafe": "Caña Boot completa y soporte elástico en empeine",
           "ancho": 1280,
           "alto": 1208,
