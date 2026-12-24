@@ -739,6 +739,31 @@ body[data-density="xl"] .card-media {
   color: var(--cyan);
 }
 
+.badge.ship-free {
+  background: rgba(46, 160, 67, 0.22);
+  border-color: rgba(74, 201, 94, 0.58);
+  color: #7ee787;
+  font-weight: 600;
+}
+
+.badge.country-us {
+  background: rgba(88, 166, 255, 0.16);
+  border-color: rgba(88, 166, 255, 0.44);
+  color: #9ecbff;
+}
+
+.badge.country-uk {
+  background: rgba(248, 81, 73, 0.16);
+  border-color: rgba(255, 123, 114, 0.44);
+  color: #ffb0a8;
+}
+
+.badge.country-jp {
+  background: rgba(210, 168, 255, 0.16);
+  border-color: rgba(210, 168, 255, 0.45);
+  color: #e2c5ff;
+}
+
 .card-title {
   margin: 0;
   font-size: 19.5px;
@@ -807,6 +832,26 @@ body[data-density="xl"] .card-media {
   background: rgba(56, 139, 253, 0.24);
   border-color: var(--accent);
   color: #ffffff;
+}
+
+.source-link.amazon-link {
+  padding: 7px 13px;
+  font-size: 14px;
+}
+
+.source-link.cart-link {
+  color: #0f1111;
+  background: #ffd814;
+  border-color: #fcd200;
+  font-weight: 700;
+  padding: 7px 14px;
+  box-shadow: 0 2px 8px rgba(255, 216, 20, 0.18);
+}
+
+.source-link.cart-link:hover {
+  background: #f7ca00;
+  border-color: #f2c200;
+  color: #000000;
 }
 
 .empty-state {

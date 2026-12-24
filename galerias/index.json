@@ -1,6 +1,6 @@
 {
   "v": 1,
-  "actualizado": "2026-12-22T22:37:21-03:00",
+  "actualizado": "2026-12-24T01:32:37-03:00",
   "default": "denim-lealtad-y-desgaste",
   "galerias": [
     {
@@ -70,66 +70,6 @@
       "ruta_json": "galerias/levis-501-evolution-black-3916/galeria.json"
     },
     {
-      "slug": "amazon-gift-card-150",
-      "titulo": "Amazon Gift Card (~$150 USD): Selección Personalizada a Argentina",
-      "subtitulo": "5 jugadas combinadas con envío gratis + 13 productos verificados hoy en stock (vendedor confiable, cero Zappos, cero repetidos y costos finales en CABA)",
-      "tema": "personal",
-      "fecha": "2026-12-22",
-      "actualizado": "2026-12-22T20:07:10-03:00",
-      "total_items": 18,
-      "total_fotos": 33,
-      "marcas": [
-        "Combo Amazon",
-        "Electro-Harmonix",
-        "Shure",
-        "Ernie Ball",
-        "Lisskolo",
-        "Wrangler",
-        "SanDisk",
-        "8BitDo",
-        "Carhartt",
-        "Bedsure",
-        "Sony",
-        "Quntis"
-      ],
-      "prendas": [
-        "Combo Envío Gratis",
-        "Pedal / Mic / Cuerdas",
-        "Campera / Camisa / Jean",
-        "MicroSD / Mando",
-        "Arnés / Manta Fría",
-        "Estudio / Luz Monitor"
-      ],
-      "secciones": [
-        {
-          "id": "combos",
-          "titulo": "Combos inteligentes (~$125–$149)"
-        },
-        {
-          "id": "fuzzer-guitarra",
-          "titulo": "Guitarra & Voz (Fuzzer)"
-        },
-        {
-          "id": "mod-denim",
-          "titulo": "Ropa Mod & Denim (100% algodón)"
-        },
-        {
-          "id": "consolitas",
-          "titulo": "Consolitas (RP5 & RG35XXSP)"
-        },
-        {
-          "id": "eva",
-          "titulo": "Para Eva (11 años, 24 kg)"
-        },
-        {
-          "id": "depto-escritorio",
-          "titulo": "Escritorio, Mac & Estudio"
-        }
-      ],
-      "portada": "galerias/amazon-gift-card-150/fotos/01-combo-1-fuzzer-sm58-y-ernie--01-9f062d0305.jpg",
-      "ruta_json": "galerias/amazon-gift-card-150/galeria.json"
-    },
-    {
       "slug": "levis-502-selvedge-29507-1653",
       "titulo": "Review & Auditoría: Levi's 502 Taper Selvedge — Don't Be So Rigid (29507-1653)",
       "subtitulo": "Publicación real en Amazon ($105 + envío gratis + $28.37 imp. = $133.37 · ¡ojo: Sold by Zappos!), calce en 33W, tela selvedge 99/1, reviews de Reddit/Zappos/YouTube y veredicto frente a tus 58 jeans y la Gift Card de ~$150",
@@ -177,6 +117,78 @@
       ],
       "portada": "galerias/levis-502-selvedge-29507-1653/fotos/01-amazon-oferta-105-y-alerta-z-01-7809bacd00.jpg",
       "ruta_json": "galerias/levis-502-selvedge-29507-1653/galeria.json"
+    },
+    {
+      "slug": "amazon-heritage-300",
+      "titulo": "Amazon Heritage (~$300 USD): Marcas Clásicas de USA, UK y Japón",
+      "subtitulo": "36 productos individuales (0 combos): 32 íconos heritage de EE. UU., Reino Unido y Japón + los individuales previos conservados, con envío a Buenos Aires, link directo y botón Add to Cart",
+      "tema": "personal",
+      "fecha": "2026-12-24",
+      "actualizado": "2026-12-24T01:32:37-03:00",
+      "total_items": 36,
+      "total_fotos": 58,
+      "marcas": [
+        "Dr. Martens",
+        "Alpha Industries",
+        "Barbour",
+        "Clarks",
+        "Carhartt",
+        "Pendleton",
+        "Ben Sherman",
+        "Wrangler",
+        "BOSS",
+        "Electro-Harmonix",
+        "MXR",
+        "ProCo",
+        "JHS Pedals",
+        "VOX",
+        "Shure",
+        "Ernie Ball",
+        "Sony",
+        "Audio-Technica",
+        "Marshall",
+        "Seiko",
+        "Casio G-Shock",
+        "Leatherman",
+        "Snow Peak",
+        "HARIO",
+        "Zojirushi",
+        "STANLEY",
+        "SanDisk",
+        "Lisskolo",
+        "8BitDo",
+        "Bedsure",
+        "Quntis"
+      ],
+      "prendas": [
+        "FREE Shipping ($0 solo)",
+        "FREE Ship >$99",
+        "Envío AmazonGlobal pago"
+      ],
+      "secciones": [
+        {
+          "id": "ropa-heritage",
+          "titulo": "Ropa & Calzado Heritage (10)"
+        },
+        {
+          "id": "musica-estudio",
+          "titulo": "Guitarra, Stoner & Estudio (13)"
+        },
+        {
+          "id": "relojes-edc",
+          "titulo": "Relojes & Multiherramientas (3)"
+        },
+        {
+          "id": "cafe-casa",
+          "titulo": "Café, Termos & Escritorio (4)"
+        },
+        {
+          "id": "consolitas-eva-previos",
+          "titulo": "Consolitas, Eva & Previos (6)"
+        }
+      ],
+      "portada": "galerias/amazon-heritage-300/fotos/01-dr-martens-2976-chelsea-blac-01-4b99c35d9c.jpg",
+      "ruta_json": "galerias/amazon-heritage-300/galeria.json"
     }
   ]
 }

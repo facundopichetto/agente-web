@@ -160,10 +160,53 @@
   }
 
   function claseSeccion(secId) {
-    if (secId === "famosos" || secId === "amazon" || secId === "combos") return "sec-famosos";
-    if (secId === "fades" || secId === "veredicto") return "sec-fades";
-    if (secId === "reviews" || secId === "videos") return "sec-reviews";
+    if (secId === "famosos" || secId === "amazon" || secId === "combos" || secId === "ropa-heritage") return "sec-famosos";
+    if (secId === "fades" || secId === "veredicto" || secId === "cafe-casa") return "sec-fades";
+    if (secId === "reviews" || secId === "videos" || secId === "musica-estudio") return "sec-reviews";
     return "";
+  }
+
+  function claseEnvioOModelo(texto) {
+    var t = String(texto || "").toLowerCase();
+    if (t.indexOf("free") >= 0 || t.indexOf("envío gratis") >= 0) return "ship-free";
+    if (t.indexOf("uk") >= 0 || t.indexOf("reino unido") >= 0) return "country-uk";
+    if (t.indexOf("japón") >= 0 || t.indexOf("jp") >= 0) return "country-jp";
+    if (t.indexOf("usa") >= 0 || t.indexOf("ee. uu.") >= 0) return "country-us";
+    return "";
+  }
+
+  function renderFuentesHtml(fuentes, esVisor) {
+    return (fuentes || [])
+      .map(function (fu) {
+        var u = String((fu && fu.url) || "");
+        var tit = (fu && fu.titulo) || (esVisor ? "Abrir fuente original" : "Fuente");
+        if (/\/gp\/aws\/cart\/add\.html|\/cart\/add/i.test(u)) {
+          return (
+            '<a class="source-link cart-link" href="' +
+            esc(u) +
+            '" target="_blank" rel="noopener noreferrer">🛒 ' +
+            esc(fu.titulo || "Agregar al carrito") +
+            "</a>"
+          );
+        }
+        if (/amazon\.[a-z.]+\/(?:dp|gp\/product)\//i.test(u)) {
+          return (
+            '<a class="source-link amazon-link" href="' +
+            esc(u) +
+            '" target="_blank" rel="noopener noreferrer">↗ ' +
+            esc(fu.titulo || (esVisor ? "Ver producto en Amazon" : "Ver en Amazon")) +
+            "</a>"
+          );
+        }
+        return (
+          '<a class="source-link" href="' +
+          esc(u) +
+          '" target="_blank" rel="noopener noreferrer">↗ ' +
+          esc(tit) +
+          "</a>"
+        );
+      })
+      .join("");
   }
 
   function aplicarDensidad(modo, persistir) {
@@ -416,9 +459,12 @@
       badges.push('<span class="badge ' + claseSeccion(it.seccion) + '">' + esc(secTit) + "</span>");
     }
     badges.push('<span class="badge ' + claseMarca(it.marca) + '">' + esc(it.marca) + "</span>");
-    badges.push(
-      '<span class="badge">' + esc(it.prenda + (it.modelo ? " · " + it.modelo : "")) + "</span>"
-    );
+    var clsPrenda = claseEnvioOModelo(it.prenda);
+    badges.push('<span class="badge' + (clsPrenda ? " " + clsPrenda : "") + '">' + esc(it.prenda) + "</span>");
+    if (it.modelo) {
+      var clsMod = claseEnvioOModelo(it.modelo);
+      badges.push('<span class="badge' + (clsMod ? " " + clsMod : "") + '">' + esc(it.modelo) + "</span>");
+    }
     if (it.uso) {
       badges.push('<span class="badge wear">' + esc(it.uso) + "</span>");
     }
@@ -435,17 +481,7 @@
         "</div>";
     }
 
-    var fuentesHtml = (it.fuentes || [])
-      .map(function (fu) {
-        return (
-          '<a class="source-link" href="' +
-          esc(fu.url) +
-          '" target="_blank" rel="noopener noreferrer">↗ ' +
-          esc(fu.titulo || "Fuente") +
-          "</a>"
-        );
-      })
-      .join("");
+    var fuentesHtml = renderFuentesHtml(it.fuentes, false);
 
     return (
       '<article class="card" data-item-id="' +
@@ -622,23 +658,18 @@
     var bHtml = [];
     if (secTit) bHtml.push('<span class="badge ' + claseSeccion(it.seccion) + '">' + esc(secTit) + "</span>");
     bHtml.push('<span class="badge ' + claseMarca(it.marca) + '">' + esc(it.marca) + "</span>");
-    bHtml.push('<span class="badge">' + esc(it.prenda + (it.modelo ? " · " + it.modelo : "")) + "</span>");
+    var vClsPrenda = claseEnvioOModelo(it.prenda);
+    bHtml.push('<span class="badge' + (vClsPrenda ? " " + vClsPrenda : "") + '">' + esc(it.prenda) + "</span>");
+    if (it.modelo) {
+      var vClsMod = claseEnvioOModelo(it.modelo);
+      bHtml.push('<span class="badge' + (vClsMod ? " " + vClsMod : "") + '">' + esc(it.modelo) + "</span>");
+    }
     if (it.uso) bHtml.push('<span class="badge wear">' + esc(it.uso) + "</span>");
     byId("visorBadges").innerHTML = bHtml.join("");
 
     byId("visorNota").innerHTML = resaltarCodigoInline(it.nota || "");
     byId("visorDetalle").innerHTML = resaltarCodigoInline(it.detalle || "");
-    byId("visorSources").innerHTML = (it.fuentes || [])
-      .map(function (fu) {
-        return (
-          '<a class="source-link" href="' +
-          esc(fu.url) +
-          '" target="_blank" rel="noopener noreferrer">↗ ' +
-          esc(fu.titulo || "Abrir fuente original") +
-          "</a>"
-        );
-      })
-      .join("");
+    byId("visorSources").innerHTML = renderFuentesHtml(it.fuentes, true);
   }
 
   function abrirVisor(posFiltrado, fotoPos) {
