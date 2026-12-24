@@ -13,8 +13,8 @@
 <meta http-equiv="expires" content="0">
 <meta name="referrer" content="no-referrer">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="agente-web-version" content="4.767">
-<link rel="manifest" href="manifest.json?v=4.767">
+<meta name="agente-web-version" content="4.1164">
+<link rel="manifest" href="manifest.json?v=4.1164">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -27,9 +27,9 @@
      el texto del chat va en la paleta fluo (resaltar()): **negrita** amarilla, `code` cian, ## magenta,
      tablas con cabecera y filas alternadas, --- verde tenue, [tag] verde, ORDEN:/PROPUESTA: amarillo.
      lo chequea `python3 -m recetas.prueba_web_color` (va adentro de prueba_web). -->
-<link id="cssppal" rel="stylesheet" href="estilos.css?v=4.767">
-<link id="csstema" rel="stylesheet" href="tema-facu.css?v=4.767">
-<link id="cssstreamv2" rel="stylesheet" href="stream-v2.css?v=4.767">
+<link id="cssppal" rel="stylesheet" href="estilos.css?v=4.1164">
+<link id="csstema" rel="stylesheet" href="tema-facu.css?v=4.1164">
+<link id="cssstreamv2" rel="stylesheet" href="stream-v2.css?v=4.1164">
 </head>
 <body>
 
@@ -75,6 +75,13 @@
   <p>entrá con la clave (se guarda solo en este teléfono).</p>
   <input id="clave" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="clave">
   <button id="entrar-clave" type="button">entrar con clave</button>
+  <div id="login-rescate" class="login-rescate">
+    <p class="login-sub">¿sin clave? escribí <code>rescate</code> en tu WhatsApp "Mensaje a mí mismo" y pegá el código (vale 5 min):</p>
+    <div class="login-rescate-fila">
+      <input id="rescate-cod" type="text" autocomplete="one-time-code" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="16" placeholder="XXXX-XXXX">
+      <button id="entrar-rescate" type="button">entrar con código</button>
+    </div>
+  </div>
   <p style="opacity:.6">o pegá el token:</p>
   <input id="tok" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="ghp_... / gho_...">
   <button id="entrar" type="button">entrar</button>
@@ -254,28 +261,28 @@
   </div>
 </div>
 
-<script src="modulos/utils.js?v=4.767"></script>
-<script src="modulos/estado.js?v=4.767"></script>
-<script src="modulos/clones.js?v=4.767"></script>
-<script src="modulos/ui_layout.js?v=4.767"></script>
-<script src="modulos/tabs_barra.js?v=4.767"></script>
-<script src="modulos/api_red.js?v=4.767"></script>
-<script src="modulos/media_audio.js?v=4.767"></script>
-<script src="modulos/push_modal.js?v=4.767"></script>
-<script src="modulos/vistas_extra.js?v=4.767"></script>
-<script src="modulos/cajas.js?v=4.767"></script>
-<script src="modulos/chat_render.js?v=4.767"></script>
-<script src="modulos/chat_sync.js?v=4.767"></script>
-<script src="modulos/chat_vuelo.js?v=4.767"></script>
-<script src="modulos/chat.js?v=4.767"></script>
-<script src="modulos/votador_anim.js?v=4.767"></script>
-<script src="modulos/votador_movs.js?v=4.767"></script>
-<script src="modulos/votador_vistas.js?v=4.767"></script>
-<script src="modulos/votador_listas.js?v=4.767"></script>
-<script src="modulos/votador.js?v=4.767"></script>
-<script src="modulos/widgets_cajas.js?v=4.767"></script>
-<script src="modulos/widgets_modales.js?v=4.767"></script>
-<script src="modulos/widgets.js?v=4.767"></script>
+<script src="modulos/utils.js?v=4.1164"></script>
+<script src="modulos/estado.js?v=4.1164"></script>
+<script src="modulos/clones.js?v=4.1164"></script>
+<script src="modulos/ui_layout.js?v=4.1164"></script>
+<script src="modulos/tabs_barra.js?v=4.1164"></script>
+<script src="modulos/api_red.js?v=4.1164"></script>
+<script src="modulos/media_audio.js?v=4.1164"></script>
+<script src="modulos/push_modal.js?v=4.1164"></script>
+<script src="modulos/vistas_extra.js?v=4.1164"></script>
+<script src="modulos/cajas.js?v=4.1164"></script>
+<script src="modulos/chat_render.js?v=4.1164"></script>
+<script src="modulos/chat_sync.js?v=4.1164"></script>
+<script src="modulos/chat_vuelo.js?v=4.1164"></script>
+<script src="modulos/chat.js?v=4.1164"></script>
+<script src="modulos/votador_anim.js?v=4.1164"></script>
+<script src="modulos/votador_movs.js?v=4.1164"></script>
+<script src="modulos/votador_vistas.js?v=4.1164"></script>
+<script src="modulos/votador_listas.js?v=4.1164"></script>
+<script src="modulos/votador.js?v=4.1164"></script>
+<script src="modulos/widgets_cajas.js?v=4.1164"></script>
+<script src="modulos/widgets_modales.js?v=4.1164"></script>
+<script src="modulos/widgets.js?v=4.1164"></script>
 <script>
 (function(){
 "use strict";
@@ -793,8 +800,8 @@ _puentes("uiLayout", ["abajoReal", "ahoraMs", "ajustarAlto", "ajustarCaja", "anc
 _props("uiLayout", ["CAPA_OPTICO_MAX", "CITA_CHARS", "HOLD_MS", "HOLD_PX", "MOLDE_SW", "RE_URL", "SVG_X", "WSETS_DEBOUNCE", "aplicandoVista", "clavesW", "posLocal", "tecladoFisicoIpad", "vistaOn", "wsets"]);
 _puentes("tabsBarra", ["_modeloVivoDeRol", "abiertasLimpias", "asegurarPestanasEnCurso", "cargarCfgMotor", "cargarTabs", "cerradasLimpias", "cerrarDd", "cerrarTab", "clonPendFlush", "clonTicket", "clonesPedir", "dd", "deEstaTab", "dispActual", "dispDe", "enviadoValido", "esperaApagar", "esperaTabs", "firmaLayout", "guardarCache", "guardarCachePronto", "guardarCacheYa", "guardarLayout", "hhmmDe", "horaLlegada", "layoutActual", "llaveLlegada", "llegadasLimpias", "marcaDesde", "marcaEnviado", "marcarTabAbierta", "modoDe", "notificarStream", "pintarFilaMotor", "pintarTabsDom", "ponerTabs", "publicarTabs", "refrescarUltimoCorrido", "restaurarCacheInicial", "sacarDesde", "sacarEnviado", "scrollTabActiva", "tabEditar", "temaActivo", "textoAb64", "ticketDeTema", "ticketNorm", "visibleTab"]);
 _props("tabsBarra", ["AVL_TOPE", "BORRA_DEBOUNCE", "BORRA_TOPE", "BORRA_VIDA", "SPLIT_MIN", "VISTA_DEBOUNCE", "VISTA_VIDA", "aplicando", "avLeidos", "cfgMotor", "clonStub", "clonesMod", "etagTabs", "layoutBaseTs", "layoutFirma", "layoutTs", "shaTabs", "split", "tabsLecturaEnVuelo", "tabsListo", "tabsPendiente", "tabsSync", "tabsUlt", "vistas"]);
-_puentes("apiRed", ["alVolver", "api", "apiLan", "bajarBlob", "cargarIssue", "esc", "esperarLanAdjunto", "frenar", "ghEscribir", "lanAnuncio", "lanFetch", "lidNuevo", "limiteGithub", "marcarOcupado", "modalBoard", "modalReinicia", "modalSalir", "pedirToken", "pintarChatSiCambio", "pintarEstado", "probarLan", "reprogramar", "sincronizar", "subirBuzon", "viaTexto"]);
-_props("apiRed", ["RE_LAN_MARCA", "apiStub", "etagCom", "etagIssue", "etagWid", "fotoStub", "frenoMotivo", "frenoPrimario", "horas", "lan", "lanMsgs", "lanStub", "lidsPropios", "nov", "salida", "ultimoIso", "urlSucia", "verEmbebida", "verWeb", "widDatos", "widUlt"]);
+_puentes("apiRed", ["alVolver", "api", "apiLan", "bajarBlob", "canjearRescate", "cargarIssue", "entrarConRescate", "esc", "esperarLanAdjunto", "frenar", "ghEscribir", "lanAnuncio", "lanFetch", "lidNuevo", "limiteGithub", "marcarOcupado", "modalBoard", "modalReinicia", "modalSalir", "pedirToken", "pintarChatSiCambio", "pintarEstado", "probarLan", "reprogramar", "sincronizar", "subirBuzon", "viaTexto"]);
+_props("apiRed", ["RE_LAN_MARCA", "apiStub", "etagCom", "etagIssue", "etagWid", "fotoStub", "frenoMotivo", "frenoPrimario", "horas", "lan", "lanMsgs", "lanStub", "lidsPropios", "nov", "rescatePendiente", "salida", "ultimoIso", "urlSucia", "verEmbebida", "verWeb", "widDatos", "widUlt"]);
 _puentes("mediaAudio", ["audModo", "audPintar", "audSegsPoner", "audioEnCamino", "audiosDeMsg", "bajarImagen", "bytesAb64", "cargarAudios", "cargarImagenes", "cargarVideos", "conAudios", "conImagenes", "conVideos", "empezarGrabacion", "mandarAdjunto", "mandarGrabacionYa", "nombreAudio", "playerAudio", "playerEnCamino", "prepararDictado", "reintentarImagenesRotas", "reproductor", "sha12", "sinDictado", "sinMarcaAudio", "srcBuzon", "terminarGrabacion", "verImagen"]);
 _props("mediaAudio", ["LAN_VIDEO_MS", "RE_AUD", "SUELTO_ANTES", "abriendoMicro", "adjunto", "audPend", "audioUrls", "cerrandoGrab", "cierreGrab", "grabador", "imgUrls", "sonando", "subiendoAudio"]);
 _puentes("pushModal", ["abrirNotiPush", "activarPush", "cerrarNotiPush", "estadoNotiPush", "iniciarPush", "pushTexto", "pushVisto", "refrescarNotiPush"]);
@@ -884,7 +891,13 @@ pintarWidgets(null);
 
 var guardado = _ctx.urlSucia;
 if(!guardado){ try{ guardado = localStorage.getItem("agente_token"); }catch(x){} }
-if(guardado) arrancar(guardado); else pedirToken();
+if(_ctx.rescatePendiente){
+  var _codIni = _ctx.rescatePendiente;
+  _ctx.rescatePendiente = null;
+  if(!guardado) pedirToken("validando código de rescate...");
+  _mods.apiRed.canjearRescate(_codIni, guardado);
+} else if(guardado) arrancar(guardado);
+else pedirToken();
 if(_ctx.urlSucia) sistema("el token venía en la url: lo guardé acá y limpié la dirección. no compartas ese link.", "error");
 
 // gancho de prueba: `recetas/prueba_web` (chrome headless, cero tokens) usa esto para chequear que
@@ -916,8 +929,8 @@ window.__agente = _agente;
 
 })();
 </script>
-<script src="stream-v2.js?v=4.767" defer></script>
-<script src="modulos/intervencion.js?v=4.767" defer></script>
-<script src="modulos/radio.js?v=4.767" defer></script>
+<script src="stream-v2.js?v=4.1164" defer></script>
+<script src="modulos/intervencion.js?v=4.1164" defer></script>
+<script src="modulos/radio.js?v=4.1164" defer></script>
 </body>
 </html>

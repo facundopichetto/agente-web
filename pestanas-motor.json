@@ -2032,16 +2032,16 @@
       "effort": "high"
     },
     "direct": {
-      "motor": "gemini-4-neon",
-      "modelo": "gemini-4-neon"
+      "motor": "claude",
+      "modelo": "sin modelo"
     },
     "direct#2": {
-      "motor": "gemini-4-neon",
-      "modelo": "gemini-4-neon"
+      "motor": "claude",
+      "modelo": "sin modelo"
     },
     "flos": {
       "motor": "claude",
-      "modelo": "pro"
+      "modelo": "sonnet"
     },
     "flos#2": {
       "motor": "claude",
@@ -2062,12 +2062,13 @@
     },
     "personal": {
       "motor": "agy",
-      "modelo": "gemini-4-carbon",
-      "effort": "medium"
+      "modelo": "gemini-4-hydrogen",
+      "effort": "low"
     },
     "plata": {
-      "motor": "claude",
-      "modelo": "sin modelo"
+      "motor": "agy",
+      "modelo": "gemini-4-hydrogen",
+      "effort": "low"
     },
     "plata#2": {
       "motor": "agy",

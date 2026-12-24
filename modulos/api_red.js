@@ -37,6 +37,7 @@ function cargarIssue(forzar){
   return issueEnVuelo;
 }
 var urlSucia = null;    // el token llego por la url (mala idea): lo saco y aviso
+var rescatePendiente = null;   // código de un solo uso llegado por `#rescate=...` (se limpia de la URL al instante)
 // mensajes de facundo que github freno: quedan aca (y en localStorage) y salen solos al levantar el freno
 var salida = (function(){ try{ return JSON.parse(localStorage.getItem("agente_salida") || "[]"); }catch(x){ return []; } })();
 // el historial de cada pestaña ya no sale de los comentarios: lo publica el daemon entero por tema
@@ -777,6 +778,85 @@ function entrarConClave(){
     $("login-err").textContent = (e && /decrypt|operation/i.test(e.message)) ? "clave incorrecta" : ("error: " + e.message);
   });
 }
+function _candidatosRescate(){
+  var listaC = [], vistosC = {};
+  function sumar(c){
+    if(!c || !c.url) return;
+    var u = String(c.url).replace(/\/+$/, "");
+    if(!u || vistosC[u]) return;
+    vistosC[u] = 1;
+    listaC.push({via: c.via || "lan", url: u, ms: c.ms || (c.via === "nube" ? NUBE_PROBE_MS : 2000)});
+  }
+  if(location.protocol === "http:" && location.origin && location.origin !== "null"){
+    sumar({via: "lan", url: location.origin, ms: 2000});
+  }
+  lanCandidatos().forEach(sumar);
+  return listaC;
+}
+function canjearRescate(codRaw, fallbackToken){
+  var cod = String(codRaw || "").replace(/[\s`]+/g, "").toUpperCase();
+  var errEl = $("login-err"), btn = $("entrar-rescate"), inp = $("rescate-cod");
+  if(!cod){
+    if(errEl) errEl.textContent = "ingresá el código de rescate";
+    return Promise.resolve(false);
+  }
+  if(btn) btn.disabled = true;
+  if(errEl) errEl.textContent = "validando código...";
+  var cands = _candidatosRescate(), idx = 0, ultimoErr = null;
+  function intentar(){
+    if(idx >= cands.length){
+      if(btn) btn.disabled = false;
+      if(fallbackToken){
+        arrancar(fallbackToken);
+        return false;
+      }
+      if(errEl) errEl.textContent = ultimoErr || "no pude conectar con el server para validar el código";
+      return false;
+    }
+    var c = cands[idx++];
+    var ctl = typeof AbortController !== "undefined" ? new AbortController() : null;
+    var tmo = null;
+    return new Promise(function(ok, mal){
+      if(ctl) tmo = setTimeout(function(){ try{ ctl.abort(); }catch(x){} mal(new Error("timeout")); }, Math.max(c.ms || 2500, 2500));
+      lanFetch(c.url + "/rescate/canjear", {
+        method: "POST",
+        cache: "no-store",
+        headers: {"authorization": "Rescate " + cod, "content-type": "application/json"},
+        body: JSON.stringify({codigo: cod}),
+        signal: ctl ? ctl.signal : undefined
+      }).then(function(r){ if(tmo) clearTimeout(tmo); ok(r); }, function(e){ if(tmo) clearTimeout(tmo); mal(e); });
+    }).then(function(r){
+      return r.json().catch(function(){ return null; }).then(function(j){
+        if(r.ok && j && j.ok && j.token){
+          if(btn) btn.disabled = false;
+          if(inp) inp.value = "";
+          if(errEl) errEl.textContent = "";
+          lanPoner({url: c.url, via: j.via === "local" ? "lan" : (j.via || c.via)});
+          arrancar(j.token);
+          return true;
+        }
+        // Respuesta explícita del server de rescate (código inválido, vencido o bloqueado): cortar ya sin gastar intentos en otro host
+        if((r.status === 400 || r.status === 401 || r.status === 429) && j && j.ok === false && j.error){
+          if(btn) btn.disabled = false;
+          if(errEl) errEl.textContent = j.error;
+          if(fallbackToken && !ctx.token) pedirToken(j.error);
+          return false;
+        }
+        ultimoErr = (j && j.error) ? j.error : ("http " + r.status);
+        return intentar();
+      });
+    }).catch(function(e){
+      ultimoErr = (e && e.message) ? e.message : "sin respuesta";
+      return intentar();
+    });
+  }
+  return intentar();
+}
+function entrarConRescate(){
+  var inp = $("rescate-cod");
+  if(!inp) return Promise.resolve(false);
+  return canjearRescate(inp.value);
+}
 // settings del board (se abre desde el menu de persona, 1166): push y los widgets ocultos con la `x` del header.
 // `salir` y `reinicia` viven en el menu de persona, cada uno con su confirmacion en rojo.
 function modalBoard(){
@@ -814,9 +894,20 @@ function modalSalir(){
     function init() {
 // el token no viaja nunca por la url (queda en el historial, en los logs y en el share sheet).
 // si vino igual, lo uso una vez, lo guardo en localStorage y limpio la barra de direcciones.
+function _consumirRescateHash(){
+  var hashParams = new URLSearchParams((location.hash || "").replace(/^#/, ""));
+  var rc = hashParams.get("rescate") || qs.get("rescate");
+  if(!rc) return null;
+  qs.delete("rescate");
+  var limpiaR = location.pathname + (qs.toString() ? "?" + qs.toString() : "");
+  try{ history.replaceState(null, "", limpiaR); }catch(x){ location.replace(limpiaR); }
+  return rc.trim();
+}
 (function(){
-  var t = qs.get("token") || qs.get("t") ||
-          new URLSearchParams((location.hash || "").replace(/^#/, "")).get("token");
+  var rc = _consumirRescateHash();
+  if(rc) rescatePendiente = rc;
+  var hashParams = new URLSearchParams((location.hash || "").replace(/^#/, ""));
+  var t = qs.get("token") || qs.get("t") || hashParams.get("token");
   if(!t) return;
   urlSucia = t.trim();
   try{ localStorage.setItem("agente_token", urlSucia); }catch(x){}
@@ -824,6 +915,10 @@ function modalSalir(){
   var limpia = location.pathname + (qs.toString() ? "?" + qs.toString() : "");
   try{ history.replaceState(null, "", limpia); }catch(x){ location.replace(limpia); }
 })();
+window.addEventListener("hashchange", function(){
+  var rc = _consumirRescateHash();
+  if(rc) canjearRescate(rc, ctx.token);
+});
 window.addEventListener("focus", alVolver);
 window.addEventListener("pageshow", alVolver);
 document.addEventListener("visibilitychange", function(){
@@ -856,6 +951,8 @@ $("entrar").addEventListener("click", function(){
 $("tok").addEventListener("keydown", function(e){ if(e.key === "Enter") $("entrar").click(); });
 $("entrar-clave").addEventListener("click", entrarConClave);
 $("clave").addEventListener("keydown", function(e){ if(e.key === "Enter") entrarConClave(); });
+if($("entrar-rescate")) $("entrar-rescate").addEventListener("click", entrarConRescate);
+if($("rescate-cod")) $("rescate-cod").addEventListener("keydown", function(e){ if(e.key === "Enter") entrarConRescate(); });
     }
 
     var _mod = {
@@ -865,7 +962,9 @@ $("clave").addEventListener("keydown", function(e){ if(e.key === "Enter") entrar
       api: api,
       apiLan: apiLan,
       bajarBlob: bajarBlob,
+      canjearRescate: canjearRescate,
       cargarIssue: cargarIssue,
+      entrarConRescate: entrarConRescate,
       esc: esc,
       esperarLanAdjunto: esperarLanAdjunto,
       frenar: frenar,
@@ -968,6 +1067,10 @@ $("clave").addEventListener("keydown", function(e){ if(e.key === "Enter") entrar
         aplicarPartes: aplicarPartes
 ,
         lanBase: function(){ return lan.base; }
+,
+        canjearRescate: canjearRescate
+,
+        entrarConRescate: entrarConRescate
 
       }
     };
@@ -986,6 +1089,7 @@ $("clave").addEventListener("keydown", function(e){ if(e.key === "Enter") entrar
       lanStub: { get: function(){ return lanStub; }, set: function(val){ lanStub = val; }, enumerable: true },
       lidsPropios: { get: function(){ return lidsPropios; }, set: function(val){ lidsPropios = val; }, enumerable: true },
       nov: { get: function(){ return nov; }, set: function(val){ nov = val; }, enumerable: true },
+      rescatePendiente: { get: function(){ return rescatePendiente; }, set: function(val){ rescatePendiente = val; }, enumerable: true },
       salida: { get: function(){ return salida; }, set: function(val){ salida = val; }, enumerable: true },
       ultimoIso: { get: function(){ return ultimoIso; }, set: function(val){ ultimoIso = val; }, enumerable: true },
       urlSucia: { get: function(){ return urlSucia; }, set: function(val){ urlSucia = val; }, enumerable: true },

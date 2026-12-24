@@ -1347,12 +1347,22 @@
   #alfinal svg{width:var(--icono-max);height:var(--icono-max);display:block}
   #alfinal:active{background:#003300}
   #envoltorio{position:relative;flex:1 1 auto;min-height:0;display:flex}
-  #login{padding:16px;display:none;flex-direction:column;gap:10px}
+  #login{padding:16px;display:none;flex-direction:column;gap:10px;max-width:440px}
   #login p{color:var(--gris);font-size:13px;margin:0;white-space:pre-wrap}
   #login input{
     background:#000;color:var(--verde);border:1px solid var(--linea);border-radius:4px;
     padding:9px;font:inherit;
   }
+  #login .login-rescate{
+    margin:6px 0;padding:10px;border:1px solid var(--linea);border-radius:6px;
+    background:var(--fondo-caja);display:flex;flex-direction:column;gap:8px;
+  }
+  #login .login-sub{color:var(--blanco);font-size:13px;line-height:1.45}
+  #login .login-sub code{color:var(--cian);background:#0c1418;padding:1px 5px;border-radius:3px}
+  #login .login-rescate-fila{display:flex;gap:8px;flex-wrap:wrap}
+  #login #rescate-cod{flex:1 1 160px;text-transform:uppercase;letter-spacing:.12em;color:var(--cian);border-color:var(--linea-clara)}
+  #login #entrar-rescate{flex:0 0 auto;border-color:var(--cian);color:var(--cian)}
+  #login #entrar-rescate:disabled{opacity:.5;cursor:default}
   /* ---------- web 2: dos paneles (chat | widgets) ---------- */
   #cuerpo{flex:1 1 auto;min-height:0;display:flex;flex-direction:row}
   /* 1667 {bajar} (facundo, 2026-09-21: "bajame 1 px el tamaño del chat porfa"; 1930, 2026-09-24: "achicame
