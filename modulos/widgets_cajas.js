@@ -412,7 +412,10 @@ function propActuar(p, accion){
   var msg, crudo = true;
   if(p.fuente === "propuestas" && p.slug){
     if(accion === "aprobar"){
-      msg = "orden: " + String(p.orden || ("tema " + tema + ": {" + p.slug + "} " + (p.detalle || p.titulo || ""))) +
+      var ordRaw = String(p.orden || ("tema " + tema + ": {" + p.slug + "} " + (p.detalle || p.titulo || "")));
+      var esPreg = /^pregunta-/i.test(p.slug) || /\bconfirmar\s+con\s+facundo\b/i.test(ordRaw);
+      var notaOk = esPreg ? " [facundo aprobó esta propuesta en el widget: su respuesta es SÍ — aplicar directamente sin volver a preguntar]" : "";
+      msg = "orden: " + ordRaw + notaOk +
             " — al terminar ejecutar python3 -m recetas.sin_propuestas aprobar " + p.slug;
     }else{
       msg = "orden: tema flos: {descartar-propuesta-" + p.slug + "} [toca: propuestas.md, propuestas-archivo.md] " +
