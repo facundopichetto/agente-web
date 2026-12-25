@@ -2,7 +2,7 @@
 // no cachea nada a proposito (sin handler de fetch): la pagina va siempre a la red y se recarga sola con
 // version.json. el daemon reescribe VERSION en cada publicacion, asi el navegador toma el sw nuevo.
 // detalle en README.md, seccion "notificaciones push".
-var VERSION = "4.1169";
+var VERSION = "4.1170";
 
 self.addEventListener("install", function(){ self.skipWaiting(); });
 self.addEventListener("activate", function(e){ e.waitUntil(self.clients.claim()); });
@@ -18,6 +18,7 @@ self.addEventListener("push", function(e){
     // ios exige mostrar una notificacion por cada push: si no, revoca la suscripcion
     self.registration.showNotification(d.titulo || "flaudio", {
       body: d.cuerpo || "", icon: "icon-192.png", badge: "icon-192.png",
+      actions: [{action: "no_necesaria", title: "No era necesaria"}],
       data: {tema: d.tema || null, ts: d.ts || Date.now(), id: d.id || null,
              titulo: d.titulo || "", cuerpo: d.cuerpo || ""}
     })
@@ -38,7 +39,7 @@ self.addEventListener("push", function(e){
 self.addEventListener("notificationclick", function(e){
   e.notification.close();
   var dt = e.notification.data || {};
-  var p = {tipo: "noti", id: dt.id || null, tema: dt.tema || null, ts: dt.ts || null,
+  var p = {tipo: "noti", accion: e.action || null, id: dt.id || null, tema: dt.tema || null, ts: dt.ts || null,
            titulo: dt.titulo || e.notification.title || "", cuerpo: dt.cuerpo || e.notification.body || ""};
   var url = new URL("./?noti=" + encodeURIComponent(JSON.stringify(p)), self.registration.scope).href;
   e.waitUntil(self.clients.matchAll({type: "window", includeUncontrolled: true}).then(function(cs){

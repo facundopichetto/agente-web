@@ -316,6 +316,22 @@ function refrescarNotiPush(){
 }
 function abrirNotiPush(p){
   p = p || {};
+  // 2026-12-25 (facundo): accion directa "No era necesaria" desde el Service Worker
+  if(p.accion === "no_necesaria"){
+    var c0 = buscarNotiPush(p);
+    if(typeof ctx.notiInnecesaria === "function"){
+      ctx.notiInnecesaria({
+        id: p.id || (c0.noti ? c0.noti.id : ""),
+        ref: p.id || (c0.noti ? c0.noti.id : ""),
+        texto: c0.texto || p.cuerpo || p.titulo || "",
+        titulo: p.titulo || "",
+        tema: c0.tema || p.tema || "flos",
+        canal: "sw_action"
+      });
+    }
+    try{ pushVisto(true); }catch(x){}
+    return true;
+  }
   // 1397: push `votar` (`recetas/push_votar.py`, id `votar-<coleccion>`): abre esa votacion en vez del modal de la noti
   if(p.id && /^votar-/.test(String(p.id))){
     var vc = String(p.id).slice(6);
@@ -384,6 +400,27 @@ function cerrarNotiPush(){
 
     function init() {
 $("nmcerrar").addEventListener("click", cerrarNotiPush);
+if($("nmnoera")){
+  $("nmnoera").addEventListener("click", function(){
+    var p = notiPush;
+    if(!p) return;
+    var c = p.ctx || buscarNotiPush(p);
+    var nota = ($("nmtxt") && $("nmtxt").value) ? String($("nmtxt").value).trim() : "";
+    if(typeof ctx.notiInnecesaria === "function"){
+      ctx.notiInnecesaria({
+        id: p.id || (c.noti ? c.noti.id : ""),
+        ref: p.id || (c.noti ? c.noti.id : ""),
+        texto: c.texto || p.cuerpo || p.titulo || "",
+        titulo: p.titulo || "",
+        tema: c.tema || p.tema || "flos",
+        nota: nota,
+        canal: "notimodal"
+      });
+    }
+    if($("nmtxt")) $("nmtxt").value = "";
+    cerrarNotiPush();
+  });
+}
 $("nmmandar").addEventListener("click", function(){
   var t = $("nmtxt");
   if(responderNotiPush(t.value)) t.value = ""; else t.focus();
@@ -481,6 +518,7 @@ if(window.visualViewport) visualViewport.addEventListener("resize", posNotiModal
             drafts: $("nmcuerpo").querySelectorAll(".draft").length,
             cajas: [].map.call($("nmcuerpo").querySelectorAll(".nmop"), function(b){ return {letra: b.dataset.letra, sel: b.classList.contains("sel")}; }),
             oir: ($("nmoir").querySelector("button") || {}).className || "", micro: !!$("nmgrabar").offsetHeight,
+            noera: !!($("nmnoera") && $("nmnoera").offsetHeight),
             estado: $("nmestado").textContent, tema: notiPush && notiPush.ctx ? notiPush.ctx.tema : null,
             activo: temaActivo(), scroll: hist.scrollTop};
   }

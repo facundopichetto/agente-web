@@ -146,6 +146,48 @@ function responderNoti(n, texto){
   mandar(citaNoti(n) + texto, tema);
   return true;
 }
+// 2026-12-25 (facundo): "esta notificación no era necesaria" -> suprime, despierta al notificador y dispara fix en código
+function notiInnecesaria(info, cb){
+  info = info || {};
+  var id = String(info.id || info.ref || "");
+  var ids = Array.isArray(info.ids) && info.ids.length ? info.ids : (id ? [id] : []);
+  var texto = String(info.texto || info.titulo || "").trim();
+  var titulo = String(info.titulo || "").trim();
+  var tema = info.tema && esTema(info.tema) ? normTema(info.tema) : "flos";
+  var canal = String(info.canal || "board");
+  if(ids.length) marcarLeidos(ids);
+  var payload = {id: id, ref: String(info.ref || id), texto: texto, titulo: titulo, tema: tema,
+                 nota: String(info.nota || ""), canal: canal};
+  var fallbackChat = function(){
+    var linea = "notificador innecesaria " + (payload.ref || "") + " | " + unaLinea(texto || titulo, 180);
+    ctx.mandarAparte = true;
+    try{ (ctx.accMandarFn || mandar)(linea, "flos", true); }
+    finally{ ctx.mandarAparte = false; }
+    sistema("anotado: esta notificación no era necesaria (enviado al notificador).");
+    if(cb) cb(true, {ok: true, via: "chat"});
+  };
+  if(typeof votLan === "function" && typeof lanFetch === "function"){
+    return Promise.resolve(votLan()).then(function(base){
+      if(!base) return fallbackChat();
+      return lanFetch(base + "/notificador/feedback", {
+        method: "POST",
+        headers: {"content-type": "application/json", "authorization": "Bearer " + (ctx.token || "")},
+        body: JSON.stringify(payload)
+      }).then(function(r){
+        if(!r || !r.ok) throw new Error("http " + (r && r.status));
+        return r.json();
+      }).then(function(j){
+        sistema((j && j.mensaje) || "anotado: el notificador va a corregir el código emisor.");
+        if(typeof ctx.cargarWidgets === "function"){ try{ ctx.cargarWidgets(true); }catch(x){} }
+        if(cb) cb(true, j);
+        return j;
+      });
+    }).catch(function(){ fallbackChat(); });
+  }
+  fallbackChat();
+  return Promise.resolve({ok: true, via: "chat"});
+}
+function notiPorId(id){ return notisPor[id] || null; }
 function abrirNoti(id){
   var n = notisPor[id];
   if(!n) return false;
@@ -163,6 +205,12 @@ function abrirNoti(id){
       var c = $("notiresp");
       if(!responderNoti(n, c && c.value) && c) c.focus();
     }, !mf],
+    ["esta notificación no era necesaria", function(){
+      var c = $("notiresp");
+      var nota = c ? String(c.value || "").trim() : "";
+      cerrarModal();
+      notiInnecesaria({id: n.id, ref: n.id, texto: n.texto || "", titulo: tituloNoti(n), tema: tema, nota: nota, canal: "modal_aviso"});
+    }, false],
     ["cerrar sin responder", function(){ cerrarModal(); marcarLeidos([n.id]); }, false]
   ]), cuerpo: (conUrl ? enlaces(esc(txtN)) : esc(txtN)) +
     '\n\n<span class="g">' + esc(n.fecha || "") + '</span> <span class="g">tema</span> <span class="c">' + esc(tema) +
@@ -206,6 +254,8 @@ function filaNoti(g){
       '<span class="luz ' + nivelNoti(n) + '"></span><span class="nh">' + esc(horaNoti(n)) + "</span>" +
       '<span class="nt">' + esc(tituloNoti(n)) + "</span>" + veces + "</button>" +
     '<button class="nacc" type="button" data-nresp="' + esc(n.id) + '">responder</button>' +
+    '<button class="nacc nnoera" type="button" data-nnoera="' + esc(ids) + '" data-nid="' + esc(n.id) +
+      '" title="esta notificación no era necesaria" aria-label="esta notificación no era necesaria">no</button>' +
     '<button class="nacc nx" type="button" data-ncerrar="' + esc(ids) + '" title="' +
       (g.n > 1 ? "cerrar las " + g.n : "cerrar sin responder") + '" aria-label="cerrar sin responder">×</button></div>';
 }
@@ -879,10 +929,12 @@ function cerrarModal(){
       marcarLeidos: marcarLeidos,
       modalDe: modalDe,
       NIVELES_NOTI: NIVELES_NOTI,
+      notiInnecesaria: notiInnecesaria,
       notiLocal: notiLocal,
       notiLocalCerrar: notiLocalCerrar,
       notiModo: notiModo,
       notiPoner: notiPoner,
+      notiPorId: notiPorId,
       notisAccion: notisAccion,
       notisNoLeidas: notisNoLeidas,
       peorNivel: peorNivel,

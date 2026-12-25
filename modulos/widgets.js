@@ -587,10 +587,25 @@ $("nodos").addEventListener("keydown", function(e){
 $("campana").addEventListener("click", function(){ if(M.campanaAbierta) M.cerrarCampana(); else M.abrirCampana(); });
 $("nfondo").addEventListener("click", M.cerrarCampana);
 $("nlista").addEventListener("click", function(e){
-  var t = e.target.closest && e.target.closest("[data-nsol],[data-ncerrar],[data-ntodas],[data-nresp],[data-nabrir]");
+  var t = e.target.closest && e.target.closest("[data-nsol],[data-ncerrar],[data-nnoera],[data-ntodas],[data-nresp],[data-nabrir]");
   if(!t) return;
   if(t.hasAttribute("data-nsol")){ M.campanaSolapa = t.dataset.nsol === "todo" ? "todo" : "accion"; M.pintarListaNotis(); return; }
   if(t.hasAttribute("data-ncerrar")){ M.marcarLeidos(String(t.dataset.ncerrar).split(",")); return; }
+  if(t.hasAttribute("data-nnoera")){
+    var idsNo = String(t.dataset.nnoera).split(",").filter(Boolean);
+    var nidNo = t.dataset.nid || idsNo[0] || "";
+    var nObj = M.notiPorId(nidNo);
+    M.notiInnecesaria({
+      id: nidNo,
+      ref: nidNo,
+      ids: idsNo,
+      texto: nObj ? (nObj.texto || "") : "",
+      titulo: nObj ? M.tituloNoti(nObj) : "",
+      tema: nObj ? M.temaNoti(nObj) : "flos",
+      canal: "campana"
+    });
+    return;
+  }
   if(t.hasAttribute("data-ntodas")){
     var ns = M.notisNoLeidas();
     var ids = M.campanaSolapa === "todo" ? ns.map(function(n){ return n.id; })
@@ -791,6 +806,7 @@ $("mcuerpo").addEventListener("keydown", function(e){
       horaNoti: M.horaNoti,
       leidosLimpios: M.leidosLimpios,
       marcarLeidos: M.marcarLeidos,
+      notiInnecesaria: M.notiInnecesaria,
       notiLocal: M.notiLocal,
       notiLocalCerrar: M.notiLocalCerrar,
       notisAccion: M.notisAccion,
@@ -869,6 +885,7 @@ $("mcuerpo").addEventListener("keydown", function(e){
       peorNivel: M.peorNivel,
       notiModo: M.notiModo,
       notiPoner: M.notiPoner,
+      notiInnecesaria: M.notiInnecesaria,
       notisAccion: function(){ return M.notisAccion().map(function(g){ return {id: g.noti.id, n: g.n, familia: g.familia}; }); },
       campana: function(){
     var b = $("badge"), c = $("campana"), l = $("nlista"), rc = c.getBoundingClientRect();

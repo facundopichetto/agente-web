@@ -537,6 +537,18 @@
      "que": "cada respuesta te suena en el celu cuando sale el audio (notificaciones off lo saca)",
      "escribe": "notificaciones ",
      "offline": "cola"
+    },
+    {
+     "cmd": "notificador estado",
+     "que": "estado del notificador inteligente (notificador on|off lo prende o apaga)",
+     "escribe": "notificador ",
+     "offline": "cola"
+    },
+    {
+     "cmd": "esta notificación no era necesaria",
+     "que": "le avisa al notificador que la última notificación no hacía falta y corrige el código emisor",
+     "escribe": null,
+     "offline": "cola"
     }
    ]
   },
