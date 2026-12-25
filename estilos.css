@@ -2674,8 +2674,9 @@
     padding:6px 8px calc(6px + env(safe-area-inset-bottom)) 8px;
   }
   #notimodal .nmfila{display:flex;align-items:center;gap:6px;min-height:18px}
+  #notimodal .nmfila:first-child{flex-wrap:wrap}
   #nmoir{display:flex;align-items:center;gap:4px;color:var(--gris);font-size:13px}
-  #nmoir .nmhabla{background:none;border:0;color:var(--cian);font:inherit;font-size:13px;padding:0;cursor:pointer}
+  #nmoir .nmhabla{background:none;border:0;color:var(--cian);font:inherit;font-size:13px;padding:0;cursor:pointer;white-space:nowrap}
   #notimodal .nmnoera{background:none;border:1px solid var(--linea);border-radius:4px;color:var(--amarillo);font:inherit;font-size:12px;padding:3px 8px;cursor:pointer;white-space:nowrap}
   #notimodal .nmnoera:hover,#notimodal .nmnoera:active{color:#000;background:var(--amarillo);border-color:var(--amarillo)}
   #nmestado{color:var(--gris);font-size:13px;margin-left:auto}
