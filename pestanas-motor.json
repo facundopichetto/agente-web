@@ -1998,7 +1998,7 @@
   "ultimos": {
     "awtomic": {
       "motor": "claude",
-      "modelo": "sonnet"
+      "modelo": "mid"
     },
     "awtomic#100": {
       "motor": "claude",
@@ -2060,14 +2060,12 @@
       "modelo": "agy"
     },
     "personal": {
-      "motor": "agy",
-      "modelo": "gemini-4-hydrogen",
-      "effort": "low"
+      "motor": "claude",
+      "modelo": "sin modelo"
     },
     "plata": {
-      "motor": "agy",
-      "modelo": "gemini-4-hydrogen",
-      "effort": "low"
+      "motor": "claude",
+      "modelo": "sin modelo"
     },
     "plata#2": {
       "motor": "agy",
@@ -2220,6 +2218,18 @@
         "gemini-4-neon-xhigh",
         "--effort",
         "xhigh"
+      ]
+    },
+    "notificador": {
+      "motor": "agy",
+      "modelo": "gemini-4-hydrogen",
+      "effort": "low",
+      "rol": "fast",
+      "flags": [
+        "--model",
+        "gemini-4-hydrogen-low",
+        "--effort",
+        "low"
       ]
     },
     "sos": {

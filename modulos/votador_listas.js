@@ -18,6 +18,8 @@
     var votAbrirPendiente = function(){ return vt.anim.votAbrirPendiente(); };
 
     var LIS_LISTAS_CUATRO = vt.movs.LIS_LISTAS_CUATRO;
+    var LIS_LISTAS_CINCO = vt.movs.LIS_LISTAS_CINCO;
+    var lisMinBotones = function(l){ return vt.movs.lisMinBotones ? vt.movs.lisMinBotones(l) : (LIS_LISTAS_CUATRO.indexOf(l) >= 0 ? 4 : 0); };
     var FILA_CACHE_TOPE = vt.movs.FILA_CACHE_TOPE;
     var cacheClave = function(c, l){ return vt.movs.cacheClave(c, l); };
     var cacheTraer = function(c, l){ return vt.movs.cacheTraer(c, l); };
@@ -88,9 +90,14 @@ function limpiarListasSinDms(d){
   if(!d || !Array.isArray(d.listas)) return d;
   d.listas.forEach(function(f){
     if(!f) return;
-    if(LIS_LISTAS_CUATRO.indexOf(f.clave) >= 0 && Array.isArray(f.botones) && f.botones.length < 4 && typeof lisBotonesPorLista === "function"){
+    var minB = lisMinBotones(f.clave);
+    if(minB > 0 && Array.isArray(f.botones) && f.botones.length < minB && typeof lisBotonesPorLista === "function"){
       var bsDef = lisBotonesPorLista(f.clave);
       if(bsDef && bsDef.length) f.botones = bsDef;
+    }
+    if(f.clave === "ignorada"){
+      if(!Array.isArray(f.botones_seguida) || f.botones_seguida.length < 5) f.botones_seguida = lisBotonesIgnorada(true);
+      if(!Array.isArray(f.botones_no_seguida) || f.botones_no_seguida.length < 5) f.botones_no_seguida = lisBotonesIgnorada(false);
     }
     if(Array.isArray(f.extras) && f.extras.length) f.extras = [];
     if(Array.isArray(f.gente)) f.gente.forEach(limpiarPersonaSinDms);
@@ -638,8 +645,12 @@ var LIS_PROCESO_DEFAULT = "ig-embudo";
 function lisCartita(p){
   if(!p) return false;
   p = movPersona(p);
-  var f = lisCompletarFilaBotones(lisFilaDe(p));
+  var f = lisCompletarFilaBotones(lisFilaDe(p), p);
   if(!f.proceso) f = Object.assign({}, f, {proceso: LIS_PROCESO_DEFAULT});
+  if(lis.una && f && lis.una.clave === f.clave && Array.isArray(lis.una.gente) && lis.una.gente.length > 1){
+    var resto = lis.una.gente.filter(function(x){ return x && String(x.id) !== String(p.id); });
+    for(var i = resto.length - 1; i >= 0; i--) tjInyectarPersona(f.proceso, movPersona(resto[i]), f);
+  }
   return lisVotar(f, p, "una");
 }
 
@@ -807,6 +818,9 @@ function tjDePersona(p, f){
     foto_pendiente: !fotos.length && !sinFoto,
     _inyectada: true,
     privada: !!(fch.privada || p.privada),
+    lo_sigo: typeof p.lo_sigo === "boolean" ? p.lo_sigo : (typeof fch.lo_sigo === "boolean" ? fch.lo_sigo : undefined),
+    estado: p.estado || fch.estado || "",
+    botones: (Array.isArray(p.botones) && p.botones.length) ? p.botones.slice() : null,
     datos: (p.datos && p.datos.length) ? p.datos : (fch.datos || []),
     bio: bio,
     detalle: limpiarTextoSinDms(p.porque || p.detalle || fch.porque || ""),
@@ -840,6 +854,9 @@ function tjInyectarPersona(col, p, f){
       sin_foto: sinFotoMerge,
       foto_pendiente: !fotosMerge.length && !sinFotoMerge,
       titulo: (p.nombre || p.titulo || pFch.nombre) ? c.titulo : (existente.titulo || c.titulo),
+      lo_sigo: typeof c.lo_sigo === "boolean" ? c.lo_sigo : existente.lo_sigo,
+      estado: c.estado || existente.estado || "",
+      botones: c.botones || existente.botones || null,
       datos: (c.datos && c.datos.length) ? c.datos : (existente.datos || []),
       bio: c.bio || existente.bio || "",
       historial: (c.historial && c.historial.length) ? c.historial : (existente.historial || []),
@@ -858,10 +875,16 @@ function tjInyectarPersona(col, p, f){
       candidatas: [],
       pendientes: 1
     };
-    if(f && f.botones){ e.botones = f.botones; e.extras = f.extras || []; e.mover = f.mover || null; }
+    if(f && f.botones){
+      e.botones = f.botones; e.extras = f.extras || []; e.mover = f.mover || null;
+      if(f.botones_seguida) e.botones_seguida = f.botones_seguida;
+      if(f.botones_no_seguida) e.botones_no_seguida = f.botones_no_seguida;
+    }
     sel.abiertas = (sel.abiertas || []).concat([e]);
   } else if(f && f.botones){
     e.botones = f.botones; e.extras = f.extras || []; e.mover = f.mover || null;
+    if(f.botones_seguida) e.botones_seguida = f.botones_seguida;
+    if(f.botones_no_seguida) e.botones_no_seguida = f.botones_no_seguida;
     if(listaClave) e.lista = listaClave;
   }
   if(listaClave) delete salioSet(col, listaClave)[c.id];
@@ -890,11 +913,18 @@ function tjInyectarPersona(col, p, f){
 function lisVotar(f, p, desde){
   try{ lis.scroll = $("sellistas").scrollTop; }catch(x){ lis.scroll = 0; }
   if(f){
-    if(LIS_LISTAS_CUATRO.indexOf(f.clave) >= 0 && Array.isArray(f.botones) && f.botones.length < 4 && typeof lisBotonesPorLista === "function"){
+    var minB = lisMinBotones(f.clave);
+    if(minB > 0 && Array.isArray(f.botones) && f.botones.length < minB && typeof lisBotonesPorLista === "function"){
       var bsDef = lisBotonesPorLista(f.clave);
       if(bsDef && bsDef.length) f = Object.assign({}, f, {botones: bsDef, extras: []});
     } else if(Array.isArray(f.extras) && f.extras.length){
       f = Object.assign({}, f, {extras: []});
+    }
+    if(f.clave === "ignorada"){
+      f = Object.assign({}, f, {
+        botones_seguida: (Array.isArray(f.botones_seguida) && f.botones_seguida.length === 5) ? f.botones_seguida : lisBotonesIgnorada(true),
+        botones_no_seguida: (Array.isArray(f.botones_no_seguida) && f.botones_no_seguida.length === 5) ? f.botones_no_seguida : lisBotonesIgnorada(false)
+      });
     }
   }
   var col = f && f.proceso;
@@ -944,12 +974,24 @@ var LIS_BOTONES_FOLLOWING = [
   {q: "igual", tipo: "igual", texto: "keep in following"},
   {q: "a_activar", tipo: "subir", texto: "move up to activate"}
 ];
-var LIS_BOTONES_IGNORADA = [
+var LIS_BOTONES_IGNORADA_NO_SEGUIDA = [
   {q: "igual", tipo: "igual", texto: "keep in ignored"},
-  {q: "mover_maybe", tipo: "maybe", texto: "move to maybe"},
-  {q: "mover_interesan", tipo: "subir", texto: "move up to interested"},
-  {q: "mover_candidata", tipo: "subir", texto: "move up to candidates"}
+  {q: "mover_candidata", tipo: "subir", texto: "candidates"},
+  {q: "mover_maybe", tipo: "maybe", texto: "maybe"},
+  {q: "mover_interesan", tipo: "subir", texto: "interested"},
+  {q: "follow_ya", tipo: "follow", texto: "follow"}
 ];
+var LIS_BOTONES_IGNORADA_SEGUIDA = [
+  {q: "igual", tipo: "igual", texto: "keep in ignored"},
+  {q: "mover_limbo2", tipo: "subir", texto: "limbo2"},
+  {q: "mover_limbo", tipo: "subir", texto: "limbo"},
+  {q: "mover_activar", tipo: "subir", texto: "activate"},
+  {q: "unfollow_ignorar", tipo: "no", texto: "unfollow"}
+];
+var LIS_BOTONES_IGNORADA = LIS_BOTONES_IGNORADA_NO_SEGUIDA;
+function lisBotonesIgnorada(seguida){
+  return (seguida ? LIS_BOTONES_IGNORADA_SEGUIDA : LIS_BOTONES_IGNORADA_NO_SEGUIDA).slice();
+}
 var LIS_PROCESOS_LISTA = {
   candidata: "ig-embudo",
   super: "ig-embudo",
@@ -965,8 +1007,9 @@ var LIS_PROCESOS_LISTA = {
   following_not_followers: "ig-arrepentir",
   etiquetar_genero: "ig-genero"
 };
-function lisBotonesPorLista(clave){
-  if(clave === "ignorada") return LIS_BOTONES_IGNORADA.slice();
+function lisBotonesPorLista(clave, seguida){
+  if(clave === "ignorada" || clave === "ignored") return lisBotonesIgnorada(!!seguida);
+  if(clave === "ignorada_seguida") return lisBotonesIgnorada(true);
   if(clave === "maybe") return LIS_BOTONES_MAYBE.slice();
   if(clave === "interesan") return LIS_BOTONES_INTERESAN.slice();
   if(clave === "follow_request_sent") return LIS_BOTONES_FOLLOW_REQUEST_SENT.slice();
@@ -975,19 +1018,29 @@ function lisBotonesPorLista(clave){
   if(clave === "candidata" || clave === "candidatais") return LIS_BOTONES_CANDIDATA.slice();
   return null;
 }
-function lisCompletarFilaBotones(f){
+function lisCompletarFilaBotones(f, p){
   if(!f) return f;
   var fila = Object.assign({}, f);
   var cl = fila.clave || fila.lista || "";
   if(!fila.proceso && cl && LIS_PROCESOS_LISTA[cl]) fila.proceso = LIS_PROCESOS_LISTA[cl];
   var pi = fila.proceso ? pieTraer(fila.proceso, cl) : null;
-  var faltaCuatro = LIS_LISTAS_CUATRO.indexOf(cl) >= 0 && fila.botones && fila.botones.length < 4;
-  if(!fila.botones || !fila.botones.length || faltaCuatro){
-    if(pi && pi.botones && pi.botones.length && !(LIS_LISTAS_CUATRO.indexOf(cl) >= 0 && pi.botones.length < 4)){
+  var minB = lisMinBotones(cl);
+  var faltaMin = minB > 0 && fila.botones && fila.botones.length < minB;
+  if(!fila.botones || !fila.botones.length || faltaMin){
+    if(pi && pi.botones && pi.botones.length && !(minB > 0 && pi.botones.length < minB)){
       fila.botones = pi.botones;
       if(!fila.mover) fila.mover = pi.mover || null;
+      if(pi.botones_seguida && !fila.botones_seguida) fila.botones_seguida = pi.botones_seguida;
+      if(pi.botones_no_seguida && !fila.botones_no_seguida) fila.botones_no_seguida = pi.botones_no_seguida;
     } else {
-      fila.botones = lisBotonesPorLista(cl) || LIS_BOTONES_CANDIDATA.slice();
+      fila.botones = lisBotonesPorLista(cl, !!(p && p.lo_sigo)) || LIS_BOTONES_CANDIDATA.slice();
+    }
+  }
+  if(cl === "ignorada"){
+    fila.botones_seguida = normalizarBotonesFollow((Array.isArray(fila.botones_seguida) && fila.botones_seguida.length === 5) ? fila.botones_seguida : lisBotonesIgnorada(true));
+    fila.botones_no_seguida = normalizarBotonesFollow((Array.isArray(fila.botones_no_seguida) && fila.botones_no_seguida.length === 5) ? fila.botones_no_seguida : lisBotonesIgnorada(false));
+    if(p && typeof p.lo_sigo === "boolean"){
+      fila.botones = p.lo_sigo ? fila.botones_seguida : fila.botones_no_seguida;
     }
   }
   fila.botones = normalizarBotonesFollow(fila.botones);
@@ -996,7 +1049,7 @@ function lisCompletarFilaBotones(f){
 }
 function lisAbrirHallada(f, p){
   if(!f || !p) return false;
-  var fila = lisCompletarFilaBotones(f);
+  var fila = lisCompletarFilaBotones(f, p);
   if(!fila.proceso) fila.proceso = LIS_PROCESOS_LISTA[fila.clave] || "ig-embudo";
   return lisVotar(fila, p, "home");
 }
@@ -1317,6 +1370,7 @@ function tinderSalir(){
       lisAbrirCuenta: lisAbrirCuenta,
       lisAccionModal: lisAccionModal,
       lisAccionar: lisAccionar,
+      lisBotonesIgnorada: lisBotonesIgnorada,
       lisBotonesPorLista: lisBotonesPorLista,
       lisCacheGuardar: lisCacheGuardar,
       lisCacheLeer: lisCacheLeer,

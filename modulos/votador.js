@@ -111,8 +111,40 @@
     var TJ_TOQUE_MS = 350, TJ_BACK_MS = 120;
 
 // ---------- botones, ficha y teclado de la tarjeta ----------
+function tjEsIgnorada(e, c){
+  var l = sel.filtro || (e && e.lista) || (c && c.lista) || "";
+  return l === "ignorada" || l === "ignored" || l === "ignorada_seguida";
+}
+function tjEsSeguida(c){
+  if(!c) return false;
+  var m = c.id ? movDe(c.id) : null;
+  if(m && m.accion === "unfollow") return false;
+  if(m && m.accion === "follow") return true;
+  if(typeof c.lo_sigo === "boolean") return c.lo_sigo;
+  var est = String(c.estado || "").toLowerCase();
+  if(/la segu[ií]s|se siguen|you follow|mutual|following/.test(est) && !/not following|no la segu/.test(est)) return true;
+  var traza = String((c.ficha && c.ficha.trazabilidad) || "").toLowerCase();
+  if(/no te sigue|la segu[ií]s de siempre/.test(traza) && !/te dej[oó] de seguir/.test(traza)) return true;
+  return false;
+}
 function tjBotonesSpec(e){
-  var s = normalizarBotonesFollow(e && e.botones);
+  var c = tjActual(), bsRaw = e && e.botones;
+  if(tjEsIgnorada(e, c)){
+    var fnIgn = listas.lisBotonesIgnorada;
+    if(c){
+      var seg = tjEsSeguida(c);
+      if(Array.isArray(c.botones) && c.botones.length === 5 && (typeof c.lo_sigo !== "boolean" || c.lo_sigo === seg)){
+        bsRaw = c.botones;
+      } else if(seg){
+        bsRaw = (e && Array.isArray(e.botones_seguida) && e.botones_seguida.length === 5) ? e.botones_seguida : fnIgn(true);
+      } else {
+        bsRaw = (e && Array.isArray(e.botones_no_seguida) && e.botones_no_seguida.length === 5) ? e.botones_no_seguida : fnIgn(false);
+      }
+    } else if(!Array.isArray(bsRaw) || bsRaw.length < 5){
+      bsRaw = fnIgn(false);
+    }
+  }
+  var s = normalizarBotonesFollow(bsRaw);
   if(s && s.length) return s.map(function(b){ return {q: b.q, tipo: b.tipo || b.q, texto: b.texto || "", aria: b.texto || b.aria || b.q}; });
   return tjProc(e && e.coleccion).botones.map(function(b){ return {q: b.q, tipo: b.tipo, texto: "", aria: b.aria}; });
 }
@@ -463,7 +495,7 @@ function tjEsConj(){ return VIRT_CONJ.indexOf(String(sel.filtro || "")) >= 0; }
 function tjEnFiltro(c){
   if(!sel.filtro) return true;
   var m = c && c.id ? movDe(c.id) : null;
-  if(m && m.accion === "unfollow" && (sel.filtro === "following" || sel.filtro === "follow_request_sent" || tjEsConj())) return false;
+  if(m && m.accion === "unfollow" && (sel.filtro === "following" || sel.filtro === "follow_request_sent" || sel.filtro === "ignorada" || tjEsConj())) return false;
   if(tjEsSuper()) return !!(c && c.sup);
   if(tjEsConj()){
     if(!c) return false;
@@ -505,8 +537,12 @@ function tjAbrir(e){
   if(circ) e.circular = true;
   if(sel.filtro && String(e.lista || "") !== String(sel.filtro)){
     var pi = pieTraer(e.coleccion, sel.filtro);
-    if(pi){ e.botones = pi.botones; e.extras = pi.extras; e.mover = pi.mover; e.lista = sel.filtro; }
-    else { delete e.botones; delete e.extras; delete e.mover; }
+    if(pi){
+      e.botones = pi.botones; e.extras = pi.extras; e.mover = pi.mover; e.lista = sel.filtro;
+      if(pi.botones_seguida) e.botones_seguida = pi.botones_seguida;
+      if(pi.botones_no_seguida) e.botones_no_seguida = pi.botones_no_seguida;
+    }
+    else { delete e.botones; delete e.extras; delete e.mover; delete e.botones_seguida; delete e.botones_no_seguida; }
   }
   if(!e.candidatas.length) return false;
   if(sel.actual && sel.actual.continua) tjSubirLocales(sel.actual);
@@ -956,7 +992,7 @@ function tjDecidir(q){
 function tjVoto(e, c, q, txt){
   if(Date.now() - (sel.tjUlt || 0) < TJ_TOQUE_MS) return false;
   sel.tjUlt = Date.now();
-  var bq = null, bNorm = normalizarBotonesFollow(e && e.botones);
+  var bq = null, bNorm = tjBotonesSpec(e);
   if(bNorm && bNorm.length){
     for(var bi = 0; bi < bNorm.length; bi++) if(bNorm[bi].q === q){ bq = bNorm[bi]; break; }
   }
@@ -982,6 +1018,7 @@ function tjVoto(e, c, q, txt){
       e.candidatas.splice(k, 1);
       if(k < sel.tj) sel.tj -= 1;
       cacheGuardar(e);
+      if(!e.candidatas.length && (sel.filtro === "ignorada" || sel.filtro === "activa")) tjSubirLocales(e);
       tjPintar();
       tjVotando(e);
       return true;

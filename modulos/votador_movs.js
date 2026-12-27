@@ -120,6 +120,7 @@ function tjColaDe(e, q){
 function tjSigueEnLista(e, q){
   if(!e || !sel.filtro || !tjEsCircular(e, sel.filtro)) return true;
   if(q === "igual") return true;
+  if(tjColaDe(e, q)) return false;
   var d = tjDestinoDe(e, q);
   if(!d) return q !== "bajar" && q !== "cortar" && q !== "ignorar" && q !== "subir" && q !== "follow_ya";
   return String(d) === String(sel.filtro);
@@ -481,7 +482,13 @@ var selFallos = {}, SEL_FALLO_MS = 60000;
 function selFallo(col){ var t = selFallos[col]; return !!t && Date.now() - t < SEL_FALLO_MS; }
 var selSinFilas = {};
 function selSinFila(col){ return !!selSinFilas[col]; }
-var LIS_LISTAS_CUATRO = ["candidata", "candidatais", "super", "maybe", "interesan", "follow_request_sent", "following", "limbo2", "ignorada"];
+var LIS_LISTAS_CUATRO = ["candidata", "candidatais", "super", "maybe", "interesan", "follow_request_sent", "following", "limbo2"];
+var LIS_LISTAS_CINCO = ["new", "limbo", "ignorada"];
+function lisMinBotones(lista){
+  if(LIS_LISTAS_CINCO.indexOf(lista) >= 0) return 5;
+  if(LIS_LISTAS_CUATRO.indexOf(lista) >= 0) return 4;
+  return 0;
+}
 function normalizarBotonesFollow(bs){
   if(!Array.isArray(bs)) return bs;
   return bs.map(function(b){
@@ -496,17 +503,26 @@ function pieClave(col, lista){ return (lista || "") + "|" + col; }
 function pieGuardar(col, lista, j){
   if(!j || !j.botones || !j.botones.length) return;
   var m = selLeer("pie", {});
-  m[pieClave(col, lista)] = {botones: normalizarBotonesFollow(j.botones), extras: [], mover: j.mover || null};
+  var rec = {botones: normalizarBotonesFollow(j.botones), extras: [], mover: j.mover || null};
+  if(j.botones_seguida && j.botones_seguida.length) rec.botones_seguida = normalizarBotonesFollow(j.botones_seguida);
+  if(j.botones_no_seguida && j.botones_no_seguida.length) rec.botones_no_seguida = normalizarBotonesFollow(j.botones_no_seguida);
+  m[pieClave(col, lista)] = rec;
   selEscribir("pie", m);
 }
 function pieTraer(col, lista){
   var p = selLeer("pie", {})[pieClave(col, lista)] || null;
   if(p){
-    if(LIS_LISTAS_CUATRO.indexOf(lista) >= 0 && Array.isArray(p.botones) && p.botones.length < 4){
+    var minB = lisMinBotones(lista);
+    if(minB > 0 && Array.isArray(p.botones) && p.botones.length < minB){
       var bsDef = lisBotonesPorLista(lista);
       if(bsDef && bsDef.length) p.botones = bsDef;
     }
     p.botones = normalizarBotonesFollow(p.botones);
+    if(lista === "ignorada"){
+      var fnIgn = vt.listas && vt.listas.lisBotonesIgnorada;
+      if((!p.botones_seguida || p.botones_seguida.length < 5) && typeof fnIgn === "function") p.botones_seguida = fnIgn(true);
+      if((!p.botones_no_seguida || p.botones_no_seguida.length < 5) && typeof fnIgn === "function") p.botones_no_seguida = fnIgn(false);
+    }
     p.extras = [];
   }
   return p;
@@ -562,7 +578,7 @@ function filaAplicar(col, j){
   var act = sel.actual, cambio = false;
   pieGuardar(col, j.lista || null, j);
   if(act && act.coleccion === col && act !== j && selMismaLista(j)){
-    ["botones", "extras", "mover"].forEach(function(k){
+    ["botones", "botones_seguida", "botones_no_seguida", "extras", "mover"].forEach(function(k){
       if(!j[k] || !j[k].length) return;
       if(JSON.stringify(act[k] || null) !== JSON.stringify(j[k])){ act[k] = j[k]; cambio = true; }
     });
@@ -829,7 +845,9 @@ function selArrancar(){
 
     var api = {
       FILA_CACHE_TOPE: FILA_CACHE_TOPE,
+      LIS_LISTAS_CINCO: LIS_LISTAS_CINCO,
       LIS_LISTAS_CUATRO: LIS_LISTAS_CUATRO,
+      lisMinBotones: lisMinBotones,
       MOV_LS: MOV_LS,
       SEL_FLUSH_MIN: SEL_FLUSH_MIN,
       SEL_JUNTAR_MS: SEL_JUNTAR_MS,
