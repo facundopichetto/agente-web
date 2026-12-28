@@ -521,9 +521,11 @@ function modalDe(o){
     var lblOk = d.rama_lista ? ("integrar rama verde (" + d.rama_lista + ")")
               : d.es_lista_negra ? "resolver en direct (sesión conducida)"
               : "aprobar (dale): encolar ahora";
-    m.cuerpo = esc(d.detalle || d.titulo || d.orden) +
+    var cuerpoP = d.resumen_claro || d.titulo || d.detalle || d.orden;
+    m.cuerpo = esc(cuerpoP) +
       (d.motivo_ojos ? '\n\n<span class="g">por qué pide tus ojos</span> <span class="a">' + esc(d.motivo_ojos) + "</span>" : "") +
-      (d.orden && d.orden !== d.detalle ? '\n\n<span class="g">orden</span> ' + esc(d.orden) : "") +
+      (d.que_hace_ok ? '\n<span class="g">si tocás aprobar</span> ' + esc(d.que_hace_ok) : "") +
+      (!d.que_hace_ok && d.orden && d.orden !== cuerpoP ? '\n\n<span class="g">orden</span> ' + esc(d.orden) : "") +
       '\n\n<span class="g">tema</span> <span class="c">' + esc(tema) + "</span>";
     m.acciones.push([lblOk, function(){ cerrarModal(); propActuar(d, "aprobar"); }, true]);
     m.acciones.push(accHablar(o, "la propuesta " + (d.slug || d.n) + " (" + corto(d.titulo || d.orden, 70) + ")"));
