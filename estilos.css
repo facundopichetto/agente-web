@@ -616,11 +616,13 @@
   }
   #selmodal.pantalla #selacciones.tjconlimbo .tjgrupo-limbo{border:1px solid rgba(255,210,77,.35);border-radius:8px;background:rgba(255,210,77,.04);display:flex;flex-direction:column}
   #selmodal.pantalla #selacciones.tjconlimbo .tjgrupo-etq{font-size:10px;line-height:1.1;text-transform:uppercase;letter-spacing:.06em;color:var(--amarillo);text-align:center;opacity:.9}
-  #selmodal.pantalla #selacciones .tjbtn.b-mover{color:var(--amarillo)}
+  #selmodal.pantalla #selacciones .tjbtn.b-mover{color:var(--amarillo);border:0;background:transparent}
   #selmodal.pantalla #selacciones .tjbtn.a_limbo_a,
-  #selmodal.pantalla #selacciones .tjbtn.mover_limbo_a{color:var(--verde)}
+  #selmodal.pantalla #selacciones .tjbtn.mover_limbo_a{color:var(--verde);border:0;background:transparent}
   #selmodal.pantalla #selacciones .tjbtn.a_limbo_b,
-  #selmodal.pantalla #selacciones .tjbtn.mover_limbo_b{color:var(--amarillo)}
+  #selmodal.pantalla #selacciones .tjbtn.mover_limbo_b{color:var(--amarillo);border:0;background:transparent}
+  #selmodal.pantalla #selacciones.tjconlimbo .tjgrupo-limbo .tjbtn:hover,
+  #selmodal.pantalla #selacciones.tjconlimbo .tjgrupo-limbo .tjbtn:focus-visible{background:rgba(255,255,255,.06)}
   /* 1580 {fotoancha} (facundo, 2026-09-20, por captura: "tiene que la foto ser 100 ancho en celu y yo scrolleo si
      quiero ver mas" / "asegurate de que la foto se vea 100% ancho en esta vista"): en el celu la tarjeta DEJA de
      comprimirse para entrar en una pantalla. arriba la foto al 100% del ancho del viewport (sin margen lateral,
