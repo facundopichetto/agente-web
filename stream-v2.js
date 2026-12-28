@@ -840,7 +840,7 @@
           this._applyUsage(t, ev.usage, "done:" + (ev.turno_id || ""), false);
         }
         t.turnDoneAt = Date.now();
-        this._setPhase(t, "guardando respuesta…");
+        this._setPhase(t, t.esperandoComandante ? "pasando al comandante…" : "guardando respuesta…");
         if (this.onTurnDone && !this._batching) {
           try {
             this.onTurnDone({ esperandoComandante: !!t.esperandoComandante, turnoId: ev.turno_id });
