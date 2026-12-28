@@ -112,13 +112,32 @@
            '<polyline points="' + pts + '" fill="none" stroke="currentColor" ' +
            'stroke-width="1.5" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/></svg>';
   }
+  // 7610 {arreglar-ibkr-flex-1025}: conserva el error original en el aviso (aunque luego ibkr devuelva 1025)
+  // y marca la pausa automatica cuando el tracker freno los intentos horarios.
+  function pausaActiva(d){ return !!(d && d.pausa && d.pausa.activa); }
+  function avisoError(d, defecto){
+    var orig = String((d && d.error_original) || "").trim();
+    var det = String((d && d.detalle) || "").trim();
+    var txt = det;
+    if(orig && (!det || det.indexOf(orig) < 0)){
+      txt = det ? (orig + " · " + det) : orig;
+    }
+    if(!txt) txt = defecto || "la ultima lectura de ibkr fallo";
+    if(pausaActiva(d) && txt.toLowerCase().indexOf("pausad") < 0){
+      txt = "lectura pausada · " + txt;
+    }
+    return txt;
+  }
   function cajaInversiones(d){
     d = d || {};
     if(d.error) return caja("US$", "", vacio(d.error), false, "inversiones");
     // la cuenta todavia no da plata: la linea del tracker tal cual, y ningun numero
     if(!conDatos(d)){
-      return caja("US$", '<span class="g">ibkr</span>',
-                  vacio(d.detalle || "la cuenta de ibkr todavia no da datos"), false, "inversiones");
+      var avSin = avisoError(d, "la cuenta de ibkr todavia no da datos");
+      var eseSin = pausaActiva(d)
+        ? '<span class="r" title="' + esc(avSin) + '">ibkr · pausado</span>'
+        : '<span class="g">ibkr</span>';
+      return caja("US$", eseSin, vacio(avSin), false, "inversiones");
     }
     var h = historial(d), acts = d.activos || [];
     if(h.length < 2 && !acts.length) return caja("US$", "", vacio("sin datos todavia"), false, "inversiones");
@@ -140,14 +159,17 @@
       '<span class="' + clase(diff_usd) + '">' + esc(conSigno(diff_pct, "%")) + '</span>' +
       '</div>';
 
+    var avViejo = d.estado === "viejo" ? avisoError(d, "la ultima lectura de ibkr fallo") : "";
     var cuerpo = '<div class="inv">' +
       filaTot +
       filaAnual(d.anual) +
       (acts.length ? '<div class="invact">' + acts.map(filaActivo).join("") + "</div>" : "") +
       sparkline(pnl, clase(ultimoPnl)) +
-      (d.estado === "viejo" ? '<div class="invviejo g">' + esc(d.detalle || "la ultima lectura de ibkr fallo") +
+      (d.estado === "viejo" ? '<div class="invviejo g">' + esc(avViejo) +
                               "</div>" : "") + "</div>";
-    var ese = (d.estado === "viejo" ? '<span class="r" title="' + esc(d.detalle || "") + '">sin refrescar</span>' : "");
+    var ese = (d.estado === "viejo"
+      ? '<span class="r" title="' + esc(avViejo) + '">' + (pausaActiva(d) ? "sin refrescar · pausado" : "sin refrescar") + '</span>'
+      : "");
     return caja("US$", ese, cuerpo, false, "inversiones");
   }
 

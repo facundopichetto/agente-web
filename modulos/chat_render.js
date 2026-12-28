@@ -16,6 +16,10 @@
     var ponerCopiar = ctx.ponerCopiar, purgarOpc = ctx.purgarOpc, refrescarCajas = ctx.refrescarCajas, resaltar = ctx.resaltar;
     var selTxViva = ctx.selTxViva, sepDias = ctx.sepDias, sinDictado = ctx.sinDictado, sinMarcaAudio = ctx.sinMarcaAudio;
     var spConfirmo = ctx.spConfirmo, subioAManoSoltar = ctx.subioAManoSoltar, temaActivo = ctx.temaActivo, tieneCajas = ctx.tieneCajas;
+    var autoFrenarDe = function(x){ return typeof ctx.autoFrenarDe === "function" ? ctx.autoFrenarDe(x) : null; };
+    var nodoAutoFrenar = function(m, af){ return typeof ctx.nodoAutoFrenar === "function" ? ctx.nodoAutoFrenar(m, af) : null; };
+    var tieneAutoFrenar = function(m){ return typeof ctx.tieneAutoFrenar === "function" ? ctx.tieneAutoFrenar(m) : false; };
+    var tieneCajaInteractiva = function(m){ return !!(tieneCajas(m) || tieneAutoFrenar(m)); };
     var visibleTab = ctx.visibleTab;
 
     var esCierreTarea = function(t){ return ch.esCierreTarea(t); };
@@ -146,6 +150,10 @@ function nodoMsg(m){
   var acc = m.clase === "agente" ? accionesDe(m.texto) : null;
   var textoSinAcc = acc && acc.cuerpo !== null ? acc.cuerpo : m.texto;
   var ops = m.clase === "agente" ? (textoSinAcc === m.texto ? cajasDe(m) : cajasDe({texto: textoSinAcc, opciones: m.opciones, tramos: m.tramos, pregunta: m.pregunta})) : null;
+  var af = (m.clase === "agente" && (!ops || !ops.lista.length))
+    ? (textoSinAcc === m.texto ? autoFrenarDe(m) : autoFrenarDe({texto: textoSinAcc, opciones: m.opciones, tarea: m.tarea, derivado_a: m.derivado_a}))
+    : null;
+  if(af && af.cuerpo !== null) textoSinAcc = af.cuerpo;
   var cuerpoOps = ops && ops.cuerpo !== null ? (ops.despues ? ops.antes : ops.cuerpo) : null;
   var dr = m.clase === "agente" ? draftsDe(cuerpoOps !== null ? cuerpoOps : textoSinAcc, ops ? ops.lista : m.opciones, m.pregunta) : {cuerpo: "", bloques: [], antes: null, despues: ""};
   var tieneDespuesDraft = Boolean(m.clase === "agente" && dr.bloques.length && dr.despues);
@@ -270,6 +278,7 @@ function nodoMsg(m){
   }
   if(acc && acc.lista.length) div.appendChild(nodoAcciones(m, acc.lista));
   if(ops && ops.lista.length) div.appendChild(nodoCajas(m, ops.lista));
+  else if(af){ var nAf = nodoAutoFrenar(m, af); if(nAf) div.appendChild(nAf); }
   var dpcTxt = ops && ops.lista.length && ops.despues ? (auds.length ? sinMarcaAudio(ops.despues) : ops.despues) : "";
   if(dpcTxt){
     var dpc = document.createElement("div");
@@ -315,7 +324,7 @@ function nodoTardes(ts){
 
 function pintarMsg(m, arriba){
   if(!arriba) adoptarVuelo(m);
-  if(m.clase === "agente" && tieneCajas(m) && purgarOpc() && !ctx.renderando) refrescarCajas();
+  if(m.clase === "agente" && tieneCajaInteractiva(m) && purgarOpc() && !ctx.renderando) refrescarCajas();
   var oculto = m.clase === "yo" && esMensajeCaja(m.texto);
   if(deEstaTab(m.tema, temaActivo()) && lista && !oculto){
     var n = nodoMsg(m);
@@ -469,7 +478,7 @@ function _hidratarPaso(gen, todoYa){
             else { n = nodoMsg(m); n.dataset.clave = k; n.dataset.firma = f; }
             n.__visto = ahora;
             nodoCache[k] = n;
-            if(m.clase === "agente" && tieneCajas(m)) huboCajas = true;
+            if(m.clase === "agente" && tieneCajaInteractiva(m)) huboCajas = true;
             var d = n.getAttribute("data-dia") || "";
             if(prevDia && d && d !== prevDia) frag.appendChild(_hacerDiaSep(d));
             if(d){ prevDia = d; ultDia = d; }
@@ -520,7 +529,7 @@ function _hidratarPaso(gen, todoYa){
             else { nD = nodoMsg(mD); nD.dataset.clave = kD; nD.dataset.firma = fD; }
             nD.__visto = ahora;
             nodoCache[kD] = nD;
-            if(mD.clase === "agente" && tieneCajas(mD)) huboCajas = true;
+            if(mD.clase === "agente" && tieneCajaInteractiva(mD)) huboCajas = true;
             var dD = nD.getAttribute("data-dia") || "";
             if(prevDiaD && dD && dD !== prevDiaD) fragD.appendChild(_hacerDiaSep(dD));
             if(dD) prevDiaD = dD;
@@ -675,7 +684,7 @@ function sincronizarLista(){
       if(enLista[k]) delete enLista[k];
       if(n && n.dataset.firma === f){ n.__msg = m; adoptarCajas(n, m); reusados++; }
       else { n = nodoMsg(m); n.dataset.clave = k; n.dataset.firma = f; nuevos++; }
-      if(m.clase === "agente" && tieneCajas(m)) hayCajasVis = true;
+      if(m.clase === "agente" && tieneCajaInteractiva(m)) hayCajasVis = true;
       n.__visto = ahora;
       nodoCache[k] = n;
       quiero.push(n);

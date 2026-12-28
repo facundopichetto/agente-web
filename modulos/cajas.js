@@ -375,6 +375,63 @@ function nodoAcciones(m, lista_){
   });
   return w;
 }
+// ---------- cajita discreta `frenar <slug>` abajo de cada tarea que arranca sola ({cajita-frenar-auto-arranque}) ----------
+var RE_AUTO_ARRANQUE = /^\s*⚡\s*\**arranc[oó]\s+sola\s+en\s+cola\**\s*\(\s*`?\{?([a-z0-9][a-z0-9_-]{0,63})\}?`?(?:\s*[,·][^)\n]*)?\s*\)(?:\s*:\s*(.+))?$/i;
+var RE_COLA_FRENAR_VIEJA = /\s*_?\(\s*no\s+hace\s+falta\s+tocar\s+nada\s*;\s*para\s+frenarla\s*:[^)\n]*\)_?\s*$/i;
+var RE_CIERRE_TAREA_AF = /^\s*(?:\[[\w\/#~-]+\]\s*)?(?:termin[oó]|fall[oó]|cerr[oó])\s+`?[a-z0-9]/i;
+var ROTULO_AUTO = "auto";
+function autoFrenarDe(m){
+  if(!m) return null;
+  var esObj = typeof m === "object";
+  if(esObj){
+    if(m.clase && m.clase !== "agente") return null;
+    if(m.tarea || m.derivado_a) return null;
+    if(Array.isArray(m.opciones) && m.opciones.length) return null;
+    var afc = m._afC;
+    if(afc && afc.t === m.texto && afc.op === m.opciones && afc.ta === m.tarea && afc.da === m.derivado_a){
+      return afc.val;
+    }
+  }
+  var orig = String(esObj ? (m.texto || "") : m);
+  var guardar = function(v){
+    if(esObj) m._afC = {t: m.texto, op: m.opciones, ta: m.tarea, da: m.derivado_a, val: v};
+    return v;
+  };
+  if(!orig || orig.indexOf("⚡") < 0 || RE_CIERRE_TAREA_AF.test(orig)) return guardar(null);
+  var lineas = orig.split("\n"), dentro = false, slug = "", resumen = "", cambio = false, fuera = [];
+  for(var i = 0; i < lineas.length; i++){
+    var l = lineas[i];
+    if(RE_CERCO.test(l)){ dentro = !dentro; fuera.push(l); continue; }
+    if(!dentro && RE_OPCION.test(l)) return guardar(null);
+    if(!dentro){
+      var ma = RE_AUTO_ARRANQUE.exec(l);
+      if(ma){
+        var sl = String(ma[1] || "").toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/-{2,}/g, "-").replace(/^-+|-+$/g, "").slice(0, 40).replace(/-+$/, "");
+        if(sl){
+          slug = sl;
+          var rs = String(ma[2] || "").replace(RE_COLA_FRENAR_VIEJA, "").trim();
+          if(rs) resumen = rs;
+          if(RE_COLA_FRENAR_VIEJA.test(l)){
+            l = l.replace(RE_COLA_FRENAR_VIEJA, "");
+            cambio = true;
+          }
+        }
+      }
+    }
+    fuera.push(l);
+  }
+  if(!slug) return guardar(null);
+  return guardar({
+    slug: slug,
+    letra: "F",
+    texto: "frenar " + slug,
+    autoFrenar: true,
+    resumen: resumen,
+    cuerpo: cambio ? fuera.join("\n").replace(/\s+$/, "") : null
+  });
+}
+function tieneAutoFrenar(m){ return !!(m && m.clase === "agente" && autoFrenarDe(m)); }
+
 var _msgsPosCache = {ref: null, len: -1, first: null, last: null, sello: -1, map: null};
 function _msgsPosMapa(){
   if(typeof ctx.msgs === "undefined" || !Array.isArray(ctx.msgs)) return null;
@@ -1118,6 +1175,156 @@ function idFrenarCajaOrden(m, o){
   return slug;
 }
 function frenarCajaLinea(m, o){ return "frenar {" + idFrenarCajaOrden(m, o) + "}"; }
+function frenarAutoLinea(m, af){
+  var oAf = {slug: af.slug, texto: af.resumen || af.texto, letra: ""};
+  return "frenar {" + idFrenarCajaOrden(m, oAf) + "}";
+}
+function revertirAutoLinea(m, af, tema){
+  var t = normTema(tema || (m && (m.tema || m.tag)) || temaActivo() || "flos");
+  if(!t || t === AUTO) t = "flos";
+  var pref = esClon(t) ? ("[pestana " + t + "] tema " + baseTema(t) + ": ") : ("tema " + t + ": ");
+  var cuerpo = "";
+  var agInfo = _dedAgFilas();
+  if(agInfo && agInfo.filas.length){
+    for(var i = 0; i < agInfo.filas.length; i++){
+      var f = agInfo.filas[i];
+      if(!f || !mismaPestana(pestanaDeFilaCola(f), t)) continue;
+      var nom = String(f.nombre || f.slug || "").trim().toLowerCase();
+      var base = nom.replace(/-\d+$/, "");
+      if(nom !== af.slug && base !== af.slug) continue;
+      var comp = String(f.completo || f.texto || "").trim();
+      if(comp){
+        cuerpo = comp
+          .replace(/^\s*-\s*\[.\]\s*/, "")
+          .replace(/(?:\s*\((?:(?:frenada|cancelada)\s+por\s+facundo[^)]*|de\s+chat|por\s+[\w-]+)\))+\s*$/ig, "")
+          .replace(/\s*\[contexto\s+c[0-9a-f]{10}(?::[^\]\n]*)?\]/ig, "")
+          .replace(/\s*\[facundo\s+toc[oó]\s+la\s+caja\s+[^\]]*\]/ig, "")
+          .replace(/^\s*(?:\[pestana\s+[\w\/#-]+\]\s*)?tema\s+[\w\/#-]+\s*:\s*/i, "")
+          .replace(new RegExp("^\\{" + af.slug.replace(/[-/\\^$*+?.()|[\]{}]/g, "\\$&") + "(?:-\\d+)?\\}\\s*", "i"), "")
+          .trim();
+        if(cuerpo) break;
+      }
+    }
+  }
+  if(!cuerpo) cuerpo = String(af.resumen || "").trim();
+  if(!cuerpo && m && m.texto){
+    var prosa = [];
+    String(m.texto || "").split("\n").forEach(function(ln){
+      if(!RE_AUTO_ARRANQUE.test(ln)) prosa.push(ln);
+    });
+    cuerpo = prosa.join(" ").replace(/^\s*(?:\[[\w\/#~-]+\]\s*)+/, "").replace(/\s+/g, " ").trim();
+  }
+  if(!cuerpo && m && m.pregunta) cuerpo = String(m.pregunta).replace(/\s+/g, " ").trim();
+  if(!cuerpo) cuerpo = "Ejecutar tarea " + af.slug;
+  var marcaAuto = /\[auto-reversible\b/i.test(cuerpo) ? "" : " [auto-reversible]";
+  var tagPest = /\[pestana\s+[\w\/#-]+\]/i.test(pref + " " + cuerpo) ? "" : (" [pestana " + t + "]");
+  return ("orden: " + pref + "{" + af.slug + "} " + cuerpo + marcaAuto + tagPest).replace(/\s{2,}/g, " ").trim();
+}
+function estadoDeducidoAutoFrenar(m, af){
+  af = af || autoFrenarDe(m);
+  var est = {l: "", ts: 0, h: {}};
+  if(!m || !af || typeof ctx.msgs === "undefined" || !Array.isArray(ctx.msgs)) return est;
+  var ixM = _msgsIndexDe(m);
+  var tema = normTema(m.filaTema || m.tema || temaActivo() || "");
+  var tsM = fecha(m.iso);
+  var ixSig = ctx.msgs.length, tsSig = 0;
+  if(ixM >= 0){
+    for(var s = ixM + 1; s < ctx.msgs.length; s++){
+      var ms = ctx.msgs[s];
+      if(!ms || ms.clase !== "agente") continue;
+      if(!mismaPestana(normTema(ms.filaTema || ms.tema || ""), tema)) continue;
+      var afS = autoFrenarDe(ms);
+      var mismoSl = !!(afS && afS.slug === af.slug);
+      if(!mismoSl && tieneCajas(ms)){
+        mismoSl = cajasDe(ms).lista.some(function(op){
+          return esCajaOrden(op) && _slugsCompatiblesCaja(ms, op).indexOf(af.slug) >= 0;
+        });
+      }
+      if(mismoSl){ ixSig = s; tsSig = fecha(ms.iso) || 1; break; }
+    }
+  }
+  var jIni = Math.max(0, ixM >= 0 ? ixM - 6 : 0);
+  for(var j = jIni; j < ixSig; j++){
+    if(j === ixM) continue;
+    var mk = ctx.msgs[j];
+    if(!mk || mk.clase !== "yo") continue;
+    var oc = ordenCajaMsg(mk.texto);
+    if(!oc) continue;
+    var ocT = normTema(oc.tema || mk.filaTema || mk.tema || "");
+    if(!mismaPestana(ocT, tema)) continue;
+    var tsO = fecha(mk.iso) || j;
+    if(ixM >= 0 && j < ixM && (!tsM || !tsO || (tsM - tsO) > 30000 || (tsO - tsM) > 300000)) continue;
+    var ocBase = oc.slug ? oc.slug.replace(/-\d+$/, "") : "";
+    var coincide = oc.slug === af.slug || ocBase === af.slug ||
+      (oc.slugs && oc.slugs.some(function(x){ return x === af.slug || x.replace(/-\d+$/, "") === af.slug; }));
+    if(!coincide) continue;
+    if(oc.tipo === "frenar"){
+      est = {l: "F", ts: tsO, h: conHoras(est, "F", tsO)};
+    } else if(oc.tipo === "encolar"){
+      est = {l: "", ts: tsO, h: {}};
+    }
+  }
+  var agInfo = _dedAgFilas();
+  if(agInfo && agInfo.filas.length){
+    var mejorFila = null, mejorTs = -1, mejorN = -1;
+    for(var fi = 0; fi < agInfo.filas.length; fi++){
+      var f = agInfo.filas[fi];
+      if(!f || !mismaPestana(pestanaDeFilaCola(f), tema)) continue;
+      var nom = String(f.nombre || f.slug || "").trim().toLowerCase();
+      if(nom !== af.slug && nom.replace(/-\d+$/, "") !== af.slug) continue;
+      var tsF = fecha(f.terminada_ts || f.pedida_ts || f.iniciada_ts || "") || 0;
+      if(tsM && tsF && tsF < tsM - 30000) continue;
+      if(tsSig > 1 && tsF && tsF >= tsSig - 5000) continue;
+      var nF = +f.n || 0;
+      if(tsF > mejorTs || (tsF === mejorTs && nF > mejorN)){
+        mejorFila = f; mejorTs = tsF; mejorN = nF;
+      }
+    }
+    if(mejorFila){
+      var esFren = mejorFila.estado === "frenada" || mejorFila.estado === "cancelada" ||
+        /\(\s*(?:frenada|cancelada)\s+por\s+facundo\b/i.test(String(mejorFila.completo || mejorFila.detalle || ""));
+      var esAct = mejorFila.estado === "cola" || mejorFila.estado === "corriendo" || mejorFila.estado === "corre";
+      var tsRef = mejorTs || tsM || 1;
+      if(esFren && tsRef >= (est.ts || 0)){
+        est = {l: "F", ts: tsRef, h: conHoras(est, "F", mejorTs || tsM || 0)};
+      } else if(esAct && mejorTs && mejorTs > (est.ts || 0)){
+        est = {l: "", ts: mejorTs, h: {}};
+      }
+    }
+  }
+  return est;
+}
+function estadoAutoFrenar(m, af){
+  af = af || autoFrenarDe(m);
+  try{
+    if(opcLsActivo && (!_dedBatch || _opcLsBatch !== _dedBatch)){
+      if(_dedBatch) _opcLsBatch = _dedBatch;
+      if(localStorage.getItem("agente_opciones") === null){
+        opcHecho = {}; opcRemoto = {}; opcOptimista = {}; opcLsActivo = false;
+      }
+    }
+  }catch(x){}
+  if(!m || !af) return {l: "", ts: 0, h: {}};
+  var k = claveCajas(m), opt = opcOptimista[k], loc = opcHecho[k], ded = estadoDeducidoAutoFrenar(m, af), tsM = fecha(m.iso);
+  if(opt){
+    var lOpt = (opt.l || "").indexOf("F") >= 0 ? "F" : "";
+    return {l: lOpt, ts: +opt.ts || Date.now(), h: limpiarHoras(lOpt, opt.h), optimista: true, confirmando: opt.confirmando || ""};
+  }
+  if(typeof loc === "string") loc = {l: loc === "-" ? "" : loc, ts: 1};
+  var cands = [ded];
+  if(loc) cands.push(loc);
+  if(opcRemoto){
+    if(opcRemoto[k]) cands.push(opcRemoto[k]);
+    var rH = m.texto ? opcRemoto["h:" + llaveLlegada(m)] : null;
+    if(rH && (!tsM || (+rH.ts || 0) >= tsM - 60000)) cands.push(rH);
+  }
+  var gana = cands[0];
+  for(var ci = 1; ci < cands.length; ci++){
+    if((+cands[ci].ts || 0) >= (+gana.ts || 0)) gana = cands[ci];
+  }
+  var lOk = (gana.l || "").indexOf("F") >= 0 ? "F" : "";
+  return {l: lOk, ts: +gana.ts || 0, h: limpiarHoras(lOk, gana.h)};
+}
 function ordenCajaMsg(texto){
   var pc = partirCita(texto), lineas = String(pc.cuerpo || "").trim().split("\n"), m;
   var p0 = (lineas[0] || "").trim();
@@ -1689,7 +1896,7 @@ function refrescarCajas(){
       if(!m) return;
       var dMsg = (c.__iso === m.iso && c.__dMsg !== undefined) ? c.__dMsg : (c.__iso = m.iso, c.__dMsg = diaBA(fecha(m.iso)));
       if(dMsg && c.dataset.diaMsg !== dMsg) c.dataset.diaMsg = dMsg;
-      var e = estadoCaja(m);
+      var e = c.classList.contains("auto-frenar") ? estadoAutoFrenar(m) : estadoCaja(m);
       var fpAct = (c.__firmaPintada !== undefined) ? c.__firmaPintada : (c.__firmaPintada = firmaPintada(c));
       var hAct = (c.__hecho !== undefined) ? c.__hecho : (c.__hecho = c.classList.contains("hecho"));
       if(firmaEstado(e, dMsg) === fpAct && !!e.l === hAct) return;
@@ -1970,6 +2177,118 @@ function nodoCajas(m, lista_){
   if(e0.optimista) cajaPonerConfirmando(caja, e0.confirmando || e0.l || "", true);
   return caja;
 }
+function nodoAutoFrenar(m, af){
+  af = af || autoFrenarDe(m);
+  if(!af) return document.createElement("div");
+  var k = claveCajas(m), caja = document.createElement("div");
+  caja.className = "opciones auto-frenar";
+  caja.dataset.clave = k;
+  caja.dataset.autoSlug = af.slug;
+  var diaCajaMsg = diaBA(fecha(m && m.iso));
+  if(diaCajaMsg) caja.dataset.diaMsg = diaCajaMsg;
+  cajaMsg[k] = m;
+  var b = document.createElement("button");
+  b.type = "button";
+  b.className = "opc orden auto-frenar-btn";
+  b.dataset.letra = af.letra;
+  b.dataset.slug = af.slug;
+  b.innerHTML = '<span class="l"></span><span class="t"></span><span class="mod"></span><span class="hh-dia"></span><span class="hh"></span>' +
+                '<span class="cf"><span class="q"></span><span class="si">sí</span><span class="no">no</span></span>' +
+                '<span class="chkenv" aria-hidden="true">\u2713</span>';
+  b.querySelector(".t").textContent = af.texto;
+  b.title = af.texto;
+  ponerRotulo(b, ROTULO_AUTO);
+  b.setAttribute("aria-label", af.texto);
+  var ini = null;
+  b.addEventListener("pointerdown", function(e){ ini = {x: e.clientX, y: e.clientY, mov: false}; });
+  b.addEventListener("pointermove", function(e){
+    if(ini && Math.abs(e.clientX - ini.x) + Math.abs(e.clientY - ini.y) > OPC_UMBRAL) ini.mov = true;
+  });
+  b.addEventListener("pointercancel", function(){ ini = null; });
+  b.addEventListener("pointerup", function(e){
+    var t = ini; ini = null;
+    if(!t || t.mov || Math.abs(e.clientX - t.x) + Math.abs(e.clientY - t.y) > OPC_UMBRAL) return;
+    tocarAutoFrenar(msgDeCaja(k, m), caja, af, e.target);
+  });
+  b.addEventListener("click", function(e){
+    if(e.detail === 0) tocarAutoFrenar(msgDeCaja(k, m), caja, af, (e.target && e.target !== b) ? e.target : null);
+  });
+  caja.appendChild(b);
+  var e0 = estadoAutoFrenar(m, af);
+  marcarHecho(caja, e0.l || "", e0.h, diaCajaMsg);
+  if(e0.optimista) cajaPonerConfirmando(caja, e0.confirmando || e0.l || "", true);
+  return caja;
+}
+function tocarAutoFrenar(m, caja, af, target){
+  if(caja.dataset.vuelo) return;
+  var b = opcBoton(caja, af.letra), ahora = Date.now();
+  var dobleMs = window.__opcDobleMs != null ? window.__opcDobleMs : OPC_DOBLE_MS;
+  if(b){
+    if(ahora - (+b.dataset.toque || 0) < dobleMs) return;
+    b.dataset.toque = ahora;
+  }
+  var k = caja.dataset.clave, c = opcConf[k];
+  if(c && c.letra === af.letra){
+    var dentro = function(cl){ return !!(target && target.closest && target.closest(cl)); };
+    if(dentro(".no")){ limpiarConfirm(caja); return; }
+    if(target && !dentro(".si")) return;
+    limpiarConfirm(caja);
+    revertirAutoFrenar(m, caja, af);
+    return;
+  }
+  if(c) limpiarConfirm(caja);
+  var letras = estadoAutoFrenar(m, af).l || "";
+  if(!letras){
+    if(b && !b.classList.contains("selec")){ seleccionar(caja, af.letra); return; }
+    limpiarSelec(caja);
+    mandarAutoFrenar(m, caja, af);
+    return;
+  }
+  pedirConfirm(caja, {letra: af.letra}, "revertir");
+}
+function mandarAutoFrenar(m, caja, af){
+  var k = caja.dataset.clave, tema = (m && (m.tema || m.tag)) || temaActivo();
+  var prevEst = estadoAutoFrenar(m, af);
+  var prevLetras = prevEst.l || "", prevHoras = limpiarHoras(prevLetras, prevEst.h || {});
+  var horas = conHoras(prevEst, af.letra, Date.now());
+  cajaSinError(caja);
+  limpiarSelec(caja);
+  opcOptimista[k] = {l: af.letra, h: limpiarHoras(af.letra, horas), ts: Date.now(), confirmando: af.letra};
+  marcarHecho(caja, af.letra, horas);
+  cajaPonerConfirmando(caja, af.letra, true);
+  caja.dataset.vuelo = "1";
+  return alEnviar((accMandarFn || mandar)(frenarAutoLinea(m, af), tema, true), function(ok, r){
+    var cViva = (caja && caja.isConnected) ? caja : (lista && [].filter.call(lista.querySelectorAll(".opciones"), function(el){ return el.dataset.clave === k; })[0]) || caja;
+    delete caja.dataset.vuelo;
+    if(cViva && cViva !== caja) delete cViva.dataset.vuelo;
+    delete opcOptimista[k];
+    cajaPonerConfirmando(cViva, null, false);
+    if(ok){ cajaSinError(cViva); guardarOpc(k, af.letra, horas); marcarHecho(cViva, af.letra, horas); return; }
+    limpiarSelec(cViva);
+    marcarHecho(cViva, prevLetras, prevHoras);
+    cajaError(cViva, r.motivo);
+  });
+}
+function revertirAutoFrenar(m, caja, af){
+  var k = caja.dataset.clave, tema = (m && (m.tema || m.tag)) || temaActivo();
+  var prevEst = estadoAutoFrenar(m, af), prevLetras = prevEst.l || "";
+  var prevHoras = limpiarHoras(prevLetras, prevEst.h || {});
+  if(prevLetras.indexOf(af.letra) < 0) return;
+  cajaSinError(caja);
+  opcOptimista[k] = {l: "", h: {}, ts: Date.now(), confirmando: af.letra};
+  marcarHecho(caja, "", {});
+  cajaPonerConfirmando(caja, af.letra, true);
+  caja.dataset.vuelo = "1";
+  return alEnviar((accMandarFn || mandar)(revertirAutoLinea(m, af, tema), tema, true), function(ok, r){
+    var cViva = (caja && caja.isConnected) ? caja : (lista && [].filter.call(lista.querySelectorAll(".opciones"), function(el){ return el.dataset.clave === k; })[0]) || caja;
+    delete caja.dataset.vuelo;
+    if(cViva && cViva !== caja) delete cViva.dataset.vuelo;
+    delete opcOptimista[k];
+    cajaPonerConfirmando(cViva, null, false);
+    if(!ok){ marcarHecho(cViva, prevLetras, prevHoras); cajaError(cViva, r.motivo); return; }
+    cajaSinError(cViva); guardarOpc(k, "", {}); marcarHecho(cViva, "", {});
+  });
+}
 // 2149 {pestana}: con el render incremental el nodo de una caja sobrevive al repintado, pero el objeto del
 // mensaje puede ser otro (el poll rearma la lista): el handler no puede quedarse con el que capturo al
 // construirse, porque `cajaVieja` lo busca por identidad en `msgs` y no lo encontraria (y todo saldria con cita).
@@ -2199,11 +2518,16 @@ try{
 try{ accHecho = JSON.parse(localStorage.getItem("agente_acciones") || "{}") || {}; }catch(x){ accHecho = {}; }
     }
 
+    ctx.autoFrenarDe = autoFrenarDe;
+    ctx.nodoAutoFrenar = nodoAutoFrenar;
+    ctx.tieneAutoFrenar = tieneAutoFrenar;
+
     var _mod = {
       init: init,
       _invalidarDedIdx: _invalidarDedIdx,
       _slugsCompatiblesCaja: _slugsCompatiblesCaja,
       accionesDe: accionesDe,
+      autoFrenarDe: autoFrenarDe,
       cajaCod: cajaCod,
       cajasDe: cajasDe,
       chipRecorte: chipRecorte,
@@ -2211,11 +2535,13 @@ try{ accHecho = JSON.parse(localStorage.getItem("agente_acciones") || "{}") || {
       draftsDe: draftsDe,
       esCajaOrden: esCajaOrden,
       esMensajeCaja: esMensajeCaja,
+      frenarAutoLinea: frenarAutoLinea,
       hashTexto: hashTexto,
       marcaEscupir: marcaEscupir,
       marcaLetra: marcaLetra,
       marcaOrden: marcaOrden,
       nodoAcciones: nodoAcciones,
+      nodoAutoFrenar: nodoAutoFrenar,
       nodoCajas: nodoCajas,
       nodoDrafts: nodoDrafts,
       opcRemotasLimpias: opcRemotasLimpias,
@@ -2228,13 +2554,21 @@ try{ accHecho = JSON.parse(localStorage.getItem("agente_acciones") || "{}") || {
       purgarOpc: purgarOpc,
       recibirOpcRemotas: recibirOpcRemotas,
       refrescarCajas: refrescarCajas,
+      revertirAutoLinea: revertirAutoLinea,
       slugCajaOrden: slugCajaOrden,
+      tieneAutoFrenar: tieneAutoFrenar,
       tieneCajas: tieneCajas,
       agente: {
       puntajeMandar: puntajeMandar,
       puntajeFila: puntajeFila,
       puntajeSubir: puntajeSubir,
       puntajeLeer: puntajeLeer,
+      autoFrenarDe: autoFrenarDe,
+      nodoAutoFrenar: nodoAutoFrenar,
+      tieneAutoFrenar: tieneAutoFrenar,
+      tieneCajas: tieneCajas,
+      frenarAutoLinea: frenarAutoLinea,
+      revertirAutoLinea: revertirAutoLinea,
       nodoCajas: nodoCajas,
       opcionesDe: opcionesDe,
       codigoCaja: codigoCaja,
@@ -2264,6 +2598,7 @@ try{ accHecho = JSON.parse(localStorage.getItem("agente_acciones") || "{}") || {
     return [].map.call(document.querySelectorAll("#lista .opciones"), function(c){
       var cf = opcConf[c.dataset.clave] || null;
       return {clave: c.dataset.clave, hecho: c.classList.contains("hecho"),
+              autoFrenar: c.classList.contains("auto-frenar"),
               conf: cf ? {letra: cf.letra, tipo: cf.tipo,
                           pregunta: (opcBoton(c, cf.letra).querySelector(".cf .q") || {}).textContent} : null,
               opc: [].map.call(c.querySelectorAll(".opc"), function(b){

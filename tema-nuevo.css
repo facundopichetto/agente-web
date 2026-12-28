@@ -19,6 +19,7 @@
   --rojo-apagado: #991b1b;
   --amarillo: #fbbf24;
   --naranja: #fb923c;
+  --auto-frenar: #d09448;
   --yo: #6ee7b7;
   --linea: #1e2533;
   --linea-clara: #2c3547;
@@ -403,6 +404,68 @@ html, body {
 }
 .bcaja:active, .opcion:active {
   transform: translateY(0);
+}
+
+/* 7609 {cajita-frenar-auto-arranque}: cajita discreta abajo de cada tarea que arranca sola */
+.opciones.auto-frenar {
+  align-items: flex-start;
+  margin-top: 9px;
+}
+.opciones.auto-frenar .opc.auto-frenar-btn {
+  --bc: var(--auto-frenar);
+  flex: 0 1 auto;
+  width: fit-content;
+  max-width: 100%;
+  display: inline-flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: baseline;
+  color: var(--blanco);
+  background: var(--fondo-caja);
+  border: 2px solid rgba(208, 148, 72, 0.72);
+  padding: 12px 8px 6px 8px;
+  font-size: 13px;
+  line-height: 1.35;
+  opacity: 0.92;
+  transition: background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+}
+.opciones.auto-frenar .opc.auto-frenar-btn > .ord {
+  color: var(--bc);
+  background: var(--fondo-chat);
+}
+.opciones.auto-frenar .opc.auto-frenar-btn:hover,
+.opciones.auto-frenar .opc.auto-frenar-btn:focus-visible {
+  opacity: 1;
+  border-color: var(--bc);
+}
+.opciones.auto-frenar .opc.auto-frenar-btn.selec {
+  opacity: 1;
+  border-width: 3px;
+  border-color: var(--bc);
+  padding: 11px 7px 5px 7px;
+  box-shadow: none;
+}
+.opciones.auto-frenar .opc.auto-frenar-btn.sel {
+  opacity: 1;
+  background: var(--bc);
+  border-color: var(--bc);
+  color: #000;
+}
+.opciones.auto-frenar .opc.auto-frenar-btn.sel > .ord {
+  background: var(--bc);
+  color: #000;
+}
+.opciones.auto-frenar .opc.auto-frenar-btn.conf {
+  opacity: 1;
+  border-color: var(--bc);
+}
+@media (pointer: coarse) {
+  .opciones.auto-frenar .opc.auto-frenar-btn {
+    padding-top: 13px;
+  }
+  .opciones.auto-frenar .opc.auto-frenar-btn.selec {
+    padding-top: 12px;
+  }
 }
 
 /* botón flotante ir al final */
