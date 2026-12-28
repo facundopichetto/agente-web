@@ -518,12 +518,16 @@ function modalDe(o){
     m.acciones.push(accHablar(o, "la tarea «" + corto(d.texto, 70) + "»"));
   } else if(o.tipo === "propuesta"){
     m.titulo = d.slug ? ((d.nivel ? "[" + d.nivel + "] " : "") + d.slug) : ("propuesta " + d.n);
+    var lblOk = d.rama_lista ? ("integrar rama verde (" + d.rama_lista + ")")
+              : d.es_lista_negra ? "resolver en direct (sesión conducida)"
+              : "aprobar (dale): encolar ahora";
     m.cuerpo = esc(d.detalle || d.titulo || d.orden) +
+      (d.motivo_ojos ? '\n\n<span class="g">por qué pide tus ojos</span> <span class="a">' + esc(d.motivo_ojos) + "</span>" : "") +
       (d.orden && d.orden !== d.detalle ? '\n\n<span class="g">orden</span> ' + esc(d.orden) : "") +
       '\n\n<span class="g">tema</span> <span class="c">' + esc(tema) + "</span>";
-    m.acciones.push(["aprobar (dale): encolar ahora", function(){ cerrarModal(); propActuar(d, "aprobar"); }, true]);
+    m.acciones.push([lblOk, function(){ cerrarModal(); propActuar(d, "aprobar"); }, true]);
     m.acciones.push(accHablar(o, "la propuesta " + (d.slug || d.n) + " (" + corto(d.titulo || d.orden, 70) + ")"));
-    m.acciones.push(["descartar", function(){ cerrarModal(); propActuar(d, "descartar"); }]);
+    m.acciones.push(["descartar (al instante)", function(){ cerrarModal(); propActuar(d, "descartar"); }]);
   } else if(o.tipo === "modelo"){
     var inf = d.info || {}, hoy = d.hoy || {}, med = inf.medidas || {};
     m.titulo = "model: " + d.prov + (d.modelo && d.modelo !== d.prov ? " " + d.modelo : "");

@@ -2061,8 +2061,7 @@
     },
     "personal": {
       "motor": "agy",
-      "modelo": "gemini-4-hydrogen",
-      "effort": "low"
+      "modelo": "agy"
     },
     "plata": {
       "motor": "claude",
@@ -2074,7 +2073,7 @@
     },
     "podcast": {
       "motor": "agy",
-      "modelo": "gemini-3.8-flash",
+      "modelo": "gemini-4-hydrogen",
       "effort": "low"
     },
     "server": {
@@ -2396,6 +2395,18 @@
       "flags": [
         "--model",
         "sonnet",
+        "--effort",
+        "medium"
+      ]
+    },
+    "comandante_rapido": {
+      "motor": "agy",
+      "modelo": "gemini-4-carbon",
+      "effort": "medium",
+      "rol": "mid",
+      "flags": [
+        "--model",
+        "gemini-4-carbon-medium",
         "--effort",
         "medium"
       ]

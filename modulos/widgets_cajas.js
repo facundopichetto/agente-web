@@ -8,8 +8,9 @@
     var $ = ctx.$, REPO = ctx.REPO, U = ctx.U, lan = ctx.lan;
     var alEnviar = ctx.alEnviar, anclaClavar = ctx.anclaClavar, anclaSoltar = ctx.anclaSoltar, apiLan = ctx.apiLan;
     var esTema = ctx.esTema, esc = ctx.esc, fecha = ctx.fecha, hace = ctx.hace, hora12 = ctx.hora12;
-    var mandar = ctx.mandar, normTema = ctx.normTema, ocultoW = ctx.ocultoW, repintarWidgets = ctx.repintarWidgets;
-    var sistema = ctx.sistema, ticketNorm = ctx.ticketNorm, wset = ctx.wset;
+    var lanFetch = ctx.lanFetch, mandar = ctx.mandar, normTema = ctx.normTema, ocultoW = ctx.ocultoW;
+    var repintarWidgets = ctx.repintarWidgets, sistema = ctx.sistema, ticketNorm = ctx.ticketNorm;
+    var votLan = ctx.votLan, wset = ctx.wset;
 
     var corto = function(t, n){ return w.corto(t, n); };
     var unaLinea = function(t, n){ return w.unaLinea(t, n); };
@@ -409,36 +410,81 @@ function propActuar(p, accion){
   propAccionGuardar();
   pintarWidgets(null);
   var tema = (p.tema && esTema(p.tema)) ? normTema(p.tema) : "flos";
-  var msg, crudo = true;
-  if(p.fuente === "propuestas" && p.slug){
-    if(accion === "aprobar"){
-      var ordRaw = String(p.orden || ("tema " + tema + ": {" + p.slug + "} " + (p.detalle || p.titulo || "")));
-      var esPreg = /^pregunta-/i.test(p.slug) || /\bconfirmar\s+con\s+facundo\b/i.test(ordRaw);
-      var notaOk = esPreg ? " [facundo aprobó esta propuesta en el widget: su respuesta es SÍ — aplicar directamente sin volver a preguntar]" : "";
-      msg = "orden: " + ordRaw + notaOk +
-            " — al terminar ejecutar python3 -m recetas.sin_propuestas aprobar " + p.slug;
+  var revertirUI = function(mot){
+    delete propAcciones[k];
+    propAccionGuardar();
+    pintarWidgets(null);
+    sistema("no salió (" + (mot || "error") + ")", "error");
+  };
+  var fallbackChat = function(){
+    var msg, crudo = true, dest = tema;
+    if(p.fuente === "propuestas" && p.slug){
+      if(accion === "aprobar"){
+        if(p.rama_lista){
+          msg = "aprobar rama " + p.rama_lista;
+          dest = "flos";
+        }else if(p.es_lista_negra){
+          msg = "resolvé esta propuesta aprobada en el tablero ({" + p.slug + "}): " +
+                (p.detalle || p.titulo || "") + " — al terminar ejecutar python3 -m recetas.sin_propuestas aprobar " + p.slug;
+          dest = "direct";
+          crudo = false;
+        }else{
+          var ordRaw = String(p.orden || ("tema " + tema + ": {" + p.slug + "} " + (p.detalle || p.titulo || "")));
+          var esPreg = /^pregunta-/i.test(p.slug) || /\bconfirmar\s+con\s+facundo\b/i.test(ordRaw);
+          var notaOk = esPreg ? " [facundo aprobó esta propuesta en el widget: su respuesta es SÍ — aplicar directamente sin volver a preguntar]" : "";
+          msg = "orden: " + ordRaw + notaOk +
+                " — al terminar ejecutar python3 -m recetas.sin_propuestas aprobar " + p.slug;
+        }
+      }else{
+        msg = "orden: tema flos: {descartar-propuesta-" + p.slug + "} [toca: propuestas.md, propuestas-archivo.md] " +
+              "ejecutar python3 -m recetas.sin_propuestas descartar " + p.slug + " y confirmar";
+        dest = "flos";
+      }
+    }else if(accion === "aprobar"){
+      msg = "dale " + p.n;
     }else{
-      msg = "orden: tema flos: {descartar-propuesta-" + p.slug + "} [toca: propuestas.md, propuestas-archivo.md] " +
-            "ejecutar python3 -m recetas.sin_propuestas descartar " + p.slug + " y confirmar";
-      tema = "flos";
+      msg = "descartá la propuesta " + p.n + " («" + corto(p.orden, 90) + "»): borrala de propuestas-chat.md y no la encoles";
+      crudo = false;
     }
-  }else if(accion === "aprobar"){
-    msg = "dale " + p.n;
-  }else{
-    msg = "descartá la propuesta " + p.n + " («" + corto(p.orden, 90) + "»): borrala de propuestas-chat.md y no la encoles";
-    crudo = false;
-  }
-  ctx.mandarAparte = true;
-  try{
-    alEnviar((ctx.accMandarFn || mandar)(msg, tema, crudo), function(ok, r){
-      if(ok) return;
-      delete propAcciones[k];
-      propAccionGuardar();
-      pintarWidgets(null);
-      sistema("no salió (" + ((r && r.motivo) || "error") + ")", "error");
+    ctx.mandarAparte = true;
+    try{
+      alEnviar((ctx.accMandarFn || mandar)(msg, dest, crudo), function(ok, r){
+        if(ok) return;
+        revertirUI((r && r.motivo) || "error");
+      });
+    }finally{ ctx.mandarAparte = false; }
+  };
+  if(p.fuente === "propuestas" && p.slug && typeof votLan === "function" && typeof lanFetch === "function"){
+    Promise.resolve(votLan()).then(function(base){
+      if(!base) return fallbackChat();
+      return lanFetch(base + "/propuestas/actuar", {
+        method: "POST",
+        headers: {"content-type": "application/json", "authorization": "Bearer " + (ctx.token || "")},
+        body: JSON.stringify({slug: p.slug, accion: accion, rama: p.rama_lista || null})
+      }).then(function(r){
+        return r.json().catch(function(){ return {}; }).then(function(j){
+          if(!r.ok || !j.ok) throw new Error(j.motivo || ("http " + r.status));
+          if(j.accion === "descartar") sistema("propuesta descartada (" + p.slug + ").");
+          else if(j.accion === "aprobar_rama") sistema("rama verde integrada en main (" + (j.sha || j.rama) + ").");
+          else if(j.accion === "direct") sistema("propuesta enviada a direct (" + p.slug + ").");
+          else sistema("propuesta encolada (" + p.slug + ").");
+          if(typeof w.pedirWidgets === "function") setTimeout(function(){ w.pedirWidgets(); }, 400);
+        });
+      });
+    }).catch(function(e){
+      // Si el endpoint directo no respondio por red/offline, caer al canal chat de siempre
+      if(e && /http 409/i.test(String(e.message || ""))) revertirUI(e.message);
+      else fallbackChat();
     });
-  }finally{ ctx.mandarAparte = false; }
+    return true;
+  }
+  fallbackChat();
   return true;
+}
+function propLabelOk(p){
+  if(p && p.rama_lista) return "integrar (verde)";
+  if(p && p.es_lista_negra) return "resolver en direct";
+  return "aprobar";
 }
 function cajaPropuestas(pr){
   pr = (pr || []).slice();
@@ -453,17 +499,18 @@ function cajaPropuestas(pr){
   var tf = wset("propuestas", "tema");
   if(tf && tf !== "todos") pr = pr.filter(function(p){ return p.tema === tf; });
   var ese = '<span class="a b">' + pr.length + "</span> " +
-            '<span class="g">esperando un dale' + (tf && tf !== "todos" ? " · " + esc(tf) : "") + "</span>";
-  if(!pr.length) return caja("propuestas", ese, vacio("sin propuestas abiertas"), false, "propuestas");
+            '<span class="g">esperando tu ok' + (tf && tf !== "todos" ? " · " + esc(tf) : "") + "</span>";
+  if(!pr.length) return caja("propuestas", ese, vacio("nada esperando tus ojos"), false, "propuestas");
   var clsNivel = {urgente: "r", mejora: "c", higiene: "a", infra: "g"};
   return caja("propuestas", ese, limFilas("propuestas", pr.map(function(p){
     var k = propKey(p);
     var nv = String(p.nivel || "mejora").toLowerCase();
     var tag = '<span class="' + (clsNivel[nv] || "a") + ' b">' + esc(nv) + "</span> ";
+    var mot = p.motivo_ojos ? ' <span class="g">· ' + esc(p.motivo_ojos) + "</span>" : "";
     var txtP = unaLinea(p.titulo || p.detalle || p.orden || "", 135);
     return it({tipo: "propuesta", tema: p.tema, d: p},
-      tag + '<span class="g">' + esc(p.tema || "flos") + "</span> " + esc(txtP)) +
-      '\n  <button class="btn dale" type="button" data-prop-ok="' + esc(k) + '">aprobar</button> ' +
+      tag + '<span class="g">' + esc(p.tema || "flos") + "</span>" + mot + " " + esc(txtP)) +
+      '\n  <button class="btn dale" type="button" data-prop-ok="' + esc(k) + '">' + esc(propLabelOk(p)) + '</button> ' +
       '<button class="btn" type="button" data-prop-no="' + esc(k) + '">descartar</button>';
   })).join("\n"), false, "propuestas");
 }
