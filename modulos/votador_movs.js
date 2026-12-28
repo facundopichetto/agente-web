@@ -70,9 +70,13 @@ var TJ_DESTINOS_EXTRA = {
   a_active: "activa",
   a_limbo: "limbo",
   a_limbo2: "limbo2",
+  a_limbo_a: "limbo_a",
+  a_limbo_b: "limbo_b",
   a_candidatas: "candidata",
   mover_interesan: "interesan",
   mover_limbo: "limbo",
+  mover_limbo_a: "limbo_a",
+  mover_limbo_b: "limbo_b",
   mover_new: "new",
   mover_maybe: "maybe",
   mover_activar: "activar",
@@ -482,11 +486,16 @@ var selFallos = {}, SEL_FALLO_MS = 60000;
 function selFallo(col){ var t = selFallos[col]; return !!t && Date.now() - t < SEL_FALLO_MS; }
 var selSinFilas = {};
 function selSinFila(col){ return !!selSinFilas[col]; }
-var LIS_LISTAS_CUATRO = ["candidata", "candidatais", "super", "maybe", "interesan", "follow_request_sent", "following", "limbo2"];
-var LIS_LISTAS_CINCO = ["new", "limbo", "ignorada"];
+var LIS_LISTAS_CUATRO = ["candidata", "candidatais", "super", "maybe", "interesan", "follow_request_sent", "following", "activa"];
+var LIS_LISTAS_CINCO = ["activar", "ignorada"];
+var LIS_LISTAS_SEIS = ["limbo2", "limbo_a", "limbo_b"];
+var LIS_LISTAS_SIETE = ["new", "limbo"];
 function lisMinBotones(lista){
-  if(LIS_LISTAS_CINCO.indexOf(lista) >= 0) return 5;
-  if(LIS_LISTAS_CUATRO.indexOf(lista) >= 0) return 4;
+  var base = String(lista || "").split(":")[0];
+  if(LIS_LISTAS_SIETE.indexOf(base) >= 0) return 7;
+  if(LIS_LISTAS_SEIS.indexOf(base) >= 0) return 6;
+  if(LIS_LISTAS_CINCO.indexOf(base) >= 0) return 5;
+  if(LIS_LISTAS_CUATRO.indexOf(base) >= 0) return 4;
   return 0;
 }
 function normalizarBotonesFollow(bs){
@@ -520,7 +529,7 @@ function pieTraer(col, lista){
     p.botones = normalizarBotonesFollow(p.botones);
     if(lista === "ignorada"){
       var fnIgn = vt.listas && vt.listas.lisBotonesIgnorada;
-      if((!p.botones_seguida || p.botones_seguida.length < 5) && typeof fnIgn === "function") p.botones_seguida = fnIgn(true);
+      if((!p.botones_seguida || p.botones_seguida.length < 7) && typeof fnIgn === "function") p.botones_seguida = fnIgn(true);
       if((!p.botones_no_seguida || p.botones_no_seguida.length < 5) && typeof fnIgn === "function") p.botones_no_seguida = fnIgn(false);
     }
     p.extras = [];

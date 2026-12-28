@@ -54,6 +54,8 @@
         '<path d="M5 5l10 10M15 5 5 15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
       follow: '<svg viewBox="0 0 20 20" width="23" height="23" aria-hidden="true" focusable="false">' +
         '<path d="M10 4.2v11.6M4.2 10h11.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
+      mover: '<svg viewBox="0 0 20 20" width="23" height="23" aria-hidden="true" focusable="false">' +
+        '<path d="M3.5 10h12M10.4 4.6 15.8 10l-5.4 5.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
       mujer: '<svg viewBox="0 0 20 20" width="23" height="23" aria-hidden="true" focusable="false">' +
         '<g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10" cy="7.4" r="4.1"/>' +
         '<path d="M10 11.5v5.6M7.3 14.6h5.4"/></g></svg>',
@@ -127,65 +129,99 @@ function tjEsSeguida(c){
   if(/no te sigue|la segu[ií]s de siempre/.test(traza) && !/te dej[oó] de seguir/.test(traza)) return true;
   return false;
 }
+function tjEsBotonLimbo(b){
+  if(!b) return false;
+  if(b.grupo === "limbo") return true;
+  return b.q === "a_limbo_a" || b.q === "a_limbo_b" || b.q === "mover_limbo_a" || b.q === "mover_limbo_b";
+}
 function tjBotonesSpec(e){
   var c = tjActual(), bsRaw = e && e.botones;
   if(tjEsIgnorada(e, c)){
     var fnIgn = listas.lisBotonesIgnorada;
     if(c){
       var seg = tjEsSeguida(c);
-      if(Array.isArray(c.botones) && c.botones.length === 5 && (typeof c.lo_sigo !== "boolean" || c.lo_sigo === seg)){
+      var minSeg = seg ? 7 : 5;
+      if(Array.isArray(c.botones) && c.botones.length >= minSeg && (typeof c.lo_sigo !== "boolean" || c.lo_sigo === seg)){
         bsRaw = c.botones;
       } else if(seg){
-        bsRaw = (e && Array.isArray(e.botones_seguida) && e.botones_seguida.length === 5) ? e.botones_seguida : fnIgn(true);
+        bsRaw = (e && Array.isArray(e.botones_seguida) && e.botones_seguida.length >= 5) ? e.botones_seguida : fnIgn(true);
       } else {
-        bsRaw = (e && Array.isArray(e.botones_no_seguida) && e.botones_no_seguida.length === 5) ? e.botones_no_seguida : fnIgn(false);
+        bsRaw = (e && Array.isArray(e.botones_no_seguida) && e.botones_no_seguida.length >= 5) ? e.botones_no_seguida : fnIgn(false);
       }
     } else if(!Array.isArray(bsRaw) || bsRaw.length < 5){
       bsRaw = fnIgn(false);
     }
   }
   var s = normalizarBotonesFollow(bsRaw);
-  if(s && s.length) return s.map(function(b){ return {q: b.q, tipo: b.tipo || b.q, texto: b.texto || "", aria: b.texto || b.aria || b.q}; });
-  return tjProc(e && e.coleccion).botones.map(function(b){ return {q: b.q, tipo: b.tipo, texto: "", aria: b.aria}; });
+  var enLimbo = (sel.filtro === "limbo_a" || sel.filtro === "limbo_b" || (e && (e.lista === "limbo_a" || e.lista === "limbo_b")));
+  if(s && s.length) return s.map(function(b){
+    var gr = b.grupo || (!enLimbo && tjEsBotonLimbo(b) ? "limbo" : "");
+    return {q: b.q, tipo: b.tipo || b.q, texto: b.texto || "", aria: b.texto || b.aria || b.q, grupo: gr};
+  });
+  return tjProc(e && e.coleccion).botones.map(function(b){ return {q: b.q, tipo: b.tipo, texto: "", aria: b.aria, grupo: ""}; });
 }
-var TJ_TECLAS = ["a", "s", "d", "f", "g"];
+var TJ_TECLAS = ["a", "s", "d", "f", "g", "h", "j"];
 function tjTeclaDe(idx, n){
   if(n === 2) return idx === 0 ? "a" : "s";
   return TJ_TECLAS[idx] || "";
 }
+function tjCrearBtn(b, idx, total){
+  var el = moldeBoton({tipo: b.tipo, aria: b.aria, clase: "tjbtn " + b.q});
+  var tecla = tjTeclaDe(idx, total);
+  el.setAttribute("data-q", b.q);
+  if(b.grupo) el.setAttribute("data-grupo", b.grupo);
+  if(b.q === "a_limbo_a" || b.q === "mover_limbo_a") el.classList.add("tjlimbo-a");
+  if(b.q === "a_limbo_b" || b.q === "mover_limbo_b") el.classList.add("tjlimbo-b");
+  if(tecla){
+    el.setAttribute("data-tecla", tecla);
+    el.title = (b.aria || b.texto || b.q) + " [" + tecla + "]";
+  }
+  var glf = document.createElement("span"); glf.className = "tjglf";
+  if(TJ_SVG[b.tipo]) glf.innerHTML = TJ_SVG[b.tipo]; else glf.textContent = el.textContent;
+  el.textContent = ""; el.appendChild(glf);
+  if(b.texto){
+    var t = document.createElement("span"); t.className = "tjtxt"; t.textContent = b.texto;
+    if(total >= 4) t.style.cssText = "font-size:11px;line-height:1.15";
+    el.appendChild(t);
+  }
+  if(tecla){
+    var tk = document.createElement("span"); tk.className = "tjtecla"; tk.textContent = "[" + tecla + "]";
+    tk.style.cssText = "font-size:11px;color:var(--gris);opacity:.8;line-height:1";
+    el.appendChild(tk);
+  }
+  return el;
+}
 function tjBotones(e){
   var caja = $("selacciones"), bs = tjBotonesSpec(e);
-  var firma = (e && e.coleccion || "") + "|" + bs.map(function(b){ return b.q + ":" + b.texto; }).join("|");
+  var firma = (e && e.coleccion || "") + "|" + bs.map(function(b){ return b.q + ":" + b.texto + ":" + (b.grupo || ""); }).join("|");
   if(caja.getAttribute("data-firma") === firma) return caja;
   caja.setAttribute("data-firma", firma);
   caja.setAttribute("data-col", e && e.coleccion || "");
   caja.style.setProperty("--tjcols", bs.length || 3);
   caja.setAttribute("data-n", bs.length);
   caja.textContent = "";
+  var ppal = bs.filter(function(b){ return b.grupo !== "limbo"; });
+  var limboBs = bs.filter(function(b){ return b.grupo === "limbo"; });
   var frag = document.createDocumentFragment();
-  bs.forEach(function(b, idx){
-    var el = moldeBoton({tipo: b.tipo, aria: b.aria, clase: "tjbtn " + b.q});
-    var tecla = tjTeclaDe(idx, bs.length);
-    el.setAttribute("data-q", b.q);
-    if(tecla){
-      el.setAttribute("data-tecla", tecla);
-      el.title = (b.aria || b.texto || b.q) + " [" + tecla + "]";
-    }
-    var glf = document.createElement("span"); glf.className = "tjglf";
-    if(TJ_SVG[b.tipo]) glf.innerHTML = TJ_SVG[b.tipo]; else glf.textContent = el.textContent;
-    el.textContent = ""; el.appendChild(glf);
-    if(b.texto){
-      var t = document.createElement("span"); t.className = "tjtxt"; t.textContent = b.texto;
-      if(bs.length >= 4) t.style.cssText = "font-size:11px;line-height:1.15";
-      el.appendChild(t);
-    }
-    if(tecla){
-      var tk = document.createElement("span"); tk.className = "tjtecla"; tk.textContent = "[" + tecla + "]";
-      tk.style.cssText = "font-size:11px;color:var(--gris);opacity:.8;line-height:1";
-      el.appendChild(tk);
-    }
-    frag.appendChild(el);
-  });
+  if(limboBs.length){
+    caja.classList.add("tjconlimbo");
+    caja.setAttribute("data-limbo", String(limboBs.length));
+    caja.style.setProperty("--tjppal", ppal.length || 1);
+    caja.style.setProperty("--tjlimbo", limboBs.length);
+    var gPpal = document.createElement("div"); gPpal.className = "tjgrupo-ppal";
+    ppal.forEach(function(b, i){ gPpal.appendChild(tjCrearBtn(b, i, bs.length)); });
+    var gLimbo = document.createElement("div"); gLimbo.className = "tjgrupo-limbo"; gLimbo.setAttribute("data-grupo", "limbo");
+    var etq = document.createElement("span"); etq.className = "tjgrupo-etq"; etq.textContent = "limbo";
+    var gBtns = document.createElement("div"); gBtns.className = "tjgrupo-btns";
+    limboBs.forEach(function(b, i){ gBtns.appendChild(tjCrearBtn(b, ppal.length + i, bs.length)); });
+    gLimbo.appendChild(etq); gLimbo.appendChild(gBtns);
+    frag.appendChild(gPpal);
+    frag.appendChild(gLimbo);
+  } else {
+    caja.classList.remove("tjconlimbo");
+    caja.removeAttribute("data-limbo");
+    bs.forEach(function(b, idx){ frag.appendChild(tjCrearBtn(b, idx, bs.length)); });
+  }
   caja.appendChild(frag);
   return caja;
 }

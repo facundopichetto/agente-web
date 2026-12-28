@@ -1998,7 +1998,7 @@
   "ultimos": {
     "awtomic": {
       "motor": "claude",
-      "modelo": "mid"
+      "modelo": "sonnet"
     },
     "awtomic#100": {
       "motor": "claude",
@@ -2040,7 +2040,7 @@
     },
     "flos": {
       "motor": "claude",
-      "modelo": "cadena"
+      "modelo": "pro"
     },
     "flos#2": {
       "motor": "claude",
@@ -2060,9 +2060,8 @@
       "modelo": "agy"
     },
     "personal": {
-      "motor": "agy",
-      "modelo": "gemini-4-hydrogen",
-      "effort": "low"
+      "motor": "claude",
+      "modelo": "sin modelo"
     },
     "plata": {
       "motor": "claude",
@@ -2082,7 +2081,8 @@
     },
     "tinder": {
       "motor": "agy",
-      "modelo": "agy"
+      "modelo": "gemini-4-hydrogen",
+      "effort": "low"
     }
   },
   "modelos_agy": {

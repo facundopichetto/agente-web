@@ -96,7 +96,7 @@ function limpiarListasSinDms(d){
       if(bsDef && bsDef.length) f.botones = bsDef;
     }
     if(f.clave === "ignorada"){
-      if(!Array.isArray(f.botones_seguida) || f.botones_seguida.length < 5) f.botones_seguida = lisBotonesIgnorada(true);
+      if(!Array.isArray(f.botones_seguida) || f.botones_seguida.length < 7) f.botones_seguida = lisBotonesIgnorada(true);
       if(!Array.isArray(f.botones_no_seguida) || f.botones_no_seguida.length < 5) f.botones_no_seguida = lisBotonesIgnorada(false);
     }
     if(Array.isArray(f.extras) && f.extras.length) f.extras = [];
@@ -294,7 +294,8 @@ function iniciarArrastreCaja(caja, e, f){
   var arrastrando = false;
   var ph = null;
   var cont = $("sellistas");
-  if(!cont) return;
+  var padre = caja.parentElement || cont;
+  if(!cont || !padre) return;
 
   function onPointerMove(ev){
     var dist = Math.hypot(ev.clientX - x0, ev.clientY - y0);
@@ -310,7 +311,7 @@ function iniciarArrastreCaja(caja, e, f){
       ph.className = "liscaja fantasma";
       ph.style.width = r.width + "px";
       ph.style.height = r.height + "px";
-      cont.insertBefore(ph, caja);
+      padre.insertBefore(ph, caja);
 
       caja.classList.add("arrastrando");
       caja.style.position = "fixed";
@@ -334,7 +335,7 @@ function iniciarArrastreCaja(caja, e, f){
       cont.scrollTop += 8;
     }
 
-    var cs = [].filter.call(cont.children, function(c){
+    var cs = [].filter.call(padre.children, function(c){
       return c !== caja && c !== ph && c.classList && c.classList.contains("liscaja") && c.dataset && c.dataset.lista;
     });
     var insertado = false;
@@ -353,7 +354,7 @@ function iniciarArrastreCaja(caja, e, f){
       for(var i = 0; i < cs.length; i++){
         var r = cs[i].getBoundingClientRect();
         if(ev.clientY < r.top + r.height / 2){
-          if(ph.nextSibling !== cs[i]) cont.insertBefore(ph, cs[i]);
+          if(ph.nextSibling !== cs[i]) padre.insertBefore(ph, cs[i]);
           insertado = true;
           break;
         }
@@ -362,7 +363,7 @@ function iniciarArrastreCaja(caja, e, f){
       for(var i = 0; i < cs.length; i++){
         var r = cs[i].getBoundingClientRect();
         if(ev.clientY < r.top || (ev.clientY <= r.bottom && ev.clientX < r.left + r.width / 2)){
-          if(ph.nextSibling !== cs[i]) cont.insertBefore(ph, cs[i]);
+          if(ph.nextSibling !== cs[i]) padre.insertBefore(ph, cs[i]);
           insertado = true;
           break;
         }
@@ -370,7 +371,7 @@ function iniciarArrastreCaja(caja, e, f){
     }
     if(!insertado && cs.length){
       if(ph.previousSibling !== cs[cs.length - 1]){
-        cont.insertBefore(ph, cs[cs.length - 1].nextSibling);
+        padre.insertBefore(ph, cs[cs.length - 1].nextSibling);
       }
     }
   }
@@ -385,7 +386,7 @@ function iniciarArrastreCaja(caja, e, f){
       lisArrUlt = Date.now();
       caja.classList.remove("arrastrando");
       caja.removeAttribute("style");
-      cont.insertBefore(caja, ph);
+      padre.insertBefore(caja, ph);
       ph.remove();
       lisGuardarOrdenDOM();
       setTimeout(function(){ lisArrActivo = null; }, 150);
@@ -397,6 +398,60 @@ function iniciarArrastreCaja(caja, e, f){
   document.addEventListener("pointermove", onPointerMove, {passive: false});
   document.addEventListener("pointerup", onPointerUp);
   document.addEventListener("pointercancel", onPointerUp);
+}
+
+var LIS_ABC_CLAVES = ["activar", "limbo", "limbo2"];
+var LIS_LIMBO_CLAVES = ["limbo_a", "limbo_b"];
+var LIS_CF_CLAVES = ["activa", "activar", "limbo", "limbo_a"];
+function lisGrupoDe(f){
+  if(!f) return "";
+  if(f.grupo === "abc" || f.grupo === "limbo") return f.grupo;
+  var k = f.lista || f.clave || "";
+  if(LIS_ABC_CLAVES.indexOf(k) >= 0) return "abc";
+  if(LIS_LIMBO_CLAVES.indexOf(k) >= 0) return "limbo";
+  return "";
+}
+function lisBloqueParalelo(abcListas, limboListas){
+  var par = document.createElement("div");
+  par.className = "lispar";
+  par.setAttribute("data-bloque", "abc-limbo");
+  var colAbc = document.createElement("div");
+  colAbc.className = "liscol liscol-abc";
+  colAbc.setAttribute("data-grupo", "abc");
+  var cabAbc = document.createElement("div");
+  cabAbc.className = "lisgrupo-cab";
+  var titAbc = document.createElement("span");
+  titAbc.className = "lisgrupo-tit";
+  titAbc.textContent = "A · B · C";
+  cabAbc.appendChild(titAbc);
+  if(lisFresco()){
+    var sumAbc = abcListas.reduce(function(s, x){ return s + (typeof x.n === "number" ? x.n : 0); }, 0);
+    var nAbc = document.createElement("span"); nAbc.className = "lisgrupo-n"; nAbc.textContent = String(sumAbc);
+    cabAbc.appendChild(nAbc);
+  }
+  colAbc.appendChild(cabAbc);
+  abcListas.forEach(function(x){ colAbc.appendChild(lisCaja(x)); });
+
+  var colLimbo = document.createElement("div");
+  colLimbo.className = "liscol lisgrupo-limbo";
+  colLimbo.setAttribute("data-grupo", "limbo");
+  var cabLimbo = document.createElement("div");
+  cabLimbo.className = "lisgrupo-cab";
+  var titLimbo = document.createElement("span");
+  titLimbo.className = "lisgrupo-tit";
+  titLimbo.textContent = "limbo";
+  cabLimbo.appendChild(titLimbo);
+  if(lisFresco()){
+    var sumLimbo = limboListas.reduce(function(s, x){ return s + (typeof x.n === "number" ? x.n : 0); }, 0);
+    var nLimbo = document.createElement("span"); nLimbo.className = "lisgrupo-n"; nLimbo.textContent = String(sumLimbo);
+    cabLimbo.appendChild(nLimbo);
+  }
+  colLimbo.appendChild(cabLimbo);
+  limboListas.forEach(function(x){ colLimbo.appendChild(lisCaja(x)); });
+
+  par.appendChild(colAbc);
+  par.appendChild(colLimbo);
+  return par;
 }
 
 // 7443: renderizado en DocumentFragment para minimizar reflows en listas largas
@@ -431,7 +486,21 @@ function lisPintar(){
     if(av) frag.appendChild(av);
   }
   frag.appendChild(lisArroba());
-  d.listas.forEach(function(f){ frag.appendChild(lisCaja(f)); });
+  var abcListas = d.listas.filter(function(f){ return lisGrupoDe(f) === "abc"; });
+  var limboListas = d.listas.filter(function(f){ return lisGrupoDe(f) === "limbo"; });
+  var usarBloquePar = abcListas.length > 0 && limboListas.length > 0;
+  var bloquePuesto = false;
+  d.listas.forEach(function(f){
+    var gr = usarBloquePar ? lisGrupoDe(f) : "";
+    if(gr === "abc" || gr === "limbo"){
+      if(!bloquePuesto){
+        frag.appendChild(lisBloqueParalelo(abcListas, limboListas));
+        bloquePuesto = true;
+      }
+      return;
+    }
+    frag.appendChild(lisCaja(f));
+  });
   c.appendChild(frag);
   var y = lis.scroll || prev;
   lis.scroll = 0;
@@ -523,6 +592,9 @@ function lisNum(f){
 function lisCaja(f){
   var caja = document.createElement("div"); caja.className = "liscaja";
   caja.setAttribute("data-lista", f.clave);
+  if(LIS_CF_CLAVES.indexOf(f.lista || f.clave) >= 0) caja.classList.add("lis-cf");
+  var gr = lisGrupoDe(f);
+  if(gr) caja.setAttribute("data-grupo", gr);
   if(f.virtual){ caja.classList.add("virt"); caja.setAttribute("data-virtual", "1"); }
   var h = document.createElement("div"); h.className = "listit";
   var t = document.createElement("span"); t.className = "lisnom"; t.textContent = f.titulo || f.clave;
@@ -922,8 +994,8 @@ function lisVotar(f, p, desde){
     }
     if(f.clave === "ignorada"){
       f = Object.assign({}, f, {
-        botones_seguida: (Array.isArray(f.botones_seguida) && f.botones_seguida.length === 5) ? f.botones_seguida : lisBotonesIgnorada(true),
-        botones_no_seguida: (Array.isArray(f.botones_no_seguida) && f.botones_no_seguida.length === 5) ? f.botones_no_seguida : lisBotonesIgnorada(false)
+        botones_seguida: (Array.isArray(f.botones_seguida) && f.botones_seguida.length >= 7) ? f.botones_seguida : lisBotonesIgnorada(true),
+        botones_no_seguida: (Array.isArray(f.botones_no_seguida) && f.botones_no_seguida.length >= 5) ? f.botones_no_seguida : lisBotonesIgnorada(false)
       });
     }
   }
@@ -966,13 +1038,68 @@ var LIS_BOTONES_FOLLOW_REQUEST_SENT = [
   {q: "bajar", tipo: "bajar", texto: "ignore"},
   {q: "igual", tipo: "igual", texto: "keep in follow request sent"},
   {q: "cortar", tipo: "no", texto: "cancel request + ignore"},
-  {q: "a_activar", tipo: "subir", texto: "move up to activate"}
+  {q: "a_activar", tipo: "subir", texto: "move up to A"}
 ];
 var LIS_BOTONES_FOLLOWING = [
   {q: "bajar", tipo: "bajar", texto: "ignore"},
   {q: "cortar", tipo: "no", texto: "unfollow + ignore"},
   {q: "igual", tipo: "igual", texto: "keep in following"},
-  {q: "a_activar", tipo: "subir", texto: "move up to activate"}
+  {q: "a_activar", tipo: "subir", texto: "move up to A"}
+];
+var LIS_BOTONES_ACTIVA = [
+  {q: "a_activar", tipo: "bajar", texto: "demote to A"},
+  {q: "igual", tipo: "igual", texto: "keep in active"},
+  {q: "a_limbo_a", tipo: "mover", texto: "limbo a", grupo: "limbo"},
+  {q: "a_limbo_b", tipo: "mover", texto: "limbo b", grupo: "limbo"}
+];
+var LIS_BOTONES_ACTIVAR = [
+  {q: "a_limbo", tipo: "bajar", texto: "demote to B"},
+  {q: "igual", tipo: "igual", texto: "keep in A"},
+  {q: "a_active", tipo: "subir", texto: "promote to active"},
+  {q: "a_limbo_a", tipo: "mover", texto: "limbo a", grupo: "limbo"},
+  {q: "a_limbo_b", tipo: "mover", texto: "limbo b", grupo: "limbo"}
+];
+var LIS_BOTONES_LIMBO = [
+  {q: "ignorar_unfollow", tipo: "no", texto: "unfollow + ignore"},
+  {q: "bajar", tipo: "bajar", texto: "ignore"},
+  {q: "a_limbo2", tipo: "bajar", texto: "demote to C"},
+  {q: "igual", tipo: "igual", texto: "keep in B"},
+  {q: "a_activar", tipo: "subir", texto: "promote to A"},
+  {q: "a_limbo_a", tipo: "mover", texto: "limbo a", grupo: "limbo"},
+  {q: "a_limbo_b", tipo: "mover", texto: "limbo b", grupo: "limbo"}
+];
+var LIS_BOTONES_LIMBO2 = [
+  {q: "ignorar_unfollow", tipo: "no", texto: "unfollow + ignore"},
+  {q: "bajar", tipo: "bajar", texto: "ignore"},
+  {q: "igual", tipo: "igual", texto: "keep in C"},
+  {q: "a_limbo", tipo: "subir", texto: "promote to B"},
+  {q: "a_limbo_a", tipo: "mover", texto: "limbo a", grupo: "limbo"},
+  {q: "a_limbo_b", tipo: "mover", texto: "limbo b", grupo: "limbo"}
+];
+var LIS_BOTONES_NEW = [
+  {q: "ignorar_unfollow", tipo: "no", texto: "unfollow + ignore"},
+  {q: "bajar", tipo: "bajar", texto: "ignore"},
+  {q: "a_limbo", tipo: "bajar", texto: "demote to B"},
+  {q: "igual", tipo: "igual", texto: "keep in new"},
+  {q: "a_activar", tipo: "subir", texto: "promote to A"},
+  {q: "a_limbo_a", tipo: "mover", texto: "limbo a", grupo: "limbo"},
+  {q: "a_limbo_b", tipo: "mover", texto: "limbo b", grupo: "limbo"}
+];
+var LIS_BOTONES_LIMBO_A = [
+  {q: "ignorar_unfollow", tipo: "no", texto: "unfollow + ignore"},
+  {q: "bajar", tipo: "bajar", texto: "ignore"},
+  {q: "a_limbo_b", tipo: "bajar", texto: "move to limbo b"},
+  {q: "igual", tipo: "igual", texto: "keep in limbo a"},
+  {q: "a_activar", tipo: "subir", texto: "move to A"},
+  {q: "a_active", tipo: "subir", texto: "promote to active"}
+];
+var LIS_BOTONES_LIMBO_B = [
+  {q: "ignorar_unfollow", tipo: "no", texto: "unfollow + ignore"},
+  {q: "bajar", tipo: "bajar", texto: "ignore"},
+  {q: "igual", tipo: "igual", texto: "keep in limbo b"},
+  {q: "a_limbo_a", tipo: "subir", texto: "move to limbo a"},
+  {q: "a_activar", tipo: "subir", texto: "move to A"},
+  {q: "a_active", tipo: "subir", texto: "promote to active"}
 ];
 var LIS_BOTONES_IGNORADA_NO_SEGUIDA = [
   {q: "igual", tipo: "igual", texto: "keep in ignored"},
@@ -983,10 +1110,12 @@ var LIS_BOTONES_IGNORADA_NO_SEGUIDA = [
 ];
 var LIS_BOTONES_IGNORADA_SEGUIDA = [
   {q: "igual", tipo: "igual", texto: "keep in ignored"},
-  {q: "mover_limbo2", tipo: "subir", texto: "limbo2"},
-  {q: "mover_limbo", tipo: "subir", texto: "limbo"},
-  {q: "mover_activar", tipo: "subir", texto: "activate"},
-  {q: "unfollow_ignorar", tipo: "no", texto: "unfollow"}
+  {q: "mover_limbo2", tipo: "subir", texto: "C"},
+  {q: "mover_limbo", tipo: "subir", texto: "B"},
+  {q: "mover_activar", tipo: "subir", texto: "A"},
+  {q: "unfollow_ignorar", tipo: "no", texto: "unfollow"},
+  {q: "mover_limbo_a", tipo: "mover", texto: "limbo a", grupo: "limbo"},
+  {q: "mover_limbo_b", tipo: "mover", texto: "limbo b", grupo: "limbo"}
 ];
 var LIS_BOTONES_IGNORADA = LIS_BOTONES_IGNORADA_NO_SEGUIDA;
 function lisBotonesIgnorada(seguida){
@@ -1001,6 +1130,8 @@ var LIS_PROCESOS_LISTA = {
   new: "ig-maybe",
   limbo: "ig-maybe",
   limbo2: "ig-maybe",
+  limbo_a: "ig-arrepentir",
+  limbo_b: "ig-arrepentir",
   follow_request_sent: "ig-arrepentir",
   following: "ig-arrepentir",
   activar: "ig-arrepentir",
@@ -1008,14 +1139,22 @@ var LIS_PROCESOS_LISTA = {
   etiquetar_genero: "ig-genero"
 };
 function lisBotonesPorLista(clave, seguida){
-  if(clave === "ignorada" || clave === "ignored") return lisBotonesIgnorada(!!seguida);
-  if(clave === "ignorada_seguida") return lisBotonesIgnorada(true);
-  if(clave === "maybe") return LIS_BOTONES_MAYBE.slice();
-  if(clave === "interesan") return LIS_BOTONES_INTERESAN.slice();
-  if(clave === "follow_request_sent") return LIS_BOTONES_FOLLOW_REQUEST_SENT.slice();
-  if(clave === "following") return LIS_BOTONES_FOLLOWING.slice();
-  if(clave === "super") return LIS_BOTONES_SUPER.slice();
-  if(clave === "candidata" || clave === "candidatais") return LIS_BOTONES_CANDIDATA.slice();
+  var base = String(clave || "").split(":")[0];
+  if(base === "ignorada" || base === "ignored") return lisBotonesIgnorada(!!seguida);
+  if(base === "ignorada_seguida") return lisBotonesIgnorada(true);
+  if(base === "activa" || base === "active") return LIS_BOTONES_ACTIVA.slice();
+  if(base === "activar") return LIS_BOTONES_ACTIVAR.slice();
+  if(base === "limbo") return LIS_BOTONES_LIMBO.slice();
+  if(base === "limbo2") return LIS_BOTONES_LIMBO2.slice();
+  if(base === "limbo_a") return LIS_BOTONES_LIMBO_A.slice();
+  if(base === "limbo_b") return LIS_BOTONES_LIMBO_B.slice();
+  if(base === "new") return LIS_BOTONES_NEW.slice();
+  if(base === "maybe") return LIS_BOTONES_MAYBE.slice();
+  if(base === "interesan") return LIS_BOTONES_INTERESAN.slice();
+  if(base === "follow_request_sent") return LIS_BOTONES_FOLLOW_REQUEST_SENT.slice();
+  if(base === "following") return LIS_BOTONES_FOLLOWING.slice();
+  if(base === "super") return LIS_BOTONES_SUPER.slice();
+  if(base === "candidata" || base === "candidatais") return LIS_BOTONES_CANDIDATA.slice();
   return null;
 }
 function lisCompletarFilaBotones(f, p){
@@ -1037,8 +1176,8 @@ function lisCompletarFilaBotones(f, p){
     }
   }
   if(cl === "ignorada"){
-    fila.botones_seguida = normalizarBotonesFollow((Array.isArray(fila.botones_seguida) && fila.botones_seguida.length === 5) ? fila.botones_seguida : lisBotonesIgnorada(true));
-    fila.botones_no_seguida = normalizarBotonesFollow((Array.isArray(fila.botones_no_seguida) && fila.botones_no_seguida.length === 5) ? fila.botones_no_seguida : lisBotonesIgnorada(false));
+    fila.botones_seguida = normalizarBotonesFollow((Array.isArray(fila.botones_seguida) && fila.botones_seguida.length >= 7) ? fila.botones_seguida : lisBotonesIgnorada(true));
+    fila.botones_no_seguida = normalizarBotonesFollow((Array.isArray(fila.botones_no_seguida) && fila.botones_no_seguida.length >= 5) ? fila.botones_no_seguida : lisBotonesIgnorada(false));
     if(p && typeof p.lo_sigo === "boolean"){
       fila.botones = p.lo_sigo ? fila.botones_seguida : fila.botones_no_seguida;
     }
