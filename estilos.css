@@ -871,8 +871,8 @@
   #sellistas .lisfoto img{width:100%;height:100%;object-fit:cover;display:block}
   #sellistas .liscuenta{color:var(--gris);word-break:break-all}
   /* 7619 {listas-abc-y-grupo-limbo}: bloque paralelo A/B/C al costado del grupo `limbo` (`limbo a` + `limbo b`) */
-  #sellistas .lispar{grid-column:1 / -1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}
-  #sellistas .liscol{display:flex;flex-direction:column;gap:10px;min-width:0}
+  #sellistas .lispar{grid-column:1 / -1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  #sellistas .liscol{display:flex;flex-direction:column;gap:10px;min-width:0;align-self:start}
   #sellistas .liscol .liscaja{height:auto}
   #sellistas .liscol-abc{padding:8px;border:1px solid var(--linea);border-radius:6px;background:rgba(255,255,255,.015)}
   #sellistas .lisgrupo-limbo{padding:8px;border:1px solid rgba(255,210,77,.32);border-radius:6px;background:rgba(255,210,77,.03)}
@@ -1135,11 +1135,12 @@
   .opciones .opc .mod:empty,.opciones .opc.conf .mod{display:none}
   /* 7609 {cajita-frenar-auto-arranque}: cajita discreta abajo de cada aviso de tarea que arranca sola.
      mismo font-size (13px) y mismo padding (12px 8px 6px 8px) de las cajas orden, ajustada a su contenido y en otro color. */
-  .opciones.auto-frenar{align-items:flex-start;margin-top:9px}
+  .opciones.auto-frenar{justify-content:flex-start;align-items:center;margin-top:9px}
+  @media (max-width:380px){ .opciones.auto-frenar{flex-direction:column;align-items:flex-start} }
   .opciones.auto-frenar .opc.auto-frenar-btn{
     --bc:var(--auto-frenar);
     flex:0 1 auto;width:fit-content;max-width:100%;
-    display:inline-flex;flex-direction:row;flex-wrap:wrap;align-items:baseline;
+    display:inline-flex;flex-direction:row;flex-wrap:wrap;align-items:center;
     color:var(--blanco);border:2px solid rgba(196,138,58,.74);background:#000;
     padding:12px 8px 6px 8px;font-size:13px;line-height:1.35;opacity:.92;
   }

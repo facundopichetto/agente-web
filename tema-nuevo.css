@@ -432,8 +432,15 @@ body.v-tinder #selmodal.pantalla,
 
 /* 7609 {cajita-frenar-auto-arranque}: cajita discreta abajo de cada tarea que arranca sola */
 .opciones.auto-frenar {
-  align-items: flex-start;
+  justify-content: flex-start;
+  align-items: center;
   margin-top: 9px;
+}
+@media (max-width: 380px) {
+  .opciones.auto-frenar {
+    flex-direction: column;
+    align-items: flex-start;
+  }
 }
 .opciones.auto-frenar .opc.auto-frenar-btn {
   --bc: var(--auto-frenar);
@@ -443,7 +450,7 @@ body.v-tinder #selmodal.pantalla,
   display: inline-flex;
   flex-direction: row;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   color: var(--blanco);
   background: var(--fondo-caja);
   border: 2px solid rgba(208, 148, 72, 0.72);
