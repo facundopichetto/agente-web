@@ -75,12 +75,13 @@
       // {color-awtomic} (facundo, 2026-10-15: "si es porque no tiene fable ya lo se, sacale el rojo"): en gris, no
       // en rojo: no tener fable es la cuenta, no una falla.
       (cu.sin_fable ? '\n<span class="g">sin fable en esta cuenta: sale con opus</span>' : "") +
+      (cu.regulador_txt ? '\n<span class="c">' + esc(sinPlata(cu.regulador_txt)) + "</span>" : "") +
       '<div class="cmod-b">' + USAGE_BARRAS.map(function(k){
         var b = bs.filter(function(x){ return x.clave === k[0] || x.nombre === k[1]; })[0];
         return barraHtml(b || {nombre: k[1], pct: null, linea: null, nivel: "sin"});
       }).join("") + "</div>" +
-      (bs.some(function(b){ return b.falta_txt && !b.oculta && b.clave !== "five_hour" && b.nombre !== "5h"; }) ?
-        '<div class="cmod-r">' + bs.filter(function(b){ return b.falta_txt && !b.oculta && b.clave !== "five_hour" && b.nombre !== "5h"; }).map(function(b){
+      (bs.some(function(b){ return b.falta_txt && !b.oculta; }) ?
+        '<div class="cmod-r">' + bs.filter(function(b){ return b.falta_txt && !b.oculta; }).map(function(b){
           return '<span><span class="g">' + esc(b.nombre) + " renueva en</span> " + esc(b.falta_txt) + "</span>";
         }).join("") + "</div>" : "") + "</div>";
     var botones = [];
@@ -105,12 +106,12 @@
     else if(lineasVistas[k]) apiAbrir(lineasVistas[k]);
   }
   document.addEventListener("click", alTocar, true);
-  // el orden de las cuentas lo pone el server (`gasto_api.lineas`), no la web. las tres barras siguen
-  // vivas SOLO adentro del modal de una cuenta de claude (week y el weekly de fable de esa cuenta).
-  // {widgets-sacar-5h} (facundo, 2026-11-03: "se puede sacar el 5h de los widget de claude? está deprecated ese
-  // indice"): la 5h se fue de claude, de la fila y del modal; el server la sigue mandando y la web no la pinta.
-  // los pozos de gemini y el minuto de groq no son esta barra y siguen igual.
-  var USAGE_BARRAS = [["seven_day", "week"], ["fable", "fable"]];
+  // el orden de las cuentas lo pone el server (`gasto_api.lineas`), no la web.
+  // 2026-12-29 {cuota-5h-backup} (facundo: "che volvio lo de las 5 horas limit? lo podés regular y agregar
+  // al coso de modelos?"): la barra `5h` vuelve a mostrarse arriba de `week` en la fila y en el modal de
+  // cada cuenta de claude (con su tick de ritmo y su tiempo de renovacion; oculta solo si la cuenta esta
+  // `agotada` por semana, visible y roja al 100% si esta `dormida` por 5h).
+  var USAGE_BARRAS = [["five_hour", "5h"], ["seven_day", "week"], ["fable", "fable"]];
   // orden 1808 (facundo, 2026-09-16): una cuenta sin limite que cuente (ninguna barra `week` ni `fable`
   // con numero: sin plan, sin login, sin datos de uso) se pinta en gris apagado y NO es tocable: no abre
   // el modal de detalle ni ofrece pasar el agente a ella. las otras siguen igual.
@@ -187,8 +188,8 @@
   // los mismos cortes de `gasto_api.nivel_cuota` (verde, amarillo desde 70%, rojo desde 90%) para el pozo de gemini,
   // que llega con su `%` pero sin nivel propio
   function nivelPozo(p){ return p >= 90 ? "mal" : p >= 70 ? "cerca" : "ok"; }
-  // los limites de una fila, en orden y SOLO los que existen. claude: las tres barras de su cuenta (`c.barras`)
-  // menos la `oculta`; sin la cuenta, la week de la fila ({widgets-sacar-5h}: el `cinco` de claude ya no se pinta)
+  // los limites de una fila, en orden y SOLO los que existen. claude: `5h`, `week` y `fable` de `c.barras`
+  // menos la `oculta` (en cuenta agotada por semana, `5h` llega `oculta: true` del server).
   function limitesDe(l, c){
     var out = [];
     if(l.tipo === "claude"){
@@ -196,10 +197,19 @@
       USAGE_BARRAS.forEach(function(k){
         var b = bs.filter(function(x){ return x.clave === k[0] || x.nombre === k[1]; })[0];
         if(!b || b.oculta || numPct(b.pct) === null) return;
+        var txtRitmo = "";
+        if(k[0] === "five_hour" && l.cinco && l.cinco.linea_txt){
+          txtRitmo = l.cinco.linea_txt;
+        } else if(b.linea !== null && b.linea !== undefined){
+          txtRitmo = "ritmo: " + Math.round(b.linea) + "% de su ventana ya paso";
+        }
         out.push({et: k[1], pct: numPct(b.pct), nivel: b.nivel, linea: b.linea, t: b.falta_txt ? cortoTxt(b.falta_txt) : cortoSeg(b.falta_s),
-          txt: b.linea !== null && b.linea !== undefined ? "ritmo: " + Math.round(b.linea) + "% de su ventana ya paso" : ""});
+          txt: txtRitmo});
       });
       if(!bs.length){
+        if(l.cinco && numPct(l.cinco.pct) !== null)
+          out.push({et: l.cinco.etiqueta || "5h", pct: numPct(l.cinco.pct), nivel: l.cinco.nivel, linea: l.cinco.linea,
+            t: l.cinco.falta_txt ? cortoTxt(l.cinco.falta_txt) : "", txt: l.cinco.linea_txt || ""});
         if(numPct(l.pct) !== null) out.push({et: "week", pct: numPct(l.pct), nivel: l.nivel, linea: l.linea, t: ""});
       }
       return out;
