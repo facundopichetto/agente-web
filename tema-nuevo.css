@@ -378,6 +378,30 @@ html, body {
   -webkit-backdrop-filter: blur(6px);
   transition: opacity 0.2s ease;
 }
+/* 7691 {mejorar-ui-votador-movil}: vistas y fichas a pantalla completa sin blur ni recorte sobre safe-area */
+.capa.pantalla,
+#selmodal.pantalla,
+body.v-tinder #selmodal.pantalla,
+#lisficha,
+#stvisor {
+  background: var(--fondo-chat);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+#selmodal.pantalla .selcaja,
+#lisficha .mcaja,
+#stvisor .mcaja {
+  background: var(--fondo-chat);
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+#selmodal.pantalla:not(.sintit) .seltit,
+#lisficha .mhead,
+#stvisor .mhead {
+  background: var(--fondo-chat);
+  border-bottom: 1px solid var(--linea-clara);
+}
 .mcaja {
   background: var(--fondo-caja);
   border: 1px solid var(--linea-clara);

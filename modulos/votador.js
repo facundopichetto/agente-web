@@ -181,12 +181,10 @@ function tjCrearBtn(b, idx, total){
   el.textContent = ""; el.appendChild(glf);
   if(b.texto){
     var t = document.createElement("span"); t.className = "tjtxt"; t.textContent = b.texto;
-    if(total >= 4) t.style.cssText = "font-size:11px;line-height:1.15";
     el.appendChild(t);
   }
   if(tecla){
     var tk = document.createElement("span"); tk.className = "tjtecla"; tk.textContent = "[" + tecla + "]";
-    tk.style.cssText = "font-size:11px;color:var(--gris);opacity:.8;line-height:1";
     el.appendChild(tk);
   }
   return el;
@@ -393,6 +391,44 @@ function _tjSoltarFotos(fs){
   if(fs.__fnPintar){ fs.removeEventListener("scroll", fs.__fnPintar); fs.__fnPintar = null; }
   var imgs = fs.getElementsByTagName("img");
   for(var i = 0; i < imgs.length; i++) _tjSoltarImg(imgs[i]);
+}
+function _tjPintarMotivo(txt){
+  var wrap = document.createElement("div"); wrap.className = "tjmot";
+  var s = String(txt || "").trim();
+  if(!s) return wrap;
+  var partes = s.split(/\s*·\s*/), scores = [], notas = [];
+  var reScore = /^([a-zA-Z\u00c0-\u017f_ ]{2,20}?)\s+(\d+(?:\.\d+)?\/\d+(?:\.\d+)?)(?::\s*(.*))?$/;
+  for(var i = 0; i < partes.length; i++){
+    var seg = partes[i].trim();
+    if(!seg) continue;
+    var m = seg.match(reScore);
+    if(m){
+      scores.push({k: m[1].trim(), v: m[2].trim()});
+      if(m[3] && m[3].trim()) notas.push(m[3].trim());
+    } else {
+      notas.push(seg);
+    }
+  }
+  if(scores.length >= 2){
+    wrap.classList.add("tjmot-scores");
+    var fila = document.createElement("div"); fila.className = "tjscores";
+    for(var j = 0; j < scores.length; j++){
+      var item = document.createElement("span"); item.className = "tjscore";
+      var kEl = document.createElement("span"); kEl.className = "tjscore-k"; kEl.textContent = scores[j].k;
+      var vEl = document.createElement("span"); vEl.className = "tjscore-v"; vEl.textContent = scores[j].v;
+      item.appendChild(kEl); item.appendChild(vEl);
+      fila.appendChild(item);
+    }
+    wrap.appendChild(fila);
+    if(notas.length){
+      var notaEl = document.createElement("div"); notaEl.className = "tjmot-nota";
+      notaEl.textContent = notas.join(" · ");
+      wrap.appendChild(notaEl);
+    }
+  } else {
+    wrap.textContent = s;
+  }
+  return wrap;
 }
 function tjFicha(e, c, chips){
   var caja = $("selficha");
@@ -972,7 +1008,9 @@ function tjPintar(){
     tjPedirFoto(c);
   }
   tjPrecargar(e, sel.tj);
-  var nom = document.createElement("div"); nom.className = "tjnom"; nom.textContent = c.titulo || c.id;
+  var nom = document.createElement("div"); nom.className = "tjnom";
+  var nomTxt = document.createElement("span"); nomTxt.className = "tjnomtxt"; nomTxt.textContent = c.titulo || c.id;
+  nom.appendChild(nomTxt);
   if(c.cuenta){
     var lk = c.link && RE_HTTPS.test(c.link), k = document.createElement(lk ? "a" : "span");
     k.className = "tjcta"; k.textContent = "@" + c.cuenta;
@@ -992,13 +1030,19 @@ function tjPintar(){
   info.appendChild(est);
   if((c.datos || []).length){
     var ds = document.createElement("div"); ds.className = "tjdatos";
-    c.datos.forEach(function(s){ var y = document.createElement("span"); y.textContent = s; ds.appendChild(y); });
+    c.datos.forEach(function(s){
+      var y = document.createElement("span"); y.textContent = s;
+      var low = String(s || "").trim().toLowerCase();
+      if(/^(?:no\s+reactions|sin\s+reacciones)$/.test(low)) y.className = "tjdat-tenue";
+      else if(/^(?:reacted|reaccion[o\u00f3])$/.test(low)) y.className = "tjdat-ok";
+      ds.appendChild(y);
+    });
     info.appendChild(ds);
   }
   function renglon(txt, cls){ var x = document.createElement("div"); x.className = cls; x.textContent = txt; info.appendChild(x); }
   if(c.detalle && _tjMismo(c.detalle) !== _tjMismo(c.titulo) && _tjMismo(c.detalle) !== _tjMismo(c.cuenta)) renglon(c.detalle, "tjdet");
   var bio = document.createElement("div"); bio.className = "tjbio"; bio.textContent = c.bio || ""; info.appendChild(bio);
-  if(c.motivo) renglon(c.motivo, "tjmot");
+  if(c.motivo) info.appendChild(_tjPintarMotivo(c.motivo));
   if(c.desde) renglon((ing ? "since " : "desde ") + c.desde + (c.lista ? " · " + c.lista : ""), "tjdesde");
   if((c.historial || []).length){
     var hs = document.createElement("div"); hs.className = "tjhist";

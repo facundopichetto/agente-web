@@ -397,13 +397,14 @@
      dedo) y al soltar vuelve sola a su lugar: la clase `tjsw` es "agarrada", sacarla es lo que anima la vuelta */
   #seltarjeta{transition:transform .18s ease;touch-action:pan-y}
   #seltarjeta.tjsw{transition:none}
-  #seltarjeta .tjestado{display:flex;align-items:center;gap:6px;flex-wrap:wrap;color:var(--gris);font-size:13px}
-  #seltarjeta .tjchip{padding:2px 7px;border:1px solid var(--linea);border-radius:999px;font-size:13px;color:var(--gris)}
-  #seltarjeta .tjchip.priv{color:var(--amarillo,#d8b25a);border-color:currentColor}
-  #seltarjeta .tjchip.pub{color:var(--verde);border-color:currentColor}
+  #seltarjeta .tjestado{display:flex;align-items:center;gap:6px;flex-wrap:wrap;color:var(--gris);font-size:12px}
+  #seltarjeta .tjestado:empty{display:none}
+  #seltarjeta .tjchip{display:inline-flex;align-items:center;padding:3px 9px;border:1px solid rgba(255,255,255,.14);border-radius:999px;font-size:11.5px;line-height:1.25;font-weight:500;color:#a7b1be;background:rgba(255,255,255,.045)}
+  #seltarjeta .tjchip.priv{color:var(--amarillo,#d8b25a);border-color:rgba(255,214,10,.42);background:rgba(255,214,10,.08)}
+  #seltarjeta .tjchip.pub{color:var(--verde);border-color:rgba(57,255,20,.45);background:rgba(57,255,20,.10)}
   #seltarjeta a.tjchip{text-decoration:none;cursor:pointer}   /* 1677: el chip `pública` es link al perfil */
-  #seltarjeta a.tjchip:hover{background:rgba(57,255,20,.12)}
-  #seltarjeta .tjchip.tag{color:var(--magenta);border-color:currentColor}
+  #seltarjeta a.tjchip:hover{background:rgba(57,255,20,.16)}
+  #seltarjeta .tjchip.tag{color:var(--magenta);border-color:rgba(255,79,216,.42);background:rgba(255,79,216,.09)}
   /* 1495 (facundo, 2026-09-15): la foto de perfil arriba y grande, siempre; abajo nombre, marca, estado y en comun */
   #seltarjeta .tjfotos{display:block;flex:0 0 auto;width:100%}
   /* 1772 (facundo, 2026-09-16): "placeholder del mismo tamaño que la foto, sin mask tipo esfera, foto normal 100% width".
@@ -431,27 +432,42 @@
      le pisaba el `contain` a la foto grande (`.tjppal img`, que vive adentro de `.tjfotos`) devolviendole el
      `cover`. el `cover` es SOLO de las miniaturas de la tira chica (`.tjf`), que si pueden recortar. */
   #seltarjeta .tjfotos .tjf img{width:100%;height:100%;object-fit:cover;display:block}
-  #seltarjeta .tjnom{color:var(--blanco);font-size:var(--texto-max);font-weight:bold;word-break:break-word}
-  #seltarjeta .tjcta{color:var(--gris);font-size:var(--texto-max);margin-left:6px;word-break:break-all}
-  #seltarjeta a.tjcta{color:var(--verde);text-decoration:none}   /* 1515: link al perfil, mismo verde que el `ver` de la lista */
-  #seltarjeta .tjdet,#seltarjeta .tjmot{color:var(--gris);font-size:13px;word-break:break-word}
+  #seltarjeta .tjnom{display:flex;flex-wrap:wrap;align-items:center;gap:5px 8px;color:#f5f7fa;font-size:var(--texto-max);font-weight:700;line-height:1.35;word-break:break-word}
+  #seltarjeta .tjnomtxt{color:#f5f7fa;font-weight:700;letter-spacing:.01em}
+  #seltarjeta .tjcta{color:#94a3b8;font-size:12.5px;font-weight:500;margin-left:0;word-break:break-all}
+  #seltarjeta a.tjcta{display:inline-flex;align-items:center;gap:3px;padding:2px 9px;border-radius:999px;color:var(--verde);background:rgba(57,255,20,.09);border:1px solid rgba(57,255,20,.28);text-decoration:none;line-height:1.3}   /* 1515: link al perfil, mismo verde que el `ver` de la lista */
+  #seltarjeta a.tjcta::after{content:"↗";font-size:11px;opacity:.75}
+  #seltarjeta a.tjcta:hover{background:rgba(57,255,20,.16);border-color:rgba(57,255,20,.5)}
+  #seltarjeta .tjdet,#seltarjeta .tjmot{color:#9aa4b2;font-size:12px;line-height:1.45;word-break:break-word}
+  #seltarjeta .tjinfo .tjdet{display:inline-flex;align-self:flex-start;align-items:center;padding:4px 9px;border-radius:8px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.08);color:#a3adb9;font-size:12px;line-height:1.35;max-width:100%}
   #seltarjeta .tjcierre{color:var(--amarillo)}   /* 1794: el cierre de la sesion de voto continuo (`votaste N: ...`) */
   #seltarjeta .tjespera.tjaviso{color:var(--rojo-apagado)}   /* caso 40: la fila vacia por la lan, el server o una fila trabada, nunca muda */
-  #seltarjeta .tjmot{font-style:italic}
+  #seltarjeta .tjmot{font-style:normal;padding:9px 11px;border-radius:10px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);border-left:2px solid rgba(255,214,10,.55);color:#b5bfcc;display:flex;flex-direction:column;gap:7px}
+  #seltarjeta .tjscores{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  #seltarjeta .tjscore{display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:7px;background:rgba(255,214,10,.08);border:1px solid rgba(255,214,10,.22);line-height:1.2}
+  #seltarjeta .tjscore-k{color:#9aa4b2;font-size:11px;text-transform:lowercase}
+  #seltarjeta .tjscore-v{color:var(--amarillo,#ffd60a);font-size:11.5px;font-weight:600;font-variant-numeric:tabular-nums}
+  #seltarjeta .tjmot-nota{color:#c0c9d4;font-size:12px;line-height:1.45}
   /* 2134 {supervirtual}: el puntaje de una super candidata (amarillo, la señal fuerte) y su por que */
   /* 2244 {superranking}: la que puntuo sin el perfil leido no se pinta como una medida entera: mismo renglon,
      sin el peso del amarillo lleno (el texto ya dice `a medias` y el motivo lo explica abajo) */
   /* 2405 {tarjeta} paso 4: el puntaje y el puesto se fueron de la tarjeta y de la ficha (`.tjsuper`,
      `.tjsupmot`, `.tjfsuper`, `.tjfsupmot`): facundo no los quiere ver y no los reemplaza nada */
-  /* 1642: seguidores, en comun y reacciones en una fila de texto (sin caja), la bio abajo en blanco apagado */
-  #seltarjeta .tjdatos{display:flex;flex-wrap:wrap;gap:2px 10px;color:var(--cian);font-size:13px}
-  #seltarjeta .tjbio{color:#cfcfcf;font-size:13px;white-space:pre-line;word-break:break-word}
+  /* 1642 + 7691: seguidores, seguidos, en comun y reacciones en chips escaneables; la bio en tarjeta legible */
+  #seltarjeta .tjdatos{display:flex;flex-wrap:wrap;gap:6px;align-items:center;color:var(--cian);font-size:12px}
+  #seltarjeta .tjdatos > span{display:inline-flex;align-items:center;padding:4px 9px;border-radius:8px;background:rgba(34,211,238,.08);border:1px solid rgba(34,211,238,.22);color:var(--cian);font-size:12px;font-weight:500;line-height:1.25;max-width:100%;overflow-wrap:anywhere}
+  #seltarjeta .tjdatos > span.tjdat-tenue{background:rgba(255,255,255,.035);border-color:rgba(255,255,255,.09);color:#8b95a3;font-weight:400}
+  #seltarjeta .tjdatos > span.tjdat-ok{background:rgba(57,255,20,.08);border-color:rgba(57,255,20,.26);color:var(--verde)}
+  #seltarjeta .tjbio{color:#eef2f6;font-size:var(--texto-max);line-height:1.5;white-space:pre-line;word-break:break-word;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.10)}
+  #seltarjeta .tjbio:empty{display:none}
   /* 1665: la foto se toca (publica: perfil en otra pestaña; privada: la agranda en el visor) y abajo van `desde`
      y el historial de votos, en gris chico para que no le compitan a los datos */
   #seltarjeta .tjppal{cursor:pointer}
   #seltarjeta a.tjppal{text-decoration:none;color:inherit}   /* 1791: la foto de una publica es un `<a>`, no un `div` */
-  #seltarjeta .tjdesde{color:var(--gris);font-size:13px}
-  #seltarjeta .tjhist{display:flex;flex-direction:column;gap:1px;color:var(--gris);font-size:13px;opacity:.85}
+  #seltarjeta .tjdesde{color:#8c96a4;font-size:11.5px;line-height:1.35;padding-top:8px;margin-top:2px;border-top:1px solid rgba(255,255,255,.08)}
+  #seltarjeta .tjhist{display:flex;flex-direction:column;gap:4px;color:#828c9a;font-size:11.5px;opacity:1;padding:7px 10px;border-radius:9px;background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.06)}
+  #seltarjeta .tjhist > div{position:relative;padding-left:11px;line-height:1.35}
+  #seltarjeta .tjhist > div::before{content:"";position:absolute;left:0;top:6px;width:4px;height:4px;border-radius:50%;background:rgba(255,255,255,.28)}
   #seltarjeta .tjlink{align-self:flex-start;min-height:34px;display:flex;align-items:center;padding:0 10px;color:var(--verde);
     font-size:13px;text-decoration:none;border:1px solid var(--linea);border-radius:4px}
   /* 1561 (facundo, 2026-09-15): "no quiero volver a ver maybes ni si ni no". dos glifos en una fila: `✕` roja (no va)
@@ -519,7 +535,7 @@
      `font-size` sigue en el tope de 14 px de la 1541 (1938) (es un icono, no texto, y el tope computado no se toca). siguen
      sin borde ni caja (molde `.bglifo`) y con `flex:1` los tres reparten el ancho, asi en 390 px entran sin scroll */
   #selacciones .tjbtn{flex:1 1 0;min-height:58px;padding:6px 9px}
-  #selacciones .tjbtn .tjglf{display:inline-block;transform:scale(1.25);transform-origin:center}
+  #selacciones .tjbtn .tjglf{display:inline-flex;align-items:center;justify-content:center;height:24px;line-height:1;transform:scale(1.25);transform-origin:center}
   /* 1883 {teclado} (facundo, 2026-09-17: "en todos los dispositivos tiene que decir que hace el boton"): abajo del
      glifo va la frase de ESE proceso, que escribe el server (`seleccion.BOTONES_COL`) y viaja en `botones` del json:
      la web no redacta ninguna. el boton pasa a columna (glifo arriba, frase abajo, centrada) y los 46 px de la 1841
@@ -530,6 +546,12 @@
     height:auto;line-height:1.15}
   #selacciones .tjbtn .tjtxt{font-size:13px;font-weight:normal;color:var(--blanco);opacity:.75;text-align:center;
     white-space:normal;overflow-wrap:anywhere;max-width:100%}
+  #selacciones[data-n="4"] .tjbtn .tjtxt,#selacciones[data-n="5"] .tjbtn .tjtxt,
+  #selacciones[data-n="6"] .tjbtn .tjtxt,#selacciones[data-n="7"] .tjbtn .tjtxt{font-size:11px;line-height:1.15}
+  #selacciones .tjbtn .tjtecla{font-size:11px;color:var(--gris);opacity:.8;line-height:1}
+  @media (max-width:699px), (hover:none) and (pointer:coarse){
+    #selacciones .tjbtn .tjtecla{display:none!important}
+  }
   /* 1883 {teclado} (facundo, 2026-09-17: "cerrar se reemplaza por enviar y tiene que ser mas grande. enter envia"):
      el boton del pie es `enviar`, con el molde `.bverde` de `docs/componentes-web.md`. mas grande es mas caja, no
      mas letra: el `font-size` sigue en el tope de 14 px de la 1541 (1938) y lo que crece es el alto (52 px, como `.b52`),
@@ -541,16 +563,63 @@
      la pantalla entera (`.pantalla`, solo en modo tarjetas: la lista de checkboxes sigue siendo un modal). el molde
      no cambia (`.capa` + `.mcaja`, `esc` cierra por la pila, sin borde de color): la caja pierde el ancho maximo, el
      radio y la sombra, y el centro optico de la 1642 no aplica (la caja mide todo el alto). */
-  #selmodal.pantalla{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom) 0;justify-content:stretch}
+  #selmodal.pantalla{padding:max(env(safe-area-inset-top,0px),var(--safe-top-sim,0px)) env(safe-area-inset-right,0px) max(env(safe-area-inset-bottom,0px),var(--safe-bottom-sim,0px)) env(safe-area-inset-left,0px);justify-content:stretch;background:var(--fondo-chat);backdrop-filter:none;-webkit-backdrop-filter:none}
   #selmodal.pantalla::after{display:none}
   #selmodal.pantalla .selcaja{max-width:none;width:100%;height:100%;max-height:100%;flex:1 1 auto;min-height:0;
     border-radius:0;box-shadow:none;gap:6px;padding:8px 10px}
+  /* 7691 {mejorar-ui-votador-movil}: barra superior nitida, debajo del area segura del iPhone y facil de tocar
+     en el votador, vista de una lista y fichas/visores a pantalla completa (sin afectar home.sintit de la 2087). */
+  #selmodal.pantalla:not(.sintit) .selcaja{padding-top:0}
+  #selmodal.pantalla:not(.sintit) .seltit,
+  #lisficha .mhead,
+  #stvisor .mhead{
+    position:relative;z-index:5;flex:0 0 auto;min-height:60px;padding:6px 10px;gap:10px;
+    background:var(--fondo-chat);border-bottom:1px solid rgba(255,255,255,.10);
+    align-items:center;box-sizing:border-box;backdrop-filter:none;-webkit-backdrop-filter:none
+  }
+  #selmodal.pantalla:not(.sintit) .seltit #seltitulo,
+  #lisficha .mhead .mtit,
+  #stvisor .mhead .mtit{
+    flex:1 1 auto;min-width:0;text-align:center;font-size:var(--texto-max);font-weight:600;
+    color:var(--verde);letter-spacing:.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap
+  }
+  #selmodal.pantalla:not(.sintit) .seltit #selcuenta:empty{display:none}
+  #selmodal.pantalla:not(.sintit) .seltit #selcuenta{
+    flex:0 0 auto;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.06);
+    border:1px solid rgba(255,255,255,.10);color:#a7b1be;font-size:11.5px;line-height:1.25
+  }
+  #selmodal.pantalla:not(.sintit) .seltit .mesquina,
+  #lisficha .mhead .mesquina,
+  #stvisor .mhead .mesquina{
+    width:var(--modal-esquina);height:var(--modal-esquina);min-width:var(--modal-esquina);min-height:var(--modal-esquina);
+    padding:0;margin:0;border-radius:12px;background:rgba(255,255,255,.08);
+    border:1px solid rgba(255,255,255,.16);color:#f3f6fa;
+    transition:background-color .14s ease,border-color .14s ease,transform .1s ease
+  }
+  #selmodal.pantalla:not(.sintit) .seltit .mesquina:hover,
+  #lisficha .mhead .mesquina:hover,
+  #stvisor .mhead .mesquina:hover{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.28)}
+  #selmodal.pantalla:not(.sintit) .seltit .mesquina:active,
+  #lisficha .mhead .mesquina:active,
+  #stvisor .mhead .mesquina:active{background:rgba(255,255,255,.22);transform:scale(.95);opacity:1}
+  #selmodal.pantalla:not(.sintit) .seltit .mesquina.b-atras.apagado{
+    color:#666;color:var(--gris);background:rgba(255,255,255,.03);border-color:rgba(255,255,255,.07)
+  }
+  #selmodal.pantalla:not(.sintit) .seltit .mesquina.b-x,
+  #lisficha .mhead .mesquina.b-x,
+  #stvisor .mhead .mesquina.b-x{margin-left:auto}
+  #selmodal.pantalla:not(.sintit) .seltit .mesquina svg,
+  #lisficha .mhead .mesquina svg,
+  #stvisor .mhead .mesquina svg{width:24px;height:24px}
+  #selmodal.pantalla:not(.sintit) .seltit .mesquina .mglf,
+  #lisficha .mhead .mesquina .mglf,
+  #stvisor .mhead .mesquina .mglf{transform:scale(1.35);font-weight:600}
   /* mobile: un bloque arriba del otro (foto y despues los datos); wide: los dos bloques al lado. la foto se lleva
      todo lo que sobra (`1fr`) y los datos lo que necesitan, hasta el 45% del alto, scrolleando adentro */
   #selmodal.pantalla #seltarjeta{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,auto);
     gap:8px;overflow:hidden}
   #selmodal.pantalla #seltarjeta .tjinfo{min-height:0;max-height:45%;overflow-y:auto;-webkit-overflow-scrolling:touch;
-    display:flex;flex-direction:column;gap:6px}
+    display:flex;flex-direction:column;gap:10px}
   /* la foto no salta nunca: el cuadro lo mide la grilla (no la imagen) y la imagen entra entera con `contain`, asi
      que ni el `padding-bottom` de la 1772 ni un `aspect-ratio` en un item flex (1655, safari del iphone) hacen falta */
   #selmodal.pantalla #seltarjeta .tjfotos{min-height:0;height:100%;display:block}
@@ -560,53 +629,10 @@
   #selmodal.pantalla #selacciones{width:100%;max-width:520px;margin:0 auto}
   #selmodal.pantalla #selextras{width:100%;max-width:520px;margin:0 auto}
   #selmodal.pantalla #selgracia{width:100%;max-width:520px;margin:0 auto}
-  /* 1933 {instatinder} (facundo, 2026-09-17): en el celu los tres votos van en 3 columnas IGUALES que ocupan el
-     100% del ancho, cuadrados, y anclados ABAJO DE TODO de la vista (al pie, no pegados al bloque de datos): la
-     fila pasa a grilla y se manda al final del orden de la caja (`order`), asi el pulgar la encuentra siempre en
-     el mismo lugar. el piso de 46 px (1841), el texto `.tjtxt` (1883) y el svg del glifo no cambian. */
-  @media (max-width:699px){
-    /* 2051 {votador} paso 2 (facundo, 2026-09-25): `super candidatas` vota con CUATRO grandes, asi que las
-       columnas ya no son 3 fijas: las cuenta el server y las manda `tjBotones` en `--tjcols`. con cuatro el
-       cuadrado se hace mas chico (93 px en 390 px de ancho) en vez de empujar scroll horizontal, y la frase de
-       cada uno es corta a proposito (`ignore` / `maybe` / `interested` / `follow`, las nombro facundo) */
-    #selmodal.pantalla #selacciones{display:grid;grid-template-columns:repeat(var(--tjcols,3),minmax(0,1fr));gap:6px;
-      order:9;flex:0 0 auto;margin-top:auto;max-width:none}
-    #selmodal.pantalla #selacciones .tjbtn{aspect-ratio:1/1;min-height:58px;width:100%;box-sizing:border-box}
-    /* con cuatro el cuadrado es chico: el glifo no se agranda tanto y el padding lateral se va, asi la frase
-       entera entra sin desbordar el cuadrado */
-    #selmodal.pantalla #selacciones[data-n="4"] .tjbtn{padding:4px 2px}
-    #selmodal.pantalla #selacciones[data-n="4"] .tjbtn .tjglf{transform:scale(1.1)}
-    /* 4128 {sumar-unfollow-ignore}: con cinco botones (`new` y `limbo`) se ajusta gap, padding, escala y frase
-       para que los cinco entren en una fila de 5 columnas iguales sin cortar palabras ni desbordar al ancho del celu */
-    #selmodal.pantalla #selacciones[data-n="5"]{gap:4px}
-    #selmodal.pantalla #selacciones[data-n="5"] .tjbtn{padding:3px 2px;gap:2px}
-    #selmodal.pantalla #selacciones[data-n="5"] .tjbtn .tjglf{transform:scale(1)}
-    #selmodal.pantalla #selacciones[data-n="5"] .tjbtn .tjtxt{font-size:11px;line-height:1.1;overflow-wrap:break-word}
-    /* 7619 {listas-abc-y-grupo-limbo}: 6 botones (limbo a / limbo b) y pie con grupo paralelo `limbo` en celu */
-    #selmodal.pantalla #selacciones[data-n="6"]{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
-    #selmodal.pantalla #selacciones[data-n="6"] .tjbtn{aspect-ratio:auto;min-height:52px;padding:4px 3px;gap:2px}
-    #selmodal.pantalla #selacciones[data-n="6"] .tjbtn .tjglf{transform:scale(1)}
-    #selmodal.pantalla #selacciones[data-n="6"] .tjbtn .tjtxt{font-size:11px;line-height:1.1;overflow-wrap:break-word}
-    #selmodal.pantalla #selacciones.tjconlimbo{display:flex;flex-wrap:nowrap;align-items:stretch;gap:5px;order:9;flex:0 0 auto;margin-top:auto;max-width:none;width:100%}
-    #selmodal.pantalla #selacciones.tjconlimbo[data-n="6"],
-    #selmodal.pantalla #selacciones.tjconlimbo[data-n="7"]{flex-direction:column;gap:5px}
-    #selmodal.pantalla #selacciones.tjconlimbo .tjgrupo-ppal{display:grid;grid-template-columns:repeat(var(--tjppal,3),minmax(0,1fr));gap:4px;min-width:0}
-    #selmodal.pantalla #selacciones.tjconlimbo .tjgrupo-limbo{padding:3px 4px;gap:2px;min-width:0}
-    #selmodal.pantalla #selacciones.tjconlimbo .tjgrupo-btns{display:grid;grid-template-columns:repeat(var(--tjlimbo,2),minmax(0,1fr));gap:4px;min-width:0}
-    #selmodal.pantalla #selacciones.tjconlimbo .tjbtn{aspect-ratio:auto;min-height:50px;padding:3px 2px;gap:2px;width:100%;box-sizing:border-box}
-    #selmodal.pantalla #selacciones.tjconlimbo .tjbtn .tjglf{transform:scale(1)}
-    #selmodal.pantalla #selacciones.tjconlimbo .tjbtn .tjtxt{font-size:11px;line-height:1.1;overflow-wrap:break-word}
-    /* 2247: los chicos van pegados ARRIBA de los tres grandes, y el pie de `enviar` queda por encima de ellos */
-    #selmodal.pantalla .selpie{order:7}
-    #selmodal.pantalla #selextras{order:8;flex:0 0 auto;max-width:none}
-    /* 3572 {unificar-tarjeta} (facundo, 2026-10-13): unificar tarjeta móvil a ancho completo con foto HD y bloque
-       único. los datos van en la tarjeta (#seltarjeta .tjinfo) con scroll normal; la ficha duplicada no se pinta */
-    #selmodal.pantalla #selficha{display:none!important}
-    #selmodal.pantalla #selgracia{order:6;flex:0 0 auto;max-width:none}   /* {gracia}: arriba del pie */
-  }
   @media (min-width:700px){
-    #selmodal.pantalla #seltarjeta{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:12px}
-    #selmodal.pantalla #seltarjeta .tjinfo{max-height:100%}
+    #selmodal.pantalla #seltarjeta{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:16px}
+    #selmodal.pantalla #seltarjeta .tjinfo{max-height:100%;padding:4px 6px}
+    #selmodal.pantalla #selacciones .tjbtn:hover{background:rgba(255,255,255,.06);border-radius:10px}
     #selmodal.pantalla #selacciones.tjconlimbo{display:flex;flex-wrap:nowrap;align-items:stretch;gap:8px;max-width:820px;width:100%;margin:0 auto}
     #selmodal.pantalla #selacciones.tjconlimbo .tjgrupo-ppal{flex:var(--tjppal,3) 1 0;display:flex;gap:6px;min-width:0;align-items:stretch}
     #selmodal.pantalla #selacciones.tjconlimbo .tjgrupo-limbo{flex:var(--tjlimbo,2) 1 0;display:flex;flex-direction:column;gap:3px;min-width:0;
@@ -623,49 +649,100 @@
   #selmodal.pantalla #selacciones .tjbtn.mover_limbo_b{color:var(--amarillo);border:0;background:transparent}
   #selmodal.pantalla #selacciones.tjconlimbo .tjgrupo-limbo .tjbtn:hover,
   #selmodal.pantalla #selacciones.tjconlimbo .tjgrupo-limbo .tjbtn:focus-visible{background:rgba(255,255,255,.06)}
-  /* 1580 {fotoancha} (facundo, 2026-09-20, por captura: "tiene que la foto ser 100 ancho en celu y yo scrolleo si
-     quiero ver mas" / "asegurate de que la foto se vea 100% ancho en esta vista"): en el celu la tarjeta DEJA de
-     comprimirse para entrar en una pantalla. arriba la foto al 100% del ancho del viewport (sin margen lateral,
-     sin borde ni radio), con relacion fija 4:5 y `cover` recortando al centro; abajo nombre, chips, datos, bio,
-     puntaje y motivo con scroll vertical normal, y si no entra facundo scrollea. el que scrollea es `#seltarjeta`,
-     no la caja: el pie (el `enviar`, el chico de la 2247 y los 3 grandes de la 1933) queda siempre a la vista.
-     el alto va por `padding-bottom` y no por `aspect-ratio` (1655: safari del iphone lo ovalaba en un flex item),
-     asi el cuadro nace medido y la foto no salta al bajar (1772). el `contain` de la 1874 sigue siendo el de wide,
-     donde el cuadro lo mide la grilla. */
+  /* 1580 {fotoancha} + 1933 + 2051 + 7619 + 7691 {mejorar-ui-votador-movil}:
+     en mobile foto al 100% del ancho sin recorte (contain), ficha scrolleable limpia y botonera tactil inferior
+     separada del contenido con tarjetas coloreadas por accion, sin atajos de teclado y sin romper grupo limbo. */
   @media (max-width:699px){
-    /* la foto llega al borde de la pantalla: el padding lateral sale de la caja y vuelve solo en los renglones de
-       texto (`.tjinfo`), que son los que no pueden quedar pegados al borde */
-    #selmodal.pantalla .selcaja{padding-left:0;padding-right:0;border-left:0;border-right:0}
-    #selmodal.pantalla #seltarjeta{display:flex;flex-direction:column;gap:8px;
+    #selmodal.pantalla .selcaja{padding-left:0;padding-right:0;padding-bottom:6px;border-left:0;border-right:0}
+    #selmodal.pantalla:not(.home) .selcaja{gap:0}
+    #selmodal.pantalla #seltarjeta{display:flex;flex-direction:column;gap:10px;padding-bottom:12px;
       overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch}
     #selmodal.pantalla #seltarjeta .tjfotos{flex:0 0 auto;height:auto;width:100%}
-    /* 2405 {tarjeta} paso 5 (facundo, 2026-09-28: "reduci el espacio para que la foto entre ENTERA, es decir
-       ocupando 100 de ancho pero sin cropear el alto"): el 4:5 con `cover` de la 1580 era justo el recorte (la
-       foto de @pavonflorenciabelen salia cortada al medio). ahora el 125% es SOLO el placeholder, el cuadro que
-       mide mientras la foto no bajo: apenas entra (`.confoto`), el cuadro deja de tener alto fijo y la imagen
-       manda, al 100% del ancho y con el alto que le toca por su relacion. cero recorte y cero salto: el cuadro
-       nace medido igual que antes. en wide (>=700px) sigue el `contain` de la 1874, que ya entraba entera. */
     #selmodal.pantalla #seltarjeta .tjppal{height:0;padding-bottom:125%;border-radius:0;background:transparent}
-    /* caso #28 {fotoentera}: tampoco aca hay `cover`. el 4:5 es SOLO el placeholder; si una foto llegara a pintarse
-       adentro de ese cuadro (antes de `.confoto`, o un cuadro con alto fijo) entra entera, nunca recortada */
     #selmodal.pantalla #seltarjeta .tjppal img{object-fit:contain;object-position:center}
     #selmodal.pantalla #seltarjeta .tjppal.confoto{height:auto;min-height:0;padding-bottom:0}
     #selmodal.pantalla #seltarjeta .tjppal.confoto img{position:static;width:100%;height:auto;
       object-fit:contain;object-position:center}
-    /* los datos ya no son un panel con scroll propio: son el resto de la tarjeta */
-    #selmodal.pantalla #seltarjeta .tjinfo{max-height:none;overflow:visible;flex:0 0 auto;padding:0 10px}
-    #selmodal.pantalla #seltarjeta > .tjdet{padding:0 10px}
-    /* el pie (`send` y el aviso de la lan) tampoco queda pegado al borde: los botones grandes si, a proposito */
-    #selmodal.pantalla .selpie{padding-left:10px;padding-right:10px;box-sizing:border-box}
-    /* 2405 {tarjeta} paso 6 (facundo, 2026-09-28: "el boton de enviar es horrible y esta mal puesto. hace algo
-       para que sea mas lindo"): el `enviar (7)` colgaba a la derecha del renglon `ignore @...`, con el que no
-       tiene nada que ver (uno es el ultimo voto, el otro manda la tirada entera). ahora el pie es una COLUMNA:
-       arriba el aviso del ultimo voto, a lo ancho y en gris, y abajo UN boton verde de borde a borde, el mismo
-       molde `.bverde.llena` de `docs/componentes-web.md` con el alto de `.b52`. queda pegado arriba de los votos
-       grandes, que es donde el pulgar ya esta, y se lee de una que es el que manda. */
-    #selmodal.pantalla .selpie{display:flex;flex-direction:column;align-items:stretch;gap:6px}
+    #selmodal.pantalla #seltarjeta .tjinfo{max-height:none;overflow:visible;flex:0 0 auto;padding:4px 14px 6px 14px;gap:8px}
+    #selmodal.pantalla #seltarjeta > .tjdet{padding:12px 14px}
+    #selmodal.pantalla #selnota{padding:6px 14px 2px 14px}
+    #selmodal.pantalla .selpie{order:7;padding:0 14px;box-sizing:border-box;display:flex;flex-direction:column;align-items:stretch;gap:6px}
     #selmodal.pantalla .selpie .mestado{flex:0 0 auto;text-align:center}
+    #selmodal.pantalla .selpie .mestado:not(:empty){padding:4px 0 3px 0}
+    #selmodal.pantalla .selpie .mestado:empty{display:none;min-height:0}
     #selmodal.pantalla .selpie .selenviar{width:100%;min-width:0}
+    #selmodal.pantalla #selextras{order:8;flex:0 0 auto;max-width:none}
+    #selmodal.pantalla #selficha{display:none!important}
+    #selmodal.pantalla #selgracia{order:6;flex:0 0 auto;max-width:none;padding:6px 14px 0 14px}
+    #selmodal.pantalla #selacciones{
+      display:grid;grid-template-columns:repeat(var(--tjcols,3),minmax(0,1fr));gap:6px;
+      order:9;flex:0 0 auto;margin:0 8px;width:calc(100% - 16px);max-width:none;
+      padding:10px 0 2px 0;border-top:1px solid rgba(255,255,255,.12);background:var(--fondo-chat);
+      box-sizing:border-box
+    }
+    #selmodal.pantalla #selacciones .tjbtn{
+      aspect-ratio:1/1;min-height:62px;width:100%;box-sizing:border-box;
+      padding:8px 4px;gap:5px;border-radius:14px;
+      border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);
+      transition:transform .1s ease,background-color .14s ease,border-color .14s ease
+    }
+    #selmodal.pantalla #selacciones .tjbtn:active{transform:scale(.95);opacity:1;background:rgba(255,255,255,.14)}
+    #selmodal.pantalla #selacciones .tjbtn .tjtxt{color:#e8eef5;opacity:.92;font-weight:500;font-size:12px;line-height:1.15}
+    #selmodal.pantalla #selacciones .tjbtn.b-bajar,
+    #selmodal.pantalla #selacciones .tjbtn.b-no{
+      background:rgba(255,77,77,.09);border:1px solid rgba(255,77,77,.30)
+    }
+    #selmodal.pantalla #selacciones .tjbtn.b-bajar:active,
+    #selmodal.pantalla #selacciones .tjbtn.b-no:active{
+      background:rgba(255,77,77,.22);border-color:rgba(255,77,77,.58)
+    }
+    #selmodal.pantalla #selacciones .tjbtn.b-subir,
+    #selmodal.pantalla #selacciones .tjbtn.b-follow,
+    #selmodal.pantalla #selacciones .tjbtn.a_limbo_a,
+    #selmodal.pantalla #selacciones .tjbtn.mover_limbo_a{
+      background:rgba(57,255,20,.085);border:1px solid rgba(57,255,20,.30)
+    }
+    #selmodal.pantalla #selacciones .tjbtn.b-subir:active,
+    #selmodal.pantalla #selacciones .tjbtn.b-follow:active,
+    #selmodal.pantalla #selacciones .tjbtn.a_limbo_a:active,
+    #selmodal.pantalla #selacciones .tjbtn.mover_limbo_a:active{
+      background:rgba(57,255,20,.20);border-color:rgba(57,255,20,.58)
+    }
+    #selmodal.pantalla #selacciones .tjbtn.b-mover,
+    #selmodal.pantalla #selacciones .tjbtn.a_limbo_b,
+    #selmodal.pantalla #selacciones .tjbtn.mover_limbo_b{
+      background:rgba(255,214,10,.085);border:1px solid rgba(255,214,10,.30)
+    }
+    #selmodal.pantalla #selacciones .tjbtn.b-mover:active,
+    #selmodal.pantalla #selacciones .tjbtn.a_limbo_b:active,
+    #selmodal.pantalla #selacciones .tjbtn.mover_limbo_b:active{
+      background:rgba(255,214,10,.20);border-color:rgba(255,214,10,.58)
+    }
+    #selmodal.pantalla #selacciones[data-n="4"]{gap:6px}
+    #selmodal.pantalla #selacciones[data-n="4"] .tjbtn{aspect-ratio:auto;min-height:74px;padding:8px 3px;gap:5px;border-radius:13px}
+    #selmodal.pantalla #selacciones[data-n="4"] .tjbtn .tjglf{transform:scale(1.12)}
+    #selmodal.pantalla #selacciones[data-n="4"] .tjbtn .tjtxt{font-size:11.5px;line-height:1.15}
+    #selmodal.pantalla #selacciones[data-n="5"]{gap:5px}
+    #selmodal.pantalla #selacciones[data-n="5"] .tjbtn{aspect-ratio:auto;min-height:66px;padding:6px 2px;gap:4px;border-radius:11px}
+    #selmodal.pantalla #selacciones[data-n="5"] .tjbtn .tjglf{transform:scale(1)}
+    #selmodal.pantalla #selacciones[data-n="5"] .tjbtn .tjtxt{font-size:11px;line-height:1.1;overflow-wrap:break-word}
+    #selmodal.pantalla #selacciones[data-n="6"]{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+    #selmodal.pantalla #selacciones[data-n="6"] .tjbtn{aspect-ratio:auto;min-height:58px;padding:6px 3px;gap:3px;border-radius:11px}
+    #selmodal.pantalla #selacciones[data-n="6"] .tjbtn .tjglf{transform:scale(1)}
+    #selmodal.pantalla #selacciones[data-n="6"] .tjbtn .tjtxt{font-size:11px;line-height:1.1;overflow-wrap:break-word}
+    #selmodal.pantalla #selacciones.tjconlimbo{
+      display:flex;flex-wrap:nowrap;align-items:stretch;gap:6px;order:9;flex:0 0 auto;
+      margin:0 8px;width:calc(100% - 16px);max-width:none;padding:10px 0 2px 0;
+      border-top:1px solid rgba(255,255,255,.12);background:var(--fondo-chat)
+    }
+    #selmodal.pantalla #selacciones.tjconlimbo[data-n="6"],
+    #selmodal.pantalla #selacciones.tjconlimbo[data-n="7"]{flex-direction:column;gap:6px}
+    #selmodal.pantalla #selacciones.tjconlimbo .tjgrupo-ppal{display:grid;grid-template-columns:repeat(var(--tjppal,3),minmax(0,1fr));gap:5px;min-width:0}
+    #selmodal.pantalla #selacciones.tjconlimbo .tjgrupo-limbo{padding:5px 6px 6px;gap:4px;min-width:0;border-radius:12px}
+    #selmodal.pantalla #selacciones.tjconlimbo .tjgrupo-btns{display:grid;grid-template-columns:repeat(var(--tjlimbo,2),minmax(0,1fr));gap:5px;min-width:0}
+    #selmodal.pantalla #selacciones.tjconlimbo .tjbtn{aspect-ratio:auto;min-height:54px;padding:6px 3px;gap:3px;border-radius:10px;width:100%;box-sizing:border-box}
+    #selmodal.pantalla #selacciones.tjconlimbo .tjbtn .tjglf{transform:scale(1)}
+    #selmodal.pantalla #selacciones.tjconlimbo .tjbtn .tjtxt{font-size:11px;line-height:1.1;overflow-wrap:break-word}
   }
   /* {fotoancha}: sin foto no queda un hueco negro: el mismo cuadro con la inicial (la tapa la foto al bajar) */
   #seltarjeta .tjppal .tjini{position:absolute;top:0;left:0;right:0;bottom:0;display:flex;align-items:center;
@@ -689,9 +766,9 @@
     scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;touch-action:pan-x;scrollbar-width:none}
   #selmodal #seltarjeta .tjfotos.tjcarr::-webkit-scrollbar{display:none}
   #selmodal #seltarjeta .tjfotos.tjcarr > .tjppal{flex:0 0 100%;scroll-snap-align:center}
-  #seltarjeta .tjfnum{color:var(--gris);font-size:13px}
+  #seltarjeta .tjfnum{align-self:flex-start;padding:2px 9px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.10);color:#a7b1be;font-size:11.5px}
   /* 2277 {foto}: la tarjeta que entro a la fila sin la foto bajada lo dice, con el mismo tono gris de los datos */
-  #seltarjeta .tjfotopend{color:var(--gris);font-size:13px}
+  #seltarjeta .tjfotopend{padding:6px 10px;border-radius:8px;background:rgba(255,214,10,.06);border:1px solid rgba(255,214,10,.20);color:#d8c78a;font-size:12px}
   /* 1879 {listas} (facundo, 2026-09-17): la vista `tinder` son DOS sub-vistas, `votar` y `listas`; desde la 2078
      {home} `listas` es la HOME (se entra directo aca) y el votador se abre tocando una fila o el titulo de una
      lista, sin ningun boton de sub-vista. `listas` es una grilla de cajas, una por lista del embudo: titulo, cuantos son y
@@ -825,7 +902,7 @@
   #sellistas .lisfila.toca{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;
     border-radius:4px;padding-left:2px;padding-right:2px}
   #sellistas .lisfila.toca:active{background:#111}
-  #lisficha{z-index:45;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom) 0;justify-content:stretch}
+  #lisficha{z-index:45;padding:max(env(safe-area-inset-top,0px),var(--safe-top-sim,0px)) env(safe-area-inset-right,0px) max(env(safe-area-inset-bottom,0px),var(--safe-bottom-sim,0px)) env(safe-area-inset-left,0px);justify-content:stretch;background:var(--fondo-chat);backdrop-filter:none;-webkit-backdrop-filter:none}
   #lisficha::after{display:none}
   #lisficha .mcaja{max-width:none;width:100%;height:100%;max-height:100%;flex:1 1 auto;min-height:0;
     border-radius:0;box-shadow:none;overflow:hidden}
@@ -878,7 +955,7 @@
   /* el visor: el mismo molde a pantalla completa de la cartita (1874 + 2002), la foto se lleva todo el alto y el
      texto de la story va abajo. caso 37 (2026-10-11): un video se REPRODUCE aca, con la tapa de poster; el server lo
      deja en H.264 (el HEVC se recodifica) y si igual el navegador no puede, cae a la tapa y el pie lo dice. */
-  #stvisor{z-index:47;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom) 0;justify-content:stretch}
+  #stvisor{z-index:47;padding:max(env(safe-area-inset-top,0px),var(--safe-top-sim,0px)) env(safe-area-inset-right,0px) max(env(safe-area-inset-bottom,0px),var(--safe-bottom-sim,0px)) env(safe-area-inset-left,0px);justify-content:stretch;background:var(--fondo-chat);backdrop-filter:none;-webkit-backdrop-filter:none}
   #stvisor::after{display:none}
   #stvisor .mcaja{max-width:none;width:100%;height:100%;max-height:100%;flex:1 1 auto;min-height:0;
     border-radius:0;box-shadow:none;overflow:hidden}
@@ -1156,9 +1233,9 @@
     will-change:transform;touch-action:none;-webkit-user-drag:none}
   #visor video{max-width:96vw;max-height:92dvh;width:auto;height:auto;background:#000;border:1px solid var(--linea-clara);border-radius:4px}
   #visor.zoom img{cursor:grab}
-  #visor .cerrar{position:fixed;z-index:1;top:calc(4px + env(safe-area-inset-top));right:calc(4px + env(safe-area-inset-right));
-    width:38px;height:38px;display:flex;align-items:center;justify-content:center;border-radius:19px;background:rgba(0,0,0,.55);
-    color:#e8e8e8;color:var(--blanco);font-size:var(--texto-max);cursor:pointer;touch-action:manipulation}
+  #visor .cerrar{position:fixed;z-index:1;top:calc(8px + max(env(safe-area-inset-top,0px),var(--safe-top-sim,0px)));right:calc(8px + env(safe-area-inset-right,0px));
+    width:44px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:22px;background:rgba(16,18,22,.82);
+    border:1px solid rgba(255,255,255,.2);color:#e8e8e8;color:var(--blanco);font-size:var(--texto-max);cursor:pointer;touch-action:manipulation}
   #pie{
     flex:0 0 auto;border-top:0;background:transparent;
     padding:4px 10px calc(4px + env(safe-area-inset-bottom)) 10px;
@@ -2077,7 +2154,11 @@
      indicator se comian el pie de los 3 botones grandes, que ademas es la zona donde ios se queda con el gesto.
      el de arriba sigue en 0: lo reserva la cabecera y sumarlo dos veces deja el hueco negro del notch. */
   body.v-tinder #selmodal.pantalla{position:static;inset:auto;flex:1 1 auto;min-height:0;height:auto;
-    background:var(--fondo-chat);padding:0 0 env(safe-area-inset-bottom) 0;z-index:auto}
+    background:var(--fondo-chat);padding:0 env(safe-area-inset-right,0px) max(env(safe-area-inset-bottom,0px),var(--safe-bottom-sim,0px)) env(safe-area-inset-left,0px);z-index:auto;backdrop-filter:none;-webkit-backdrop-filter:none}
+  /* 7691 {mejorar-ui-votador-movil}: con body.tjfull se oculta #cabecera, asi que el votador a pantalla completa
+     repone el area segura superior del iPhone para que volver, titulo y cerrar queden nitidos y tocables debajo
+     de la barra de estado. */
+  body.v-tinder.tjfull #selmodal.pantalla{padding-top:max(env(safe-area-inset-top,0px),var(--safe-top-sim,0px))}
   /* 2286 {celu}: el `height:auto` de arriba es el guard del teclado. `body.teclado #selmodal{height:var(--alto)}`
      le da el alto ENTERO del viewport a un modal que aca arranca DEBAJO de la cabecera: la vista se pasaba de
      largo los ~60 px de la barra de iconos y el pie de los 3 botones se iba abajo del borde, sin scroll que lo
