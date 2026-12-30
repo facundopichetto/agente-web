@@ -161,7 +161,7 @@ var BOARD = {
     }
     mods[clave] = modApi; delete modsError[clave]; modsCargas++;
   },
-  esc: esc, it: C.it, caja: C.caja, vacio: C.vacio, wset: wset, limFilas: C.limFilas, corto: M.corto, pad: C.pad,
+  esc: esc, it: C.it, caja: C.caja, vacio: C.vacio, wset: wset, limFilas: C.limFilas, corto: M.corto, pad: C.pad, fmtTiempo: C.fmtTiempo,
   gridFr: gridFr,
   barraUso: C.barraUso, moldeSwitch: moldeSwitch, moldeSwitchReg: moldeSwitchReg,
   moldeSwitchSacar: function(nombre){ delete MOLDE_SW[nombre]; },

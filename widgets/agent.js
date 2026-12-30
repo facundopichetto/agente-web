@@ -249,8 +249,8 @@
   }
   function esViejo(){ return edadViva() > (B.lan() && vivo.ok ? VIEJA_LAN_S : VIEJA_BUZON_S); }
   function haceTxt(s){
-    s = Math.floor(s);
-    return s < 60 ? s + " s" : s < 3600 ? Math.floor(s / 60) + " min" : Math.floor(s / 3600) + " h";
+    s = Math.max(0, Math.floor(s));
+    return B.fmtTiempo ? B.fmtTiempo(s) : (s < 60 ? s + "s" : Math.floor(s / 60) + "m");
   }
   function viejoTxt(){ return "sin sync · hace " + haceTxt(edadViva()); }
   var VIEJO_TIT = "la cola no se esta actualizando: lo que ves puede no ser lo real (se reintenta solo)";
