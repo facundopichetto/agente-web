@@ -271,6 +271,8 @@
     this.proseBlocks = [];
     this.hasVisibleContent = false;
     this._batching = false;
+    this._connState = "";
+    this._connWarnTimer = null;
     this._timer = setInterval(this._tick.bind(this), 250);
   }
 
@@ -279,9 +281,19 @@
       clearInterval(this._timer);
       this._timer = null;
     }
+    if (this._connWarnTimer) {
+      clearTimeout(this._connWarnTimer);
+      this._connWarnTimer = null;
+    }
+    this._connState = "";
   };
 
   StreamRenderer.prototype.clear = function () {
+    if (this._connWarnTimer) {
+      clearTimeout(this._connWarnTimer);
+      this._connWarnTimer = null;
+    }
+    this._connState = "";
     this.turns = {};
     this.currentTurnKey = null;
     this.turnOrder = [];
@@ -328,15 +340,37 @@
   };
 
   StreamRenderer.prototype.setConnectionState = function (state) {
+    var self = this;
     var t = this.currentTurnKey ? this.turns[this.currentTurnKey] : null;
-    if (!t || !t.connEl) return;
     if (state === "reconnecting") {
-      t.connEl.textContent = "reconectando…";
-      t.connEl.className = "sv2-conn sv2-conn-warn";
-    } else {
-      t.connEl.textContent = "";
-      t.connEl.className = "sv2-conn";
+      this._connState = "reconnecting";
+      if (!t || !t.connEl || !t.running) return;
+      // Si ya se muestra "reconectando…", dejarlo estable sin titilar; si es corte nuevo, esperar 1.5s
+      // para no mostrar avisos por micro-cortes o rotaciones normales del SSE.
+      if (t.connEl.textContent) return;
+      if (this._connWarnTimer) return;
+      this._connWarnTimer = setTimeout(function () {
+        self._connWarnTimer = null;
+        if (self._connState !== "reconnecting") return;
+        var cur = self.currentTurnKey ? self.turns[self.currentTurnKey] : null;
+        if (!cur || !cur.connEl || !cur.running) return;
+        cur.connEl.textContent = "reconectando…";
+        cur.connEl.className = "sv2-conn sv2-conn-warn";
+      }, 1500);
+      return;
     }
+    // Un intento "connecting" mientras ya estamos reconectando NO borra "reconectando…" (evita titileo).
+    if (state === "connecting" && this._connState === "reconnecting") {
+      return;
+    }
+    this._connState = state || "";
+    if (this._connWarnTimer) {
+      clearTimeout(this._connWarnTimer);
+      this._connWarnTimer = null;
+    }
+    if (!t || !t.connEl) return;
+    t.connEl.textContent = "";
+    t.connEl.className = "sv2-conn";
   };
 
   StreamRenderer.prototype._foldOldTools = function (t) {
@@ -878,6 +912,7 @@
     var controller = null;
     var retryMs = 350;
     var timer = null;
+    var inRetry = false;
 
     function dispatchBlock(rawBlock) {
       if (!rawBlock) return;
@@ -930,7 +965,7 @@
 
     function loop() {
       if (stopped) return;
-      onStatus("connecting");
+      if (!inRetry) onStatus("connecting");
       controller = typeof AbortController !== "undefined" ? new AbortController() : null;
       var url;
       if (isMux) {
@@ -959,6 +994,7 @@
         if (!resp.ok || !resp.body) {
           throw new Error("HTTP " + resp.status);
         }
+        inRetry = false;
         retryMs = 350;
         onStatus("connected");
         var reader = resp.body.getReader();
@@ -987,6 +1023,7 @@
         return pump();
       }).catch(function (err) {
         if (stopped) return;
+        inRetry = true;
         onStatus("reconnecting", err);
         scheduleReconnect();
       });

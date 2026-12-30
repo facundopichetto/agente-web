@@ -531,16 +531,33 @@ function docsCacheGuardar(k, v){
   }catch(x){}
 }
 function docsPedir(ruta, opts){
-  return votLan().then(function(base){
-    if(!base) throw new Error("sin lan");
-    var o = opts || {};
-    o.cache = "no-store";
-    o.headers = Object.assign({"authorization": "Bearer " + ctx.token}, o.headers || {});
-    return lanFetch(base + ruta, o);
-  }).then(function(r){
-    if(!r || !r.ok) throw new Error("http " + (r && r.status));
-    return r.json();
-  });
+  var oBase = opts || {};
+  var metodo = String(oBase.method || "GET").toUpperCase();
+  function intentar(reintento){
+    var buscar = (reintento && typeof ctx.probarLan === "function") ? ctx.probarLan() : votLan();
+    return buscar.then(function(base){
+      if(!base) throw new Error("sin lan");
+      var o = Object.assign({}, oBase);
+      o.cache = "no-store";
+      o.headers = Object.assign({"authorization": "Bearer " + ctx.token}, oBase.headers || {});
+      return lanFetch(base + ruta, o);
+    }).then(function(r){
+      if(!r || !r.ok){
+        var st = r && r.status;
+        var e = new Error("http " + st);
+        e.status = st;
+        throw e;
+      }
+      return r.json();
+    }).catch(function(e){
+      var transitorio = !e || !e.status || e.status === 502 || e.status === 503 || e.status === 504 || e.message === "sin lan";
+      if(!reintento && metodo === "GET" && transitorio){
+        return new Promise(function(ok){ setTimeout(ok, 500); }).then(function(){ return intentar(true); });
+      }
+      throw e;
+    });
+  }
+  return intentar(false);
 }
 // el indice: siempre fresco del server, con lo cacheado pintado mientras llega
 function docsCargarIndice(){
