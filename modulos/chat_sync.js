@@ -91,12 +91,17 @@ function novedadesAplicar(j){
   if(selloAntes !== null){
     cambio = j.sello !== selloAntes;
   } else if(j.sello){
-    var recienLan = !!(ultAct && ultAct.base === baseAct && !ultAct.sello && (Date.now() - ultAct.ts) < 3000);
-    if(recienLan){
-      ultAct.sello = j.sello;
-      ultAct.seq = j.seq;
-      if(typeof j.fseq === "number") ultAct.fseq = j.fseq;
-    } else if(!ultAct || ultAct.base !== baseAct || (ultAct.sello && ultAct.sello !== j.sello)){
+    var alguReciente = false;
+    Object.keys(chatTabUltFetch).forEach(function(tk0){
+      var u0 = chatTabUltFetch[tk0];
+      if(u0 && u0.base === baseAct && (!u0.sello || u0.sello === j.sello) && (Date.now() - u0.ts) < 10000){
+        u0.sello = j.sello;
+        u0.seq = j.seq;
+        if(typeof j.fseq === "number") u0.fseq = j.fseq;
+        if(tk0 === normTema(temaActivo())) alguReciente = true;
+      }
+    });
+    if(!alguReciente && (!ultAct || ultAct.base !== baseAct || (ultAct.sello && ultAct.sello !== j.sello))){
       cambio = true;
     }
   }
@@ -1083,6 +1088,7 @@ function _cargarChatLoteLan(temasLote, nFilas){
       if(!j || !j.ok || !j.temas || typeof j.temas !== "object") return null;
       if(ctx.nov){
         if(j.sello && ctx.nov.sello === null) ctx.nov.sello = j.sello;
+        if(typeof j.seq === "number" && ctx.nov.seq === null) ctx.nov.seq = j.seq;
         if(typeof j.fseq === "number" && (ctx.nov.fseq === null || j.fseq > ctx.nov.fseq)) ctx.nov.fseq = j.fseq;
       }
       return j;

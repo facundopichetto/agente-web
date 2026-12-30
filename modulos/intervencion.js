@@ -127,6 +127,7 @@
   var thumbTs = 0;
   var pollTimer = null;
   var activeFrame = null;
+  var lastPollTs = 0;
 
   function openViewer(solicitudId, targetId) {
     var modal = ensureModal();
@@ -264,8 +265,9 @@
     var tok = getToken();
     var base = getBase();
     if (!tok || !base) return;
-    var tab = getActiveTab();
-    fetch(base + "/pantalla/estado?verificar=1&pestana=" + encodeURIComponent(tab), {
+    lastPollTs = Date.now();
+    // Sin `pestana=` trae todas las solicitudes pendientes en background: cambiar de pestaña solo filtra `lastSols` en 0 ms y 0 red.
+    fetch(base + "/pantalla/estado?verificar=1", {
       headers: { "Authorization": "Bearer " + tok },
       cache: "no-store"
     })
@@ -352,9 +354,11 @@
     var ag = window.__agente;
     if (ag && typeof ag.suscribirStream === "function") {
       ag.suscribirStream(function (evento) {
-        if (evento === "tab" || evento === "lan") {
+        if (evento === "tab") {
           renderBar();
-          pollEstado();
+        } else if (evento === "lan") {
+          renderBar();
+          if (Date.now() - lastPollTs > 2000) setTimeout(pollEstado, 0);
         }
       });
     }
