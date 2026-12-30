@@ -2039,8 +2039,8 @@
       "modelo": "gemini-4-neon"
     },
     "flos": {
-      "motor": "claude",
-      "modelo": "fable"
+      "motor": "agy",
+      "modelo": "gemini-4-neon"
     },
     "flos#2": {
       "motor": "claude",
@@ -2064,8 +2064,9 @@
       "modelo": "sin modelo"
     },
     "plata": {
-      "motor": "claude",
-      "modelo": "sin modelo"
+      "motor": "agy",
+      "modelo": "gemini-4-neon",
+      "effort": "high"
     },
     "plata#2": {
       "motor": "agy",
@@ -2081,8 +2082,7 @@
     },
     "tinder": {
       "motor": "agy",
-      "modelo": "gemini-4-neon",
-      "effort": "high"
+      "modelo": "agy"
     }
   },
   "modelos_agy": {

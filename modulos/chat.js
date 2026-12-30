@@ -30,6 +30,7 @@
       temaCierreTarea: function(m, l){ return temaCierreTarea(m, l); },
       leerMeta: function(c){ return leerMeta(c); },
       modeloCorto: function(s){ return modeloCorto(s); },
+      normTextoDedup: function(t, cl){ return normTextoDedup(t, cl); },
       filaId: function(f, t){ return filaId(f, t); },
       esEstadoTransitorio: function(m){ return esEstadoTransitorio(m); },
       mezclar: function(){ return mezclar(); },
@@ -343,11 +344,58 @@ function temaCierreTarea(m, listaMsgs, _univ, _pc){
   }
   return base || "flos";
 }
+var RE_GH_MD_DEDUP = /\[[^\]\n]*\]\(\s*<?(?:https?:\/\/)?(?:www\.)?github\.com\/([A-Za-z0-9._-]+)\/([A-Za-z0-9._-]+)(\/[^)\s>]*)?\s*>?\)/gi;
+var RE_GH_URL_DEDUP = /`?(?:https?:\/\/)?(?:www\.)?github\.com\/([A-Za-z0-9._-]+)\/([A-Za-z0-9._-]+)(\/[^\s)\]"'>`]*)?`?/gi;
+var RE_GH_CORTO_DEDUP = /`?\b([A-Za-z0-9._-]+)\/([A-Za-z0-9._-]+)#(\d+)`?/g;
+var RE_GH_NUM_DEDUP = /^\/(pull|pulls|issues|issue)\/(\d+)/i;
+var RE_GH_BT2_DEDUP = /`{2,}([A-Za-z0-9._-]+(?: (?:pr|issue) \d+)?)`{2,}/gi;
+var RE_IMG_MD_DEDUP = /!\[([^\]\n]*)\]\(([^)\n]+)\)/g;
+var RE_IMG_HASH_PREF = /^[0-9a-f]{8,16}-/i;
+var RE_FILE_IMG_DEDUP = /file:(?:\/\/\/[^\s)\]]*\/tmp\/)?img\//gi;
+function _ghTextoCanon(repo, cola){
+  var c = cola || "";
+  var m = RE_GH_NUM_DEDUP.exec(c);
+  if(m){
+    var cl = m[1].toLowerCase().indexOf("pull") === 0 ? "pr" : "issue";
+    return "`" + repo + " " + cl + " " + m[2] + "`";
+  }
+  var resto = c.replace(/^\/+|\/+$/g, "").replace(/\//g, " ").replace(/  +/g, " ");
+  return resto ? ("`" + repo + " " + resto + "`") : ("`" + repo + "`");
+}
+function normTextoDedup(texto, clase){
+  var s = String(texto || "");
+  if(clase === "yo" && typeof RE_TEMA !== "undefined"){
+    var mp = RE_TEMA.exec(s);
+    if(mp && typeof esTema === "function" && esTema(mp[1])) s = s.slice(mp[0].length);
+  } else if(clase === "agente"){
+    var mt = RE_TAG_AGENTE.exec(s);
+    if(mt && typeof esTema === "function" && esTema(mt[1])) s = s.slice(mt[0].length);
+  }
+  if(/github\.com\//i.test(s) || /\/\S+#\d/.test(s)){
+    s = s.replace(RE_GH_MD_DEDUP, function(_m0, _org, repo, cola){ return _ghTextoCanon(repo, cola); });
+    s = s.replace(RE_GH_URL_DEDUP, function(_m0, _org, repo, cola){ return _ghTextoCanon(repo, cola); });
+    s = s.replace(RE_GH_CORTO_DEDUP, function(_m0, _org, repo, num){ return "`" + repo + " pr " + num + "`"; });
+  }
+  if(s.indexOf("``") >= 0){
+    s = s.replace(RE_GH_BT2_DEDUP, "`$1`");
+  }
+  if(s.indexOf("![") >= 0){
+    s = s.replace(RE_IMG_MD_DEDUP, function(_m0, alt, rutaI){
+      var p = String(rutaI || "").trim();
+      var base = p.split("/").pop().replace(RE_IMG_HASH_PREF, "");
+      return "![" + alt + "](img:" + base + ")";
+    });
+  }
+  if(/file:/i.test(s)){
+    s = s.replace(RE_FILE_IMG_DEDUP, "file:img/");
+  }
+  return s.replace(RE_ESPACIOS, " ").trim().toLowerCase();
+}
 function claveCierreMsg(m){
   if(!m || m.clase !== "agente") return null;
   var pc = partesCierreTarea(m.texto);
   if(!pc) return null;
-  var c = String(pc.cuerpo || "").replace(RE_ESPACIOS, " ").trim().slice(0, 120).toLowerCase();
+  var c = normTextoDedup(pc.cuerpo || "", "").slice(0, 120);
   return c ? ("cierre|" + c) : null;
 }
 function temaDe(m, prev, prevF, getUniv, pcCierre){
@@ -391,6 +439,11 @@ function claveMsg(m){
     if(mt && typeof esTema === "function" && esTema(mt[1])) s = s.slice(mt[0].length);
   }
   s = s.replace(RE_ESPACIOS, " ").trim().toLowerCase();
+  var cuerpo = s.length <= 120 ? s : (s.slice(0, 120) + "|" + hashTexto(s));
+  return (m ? m.clase : "") + "|" + cuerpo;
+}
+function claveMsgCanon(m){
+  var s = normTextoDedup(m && m.texto, m && m.clase);
   var cuerpo = s.length <= 120 ? s : (s.slice(0, 120) + "|" + hashTexto(s));
   return (m ? m.clase : "") + "|" + cuerpo;
 }
@@ -482,7 +535,7 @@ function duenosFila(histKeys){
   return dueno;
 }
 function mezclar(){
-  var porClave = {}, listas = [], lleNuevas = false, histReales = [];
+  var porClave = {}, porClaveCanon = {}, porRid = {}, porEnvio = {}, listas = [], lleNuevas = false, histReales = [];
   var histKeys = Object.keys(ctx.msgsHist).sort();
   for(var hk = 0; hk < histKeys.length; hk++){
     if(conLlegadas(ctx.msgsHist[histKeys[hk]] || [], true)) lleNuevas = true;
@@ -500,16 +553,45 @@ function mezclar(){
     for(var li = 0; li < l.length; li++){
       var m = l[li];
       histReales.push(m);
-      var item = {ts: fecha(m.iso), tema: normTema(m.tag || m.tema || t || ""), ts_resp: m.ts_resp || 0, usado: false};
+      var tsEnvH = m.ts_envio ? fecha(m.ts_envio) : 0;
+      var item = {ts: fecha(m.iso), tsEnv: tsEnvH, tema: normTema(m.tag || m.tema || t || ""), ts_resp: m.ts_resp || 0, usado: false, msg: m};
+      if(m.clase === "agente" && m.rid){
+        (porRid[m.rid] = porRid[m.rid] || []).push(item);
+      }
       var k = claveMsg(m);
       (porClave[k] = porClave[k] || []).push(item);
+      var kCanon = claveMsgCanon(m);
+      (porClaveCanon[kCanon] = porClaveCanon[kCanon] || []).push(item);
+      if(m.clase === "agente" && tsEnvH > 0 && !m.tarea && !m.vueloProvisional && !esCierreTarea(m.texto)){
+        var secH = Math.round(tsEnvH / 1000);
+        (porEnvio[secH] = porEnvio[secH] || []).push(item);
+      }
       var kc = claveCierreMsg(m);
-      if(kc) (porClave[kc] = porClave[kc] || []).push({ts: item.ts, tema: item.tema, ts_resp: 0, cierre: true, usado: false});
+      if(kc) (porClave[kc] = porClave[kc] || []).push({ts: item.ts, tema: item.tema, ts_resp: 0, cierre: true, usado: false, msg: m});
     }
   }
   function temaCompatibleDedup(hTema, mTema){
     if(!mTema || mTema === AUTO || !hTema || hTema === AUTO) return true;
     return deEstaTab(hTema, mTema) || deEstaTab(mTema, hTema);
+  }
+  function esDerivStub(msgObj){
+    if(!msgObj || msgObj.clase !== "agente") return false;
+    if(msgObj.derivado_a) return true;
+    return !!(R && R.RE_DERIVADO_WEB && R.RE_DERIVADO_WEB.test(String(msgObj.texto || "")));
+  }
+  function consumirDupRid(m){
+    if(!m || m.clase !== "agente" || !m.rid) return false;
+    var cands = porRid[m.rid];
+    if(!cands || !cands.length) return false;
+    var mTema = normTema(m.tag || m.tema || "");
+    for(var i = 0; i < cands.length; i++){
+      var c = cands[i], h = c.msg;
+      if(c.usado || !h || !String(h.texto || "").trim()) continue;
+      if(!temaCompatibleDedup(c.tema, mTema)) continue;
+      c.usado = true;
+      return true;
+    }
+    return false;
   }
   function consumirDup(cands, ts, m, esCierre){
     if(!cands || !cands.length) return false;
@@ -534,15 +616,58 @@ function mezclar(){
     cands[mejor].usado = true;
     return true;
   }
+  function consumirDupEnvio(m, ts){
+    if(!m || m.clase !== "agente" || !m.ts_envio || m.tarea || m.vueloProvisional || esCierreTarea(m.texto)) return false;
+    var tsEnvM = fecha(m.ts_envio);
+    if(!tsEnvM) return false;
+    var sec = Math.round(tsEnvM / 1000);
+    var mTema = normTema(m.tag || m.tema || "");
+    var mCanon = normTextoDedup(m.texto, "agente");
+    if(!mCanon) return false;
+    var mDeriv = esDerivStub(m);
+    var mejor = null, mejorDist = Infinity;
+    for(var off = -2; off <= 2; off++){
+      var cands = porEnvio[sec + off];
+      if(!cands) continue;
+      for(var i = 0; i < cands.length; i++){
+        var c = cands[i], h = c.msg;
+        if(c.usado || !h || h.clase !== "agente" || h.tarea || h.vueloProvisional || esCierreTarea(h.texto)) continue;
+        if(!temaCompatibleDedup(c.tema, mTema)) continue;
+        if(m.nodo && h.nodo && m.nodo !== h.nodo) continue;
+        if(mDeriv !== esDerivStub(h)) continue;
+        if(Math.abs(c.tsEnv - tsEnvM) > 2000) continue;
+        var hCanon = c.canon || (c.canon = normTextoDedup(h.texto, "agente"));
+        if(!hCanon) continue;
+        var coincide = false;
+        if(mCanon.length >= 50000 && hCanon.length >= mCanon.length &&
+           hCanon.indexOf(mCanon.slice(0, mCanon.length - 120)) === 0){
+          coincide = true;
+        } else if(mCanon.length >= 80 && hCanon.length >= 80 && mCanon.slice(0, 80) === hCanon.slice(0, 80)){
+          var esDiffCajaFinal = (mCanon.indexOf("no tengo el texto del draft escrito en esta respuesta") >= 0) ||
+                                (mCanon.indexOf("opcion a:") >= 0 && hCanon.indexOf("opcion a:") >= 0);
+          if(hCanon.length + 300 >= mCanon.length || esDiffCajaFinal) coincide = true;
+        }
+        if(!coincide) continue;
+        var dist = Math.abs(c.ts - ts);
+        if(dist < CERCA && dist < mejorDist){ mejor = c; mejorDist = dist; }
+      }
+    }
+    if(!mejor) return false;
+    mejor.usado = true;
+    return true;
+  }
   var sueltos = ctx.msgsCom.length ? ctx.msgsCom.filter(function(m){
     var ts = fecha(m.iso);
     var mTema = normTema(m.tag || m.tema || "");
     if(S.esCmdClearWeb(m.texto)) return false;
     var cMs = mTema ? S.chatClearMs(mTema) : 0;
     if(cMs > 0 && ts > 0 && ts <= cMs) return false;
+    if(consumirDupRid(m)) return false;
     if(consumirDup(porClave[claveMsg(m)], ts, m, false)) return false;
+    if(consumirDup(porClaveCanon[claveMsgCanon(m)], ts, m, false)) return false;
     var kc = claveCierreMsg(m);
     if(kc && consumirDup(porClave[kc], ts, m, true)) return false;
+    if(consumirDupEnvio(m, ts)) return false;
     return true;
   }) : [];
   if(sueltos.length) listas.push(ordenarCronologico(sueltos));
@@ -1064,6 +1189,8 @@ function cmdAbrir(){
       archivoChat: S.archivoChat,
       mezclar: mezclar,
       claveMsg: claveMsg,
+      claveMsgCanon: claveMsgCanon,
+      normTextoDedup: normTextoDedup,
       dirChat: S.dirChat,
       pedazosFaltan: S.pedazosFaltan,
       juntarPedazos: S.juntarPedazos,

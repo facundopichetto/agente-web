@@ -21,6 +21,7 @@
     var temaCierreTarea = function(m, l){ return ch.temaCierreTarea(m, l); };
     var leerMeta = function(c){ return ch.leerMeta(c); };
     var modeloCorto = function(s){ return ch.modeloCorto(s); };
+    var normTextoDedup = function(t, cl){ return ch.normTextoDedup(t, cl); };
     var filaId = function(f, t){ return ch.filaId(f, t); };
     var mezclar = function(){ return ch.mezclar(); };
     var sinRed = function(){ return ch.sinRed(); };
@@ -153,6 +154,7 @@ function agregar(c, arriba){
     m = {id: c.id, clase: "agente", quien: QUIEN_AGENTE, texto: cuerpo, iso: c.created_at, srv: fecha(c.created_at), tag: tag,
          tema: temaIni, nodo: mm.nodo || null, modelo: mm.modelo ? modeloCorto(mm.modelo) : null,
          ts_envio: mm.envio ? new Date(mm.envio * 1000).toISOString() : null,
+         rid: mm.rid || null,
          duracion_s: mm.dur !== undefined ? mm.dur : null, cuello: mm.cuello || null,
          pregunta: (ultYo && ultYo.texto) || null};
   }else{
@@ -423,40 +425,64 @@ function chatPendiente(){ return chatSello !== chatMezclado; }
 function mezclarSiFalta(){ if(!chatPendiente()) return false; mezclar(); return true; }
 
 var CHAT_CONSERVA = 600;
+function _esPreguntaSintetica(p){
+  var s = String(p || "").trim();
+  return !s || /^\((?:aviso de [fc]laudio|menu de [fc]laudio|turno nocturno|tarea [^:()\s]+:|borrador viejo|caja orden sin toque)/i.test(s);
+}
+function _enriquecerMsgHist(dest, src){
+  if(!dest || !src) return;
+  if(!dest.audio && src.audio) dest.audio = src.audio;
+  if(!dest.audios_seg && src.audios_seg) dest.audios_seg = src.audios_seg;
+  if((!dest.tramos || !dest.tramos.length) && src.tramos && src.tramos.length) dest.tramos = src.tramos;
+  if((!dest.opciones || !dest.opciones.length) && src.opciones && src.opciones.length) dest.opciones = src.opciones;
+  if(!dest.opc_id && src.opc_id) dest.opc_id = src.opc_id;
+  if((!dest.tardes || !dest.tardes.length) && src.tardes && src.tardes.length) dest.tardes = src.tardes;
+  if(!dest.ts_resp && src.ts_resp) dest.ts_resp = src.ts_resp;
+  if(!dest.rid && src.rid) dest.rid = src.rid;
+  if(src.texto && dest.texto && /github\.com\//i.test(src.texto) && !/github\.com\//i.test(dest.texto) &&
+     normTextoDedup(src.texto, src.clase || "") === normTextoDedup(dest.texto, dest.clase || "")){
+    dest.texto = src.texto;
+  }
+}
 function conservarFuera(previas, out, filas){
   previas = previas || [];
   if(!previas.length) return out;
-  var nuevas = {}, nuevasTurno = {};
+  var nuevas = {}, nuevasRid = {}, nuevasCanon = {}, nuevasTurno = {};
   out.forEach(function(m){
     var fk = m.fila || m.id;
     if(fk) nuevas[fk] = m;
-    var bt = m.clase === "yo" ? String(m.texto || "") : String(m.pregunta || "");
-    var btNorm = bt.replace(/\s+/g, " ").trim().toLowerCase();
+    if(m.rid) nuevasRid[(m.clase || "") + "|" + m.rid] = m;
     var tsRef = m.ts_envio || m.iso || "";
-    if(tsRef && btNorm) nuevasTurno[(m.clase || "") + "|" + tsRef + "|" + hashTexto(btNorm)] = m;
+    var txtC = normTextoDedup(m.texto || "", m.clase || "");
+    if(tsRef && txtC) nuevasCanon[(m.clase || "") + "|" + tsRef + "|" + hashTexto(txtC)] = m;
+    var bt = m.clase === "yo" ? String(m.texto || "") : String(m.pregunta || "");
+    if(tsRef && !_esPreguntaSintetica(bt)){
+      var btNorm = normTextoDedup(bt, "yo");
+      if(btNorm) nuevasTurno[(m.clase || "") + "|" + tsRef + "|" + hashTexto(btNorm)] = m;
+    }
   });
   var quedan = previas.filter(function(m){
     if(!m || !m.fila) return false;
-    var hit = nuevas[m.fila];
+    var hit = nuevas[m.fila] || (m.rid ? nuevasRid[(m.clase || "") + "|" + m.rid] : null);
     if(hit){
-      if(!hit.audio && m.audio) hit.audio = m.audio;
-      if(!hit.audios_seg && m.audios_seg) hit.audios_seg = m.audios_seg;
-      if((!hit.tramos || !hit.tramos.length) && m.tramos && m.tramos.length) hit.tramos = m.tramos;
-      if((!hit.opciones || !hit.opciones.length) && m.opciones && m.opciones.length) hit.opciones = m.opciones;
-      if(!hit.opc_id && m.opc_id) hit.opc_id = m.opc_id;
-      if((!hit.tardes || !hit.tardes.length) && m.tardes && m.tardes.length) hit.tardes = m.tardes;
-      if(!hit.ts_resp && m.ts_resp) hit.ts_resp = m.ts_resp;
+      _enriquecerMsgHist(hit, m);
+      return false;
+    }
+    var tsRef = m.ts_envio || m.iso || "";
+    var txtC = normTextoDedup(m.texto || "", m.clase || "");
+    var ck = (tsRef && txtC) ? ((m.clase || "") + "|" + tsRef + "|" + hashTexto(txtC)) : "";
+    if(ck && nuevasCanon[ck]){
+      _enriquecerMsgHist(nuevasCanon[ck], m);
       return false;
     }
     var bt = m.clase === "yo" ? String(m.texto || "") : String(m.pregunta || "");
-    var btNorm = bt.replace(/\s+/g, " ").trim().toLowerCase();
-    var tsRef = m.ts_envio || m.iso || "";
-    var tk = (tsRef && btNorm) ? ((m.clase || "") + "|" + tsRef + "|" + hashTexto(btNorm)) : "";
-    if(tk && nuevasTurno[tk]){
-      var rep = nuevasTurno[tk];
-      if(!rep.audio && m.audio) rep.audio = m.audio;
-      if((!rep.tramos || !rep.tramos.length) && m.tramos && m.tramos.length) rep.tramos = m.tramos;
-      return false;
+    if(tsRef && !_esPreguntaSintetica(bt)){
+      var btNorm = normTextoDedup(bt, "yo");
+      var tk = btNorm ? ((m.clase || "") + "|" + tsRef + "|" + hashTexto(btNorm)) : "";
+      if(tk && nuevasTurno[tk]){
+        _enriquecerMsgHist(nuevasTurno[tk], m);
+        return false;
+      }
     }
     return true;
   });
@@ -564,14 +590,17 @@ function recibirChat(tema, d){
     var derivDe = f.derivado_de ? normTema(f.derivado_de) : null;
     if(derivA) f.audio = null;
     var k = f.ts + "|" + hashTexto(r);
-    if(r && !resp[k]){
+    var kRid = f.rid ? ("rid:" + f.rid) : "";
+    if(r && !resp[k] && (!kRid || !resp[kRid])){
       resp[k] = true;
+      if(kRid) resp[kRid] = true;
       out.push({id: "h:" + fila + ":r", fila: fila + ":r", filaTema: filaTema,
                 clase: "agente", quien: QUIEN_AGENTE, texto: r, iso: f.ts_llegada || f.ts,
                 srv: fecha(f.ts_llegada || f.ts),
                 clave: "r:" + tFila + "|" + (f.ts_llegada || f.ts || "") + "|" + hashTexto(r),
                 tema: tFila, explicito: true, tag: tFila, audio: (esPuente || derivA) ? null : (f.audio || null), nodo: nodo, tarea: f.tarea || null,
                 ts_envio: f.ts || null,
+                rid: f.rid || null,
                 audios_seg: f.audios_seg || null,
                 motor: f.motor || null, effort: f.effort || null, corrio: f.corrio || null,
                 modelo: f.nodo && f.modelo ? modeloCorto(f.modelo) : (f.modelo ? modeloCorto(f.modelo) : null),
@@ -627,9 +656,17 @@ var _derivRefrescadas = {};
 function _claveFilaCruda(f){
   return (f && f.ts ? String(f.ts) : "") + "|" + hashTexto(String((f && f.pregunta) || "") + "\n" + String((f && f.respuesta) || ""));
 }
+function _claveFilaCanon(f){
+  if(!f || !f.ts) return "";
+  var p = normTextoDedup(f.pregunta || "", "yo");
+  var r = normTextoDedup(f.respuesta || "", "agente");
+  return String(f.ts) + "|" + hashTexto(p + "\n" + r);
+}
 function _claveTurnoCruda(f){
-  var p = String((f && f.pregunta) || "").replace(/\s+/g, " ").trim().toLowerCase();
-  return (f && f.ts && p) ? (String(f.ts) + "|" + hashTexto(p)) : "";
+  var raw = String((f && f.pregunta) || "").trim();
+  if(!f || !f.ts || _esPreguntaSintetica(raw)) return "";
+  var p = normTextoDedup(raw, "yo");
+  return p ? (String(f.ts) + "|" + hashTexto(p)) : "";
 }
 function _enriquecerFilaCruda(nueva, vieja){
   if(!nueva || !vieja) return nueva || vieja;
@@ -643,35 +680,51 @@ function _enriquecerFilaCruda(nueva, vieja){
   if(!out.ts_llegada && vieja.ts_llegada) out.ts_llegada = vieja.ts_llegada;
   if(!out.derivado_a && vieja.derivado_a) out.derivado_a = vieja.derivado_a;
   if(!out.derivado_de && vieja.derivado_de) out.derivado_de = vieja.derivado_de;
+  if(!out.rid && vieja.rid) out.rid = vieja.rid;
   return out;
 }
 function mezclarFilasDia(prevFilas, nuevasFilas, desdeLan){
   prevFilas = Array.isArray(prevFilas) ? prevFilas : [];
   nuevasFilas = Array.isArray(nuevasFilas) ? nuevasFilas : [];
   if(!prevFilas.length) return {filas: nuevasFilas.slice(), conservoExtras: false};
-  var porId = {}, porTurno = {}, out = [];
+  var porRid = {}, porId = {}, porCanon = {}, porTurno = {}, out = [];
   nuevasFilas.forEach(function(f){
     if(!f) return;
-    var k = _claveFilaCruda(f), kt = _claveTurnoCruda(f);
+    var k = _claveFilaCruda(f), kc = _claveFilaCanon(f), kt = _claveTurnoCruda(f);
     var copy = Object.assign({}, f);
+    if(copy.rid) porRid[copy.rid] = copy;
     porId[k] = copy;
+    if(kc) porCanon[kc] = copy;
     if(kt) porTurno[kt] = copy;
     out.push(copy);
   });
   var conservoExtras = false;
   prevFilas.forEach(function(pf){
     if(!pf) return;
-    var k = _claveFilaCruda(pf), kt = _claveTurnoCruda(pf);
-    if(porId[k]){
-      var ix = out.indexOf(porId[k]);
-      if(ix >= 0){ out[ix] = _enriquecerFilaCruda(out[ix], pf); porId[k] = out[ix]; }
+    var k = _claveFilaCruda(pf), kc = _claveFilaCanon(pf), kt = _claveTurnoCruda(pf);
+    var hitExacto = porId[k] || null;
+    if(hitExacto){
+      var ix = out.indexOf(hitExacto);
+      if(ix >= 0){
+        var merged = _enriquecerFilaCruda(out[ix], pf);
+        out[ix] = merged;
+        porId[k] = merged;
+        if(merged.rid) porRid[merged.rid] = merged;
+        if(kc) porCanon[kc] = merged;
+        if(kt) porTurno[kt] = merged;
+      }
       return;
     }
-    if(kt && porTurno[kt]){
-      var ix2 = out.indexOf(porTurno[kt]);
+    var hit = (pf.rid && porRid[pf.rid]) || (kc && porCanon[kc]) || (kt && porTurno[kt]) || null;
+    if(hit){
+      var ix2 = out.indexOf(hit);
       if(ix2 >= 0){
-        out[ix2] = desdeLan ? _enriquecerFilaCruda(out[ix2], pf) : _enriquecerFilaCruda(pf, out[ix2]);
-        porTurno[kt] = out[ix2];
+        var prefNueva = desdeLan ? !!String((out[ix2] && out[ix2].respuesta) || "").trim() : !String((pf && pf.respuesta) || "").trim();
+        var merged2 = prefNueva ? _enriquecerFilaCruda(out[ix2], pf) : _enriquecerFilaCruda(pf, out[ix2]);
+        out[ix2] = merged2;
+        if(merged2.rid) porRid[merged2.rid] = merged2;
+        if(kc) porCanon[kc] = merged2;
+        if(kt) porTurno[kt] = merged2;
       }
       return;
     }

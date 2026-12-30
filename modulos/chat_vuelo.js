@@ -384,6 +384,10 @@ function tramoDuplicaCuerpo(tTexto, finalTxt){
   var a = normTramo(aLimp || tTexto), b = normTramo(bLimp || finalTxt);
   if(!a || !b) return false;
   if(a === b) return true;
+  if(typeof ch !== "undefined" && ch && typeof ch.normTextoDedup === "function"){
+    var ac = ch.normTextoDedup(aLimp || tTexto, "agente"), bc = ch.normTextoDedup(bLimp || finalTxt, "agente");
+    if(ac && bc && ac === bc) return true;
+  }
   var sa = opcionesDe(tTexto).cuerpo, sb = opcionesDe(finalTxt).cuerpo;
   var a2 = sa !== null ? normTramo(sa) : a, b2 = sb !== null ? normTramo(sb) : b;
   if(a2 && b2 && a2 === b2) return true;
