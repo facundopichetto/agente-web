@@ -880,6 +880,7 @@ function mirarUnVuelo(v){
   if(!ctx.token && !ctx.apiStub) return;
   var sv2IntM = window.FlosStreamV2 && window.FlosStreamV2.integracion;
   var usaSv2M = !!(sv2IntM && typeof sv2IntM.esActivoPara === "function" && sv2IntM.esActivoPara(kTab));
+  var muxVivo = !!(usaSv2M && sv2IntM && typeof sv2IntM.muxConectado === "function" && sv2IntM.muxConectado());
   if(!usaSv2M && lan.base && v.tema && v.tema !== AUTO && !v.subprocesoEnVuelo) {
     v.subprocesoEnVuelo = true;
     var sSeq = v.subprocesoSeq || 0;
@@ -938,6 +939,10 @@ function mirarUnVuelo(v){
         }
       }).catch(function(){ v.subprocesoEnVuelo = false; });
   }
+  // Con SSE multiplexado vivo ya recibimos eventos en tiempo real de todas las pestañas; consultar estado-*.json
+  // solo cada 4 s como red de seguridad evita saturar el pool de conexiones HTTP/1.1 del navegador.
+  if(muxVivo && !v.listo && !v.turnDoneAt && v.ultEstadoPollTs && (ahoraM - v.ultEstadoPollTs) < 4000) return;
+  v.ultEstadoPollTs = ahoraM;
   var reqEst = (v.estadoReqSeq = (v.estadoReqSeq || 0) + 1);
   crudo("chat/estado-" + v.clave + ".json", v.etag).then(function(r){
     if(vuelos[kTab] !== v || reqEst !== v.estadoReqSeq) return;
@@ -1118,6 +1123,95 @@ function vueloHidratarSiFalta(tema){
   return hidProm;
 }
 
+function vueloDesdeStream(tema, meta){
+  var t = normTema(tema || (meta && meta.pestana) || AUTO);
+  if(!t || t === AUTO || (!ctx.token && !ctx.apiStub)) return false;
+  meta = meta && typeof meta === "object" ? meta : {};
+  var activoM = !!(meta.activo || meta.turno_anterior_activo);
+  var kTab = claveVueloTab(t);
+  var clearMs = (ch && ch.sync && typeof ch.sync.chatClearMs === "function") ? ch.sync.chatClearMs(t) : 0;
+  var iniSec = Number(meta.t_inicio_turno || meta.turno_anterior_inicio || 0);
+  var iniMs = iniSec > 0 ? Math.round(iniSec * 1000) : 0;
+  if(clearMs > 0 && iniMs > 0 && iniMs <= clearMs) return false;
+  var v = vuelos[kTab];
+  if(v){
+    var ahoraU = Date.now();
+    v.sv2 = meta;
+    if(activoM){
+      v.activoReal = true;
+      v.vioActivoSrv = true;
+      v.srvDijoInactivo = false;
+      v.ultAct = ahoraU;
+    }
+    var modU = String(meta.modelo || meta.turno_anterior_modelo || "");
+    if(modU && !v.modelo) v.modelo = modU;
+    if(iniMs > 0) v.inicio = v.inicio ? Math.min(v.inicio, iniMs) : iniMs;
+    if(deEstaTab(v.tema, temaActivo())) pintarVuelo();
+    return true;
+  }
+  if(!activoM) return false;
+  var ahora = Date.now();
+  var ultYo = null, ultRespMs = 0;
+  for(var i = ctx.msgs.length - 1; i >= 0; i--){
+    var m = ctx.msgs[i];
+    if(!m || !deEstaTab(m.tema, t)) continue;
+    if(m.clase === "agente" && !m.vueloProvisional && !m.tarea && !esCierreTarea(m.texto)){
+      var trM = fecha(m.iso) || 0;
+      if(trM > ultRespMs) ultRespMs = trM;
+      continue;
+    }
+    if(m.clase === "yo" && !(esMensajeCaja(m.texto) && ordenCajaMsg(m.texto))){
+      ultYo = m;
+      break;
+    }
+  }
+  if(iniMs > 0 && ultRespMs > iniMs + 2000 && (!ultYo || (fecha(ultYo.iso) || 0) < ultRespMs)) return false;
+  var refMs = ultYo ? ((ultYo.creado && fecha(ultYo.creado)) || fecha(ultYo.iso) || iniMs || ahora) : (iniMs || ahora);
+  var t0 = ultYo ? (fecha(ultYo.iso) || refMs) : (iniMs || ahora);
+  var modIni = String(meta.modelo || meta.turno_anterior_modelo || "");
+  var vNuevo = {
+    id: ultYo ? ultYo.id : ("sv2:" + kTab + ":" + String(meta.ultimo_turno_id || Math.floor(t0 / 1000))),
+    tema: t,
+    iso: (ultYo && ultYo.iso) ? ultYo.iso : new Date(t0).toISOString(),
+    t: t0,
+    inicio: iniMs > 0 ? iniMs : refMs,
+    ultAct: ahora,
+    ultProsaTs: 0,
+    ref: refMs,
+    clave: claveDeTema(t),
+    etag: null,
+    subprocesoSeq: 0,
+    palabra: meta.turno_anterior_activo && !meta.activo
+      ? ("atendiendo turno anterior" + (modIni ? (" · " + modIni) : "") + " (en cola)…")
+      : (modIni ? ("trabajando con " + modIni) : "procesando…"),
+    paso: null,
+    modelo: modIni,
+    sv2: meta,
+    activoReal: true,
+    vioActivoSrv: true,
+    srvDijoInactivo: false,
+    recuperando: false,
+    serverPid: Number(meta.server_pid || 0) || 0,
+    pendientesN: meta.turno_anterior_activo ? 1 : 0,
+    enCola: 0,
+    turnoAnteriorActivo: !!meta.turno_anterior_activo,
+    eta: null,
+    fin: 0,
+    giro: 0,
+    listo: 0,
+    anim: animSpinner(),
+    tramos: []
+  };
+  vuelos[kTab] = vNuevo;
+  sincronizarVueloActivo();
+  asegurarTimersVuelo();
+  if(deEstaTab(vNuevo.tema, temaActivo())){
+    pintarVuelo();
+    if(seguirAlFinal()) alFinal();
+  }
+  return true;
+}
+
     var api = {
       claveEstado: claveEstado,
       coincideAccionVuelo: coincideAccionVuelo,
@@ -1141,6 +1235,7 @@ function vueloHidratarSiFalta(tema){
       vueloActividad: vueloActividad,
       vueloContestado: vueloContestado,
       vueloDe: vueloDe,
+      vueloDesdeStream: vueloDesdeStream,
       vueloExpirarSiCorresponde: vueloExpirarSiCorresponde,
       vueloHidratarSiFalta: vueloHidratarSiFalta,
       vueloInfo: vueloInfo,

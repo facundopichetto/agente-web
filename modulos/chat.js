@@ -1219,6 +1219,7 @@ function cmdAbrir(){
       vueloHidratar: V.vueloHidratarSiFalta,
       vueloExpirarSiCorresponde: V.vueloExpirarSiCorresponde,
       vueloDe: V.vueloDe,
+      vueloDesdeStream: V.vueloDesdeStream,
       vueloTramos: V.vueloTramos,
       vueloMirar: V.vueloMirar,
       vueloActividad: V.vueloActividad,

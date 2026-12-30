@@ -863,11 +863,14 @@
   function connectSSE(opts) {
     var base = String(opts.base || "").replace(/\/+$/, "");
     var token = String(opts.token || "");
-    var pestana = normTab(opts.pestana || "direct");
+    var rawPest = String(opts.pestana || "direct").trim();
+    var isMux = rawPest === "*";
+    var pestana = isMux ? "*" : normTab(rawPest);
     var desde = Number(opts.desde || 0);
     var modo = String(opts.modo || "");
     var desdeTs = Number(opts.desdeTs || 0);
     var snapshot = opts.snapshot !== false;
+    var getSeqs = typeof opts.getSeqs === "function" ? opts.getSeqs : null;
     var onEvent = typeof opts.onEvent === "function" ? opts.onEvent : function () {};
     var onStatus = typeof opts.onStatus === "function" ? opts.onStatus : function () {};
 
@@ -893,24 +896,29 @@
       var payloadStr = dataLines.join("\n");
       try {
         var parsed = JSON.parse(payloadStr);
-        if (evId && !isNaN(Number(evId))) {
-          desde = Math.max(desde, Number(evId));
-        } else if (parsed && parsed.seq) {
-          desde = Math.max(desde, Number(parsed.seq));
+        if (!isMux) {
+          if (evId && !isNaN(Number(evId))) {
+            desde = Math.max(desde, Number(evId));
+          } else if (parsed && parsed.seq) {
+            desde = Math.max(desde, Number(parsed.seq));
+          }
         }
         if (evName === "hello") {
           onStatus("connected", parsed);
           onEvent({ type: "hello", meta: parsed });
         } else if (evName === "snapshot") {
           var evList = Array.isArray(parsed && parsed.events) ? parsed.events : [];
-          for (var si = 0; si < evList.length; si++) {
-            if (evList[si] && evList[si].seq) {
-              desde = Math.max(desde, Number(evList[si].seq));
+          if (!isMux) {
+            for (var si = 0; si < evList.length; si++) {
+              if (evList[si] && evList[si].seq) {
+                desde = Math.max(desde, Number(evList[si].seq));
+              }
             }
           }
           onEvent({
             type: "snapshot",
-            seq: Number((parsed && parsed.seq) || desde || 0),
+            pestana: (parsed && parsed.pestana) ? normTab(parsed.pestana) : "",
+            seq: Number((parsed && parsed.seq) || (isMux ? 0 : desde) || 0),
             meta: (parsed && parsed.meta) || null,
             events: evList
           });
@@ -924,10 +932,17 @@
       if (stopped) return;
       onStatus("connecting");
       controller = typeof AbortController !== "undefined" ? new AbortController() : null;
-      var url = base + "/chat/stream?pestana=" + encodeURIComponent(pestana) + "&desde=" + encodeURIComponent(String(desde));
-      if (modo && desde === 0) url += "&modo=" + encodeURIComponent(modo);
-      if (desdeTs > 0) url += "&desde_ts=" + encodeURIComponent(String(Math.floor(desdeTs)));
-      if (snapshot) url += "&snapshot=1";
+      var url;
+      if (isMux) {
+        url = base + "/chat/stream?pestana=*";
+        var seqsQ = getSeqs ? String(getSeqs() || "") : "";
+        if (seqsQ) url += "&seqs=" + encodeURIComponent(seqsQ);
+      } else {
+        url = base + "/chat/stream?pestana=" + encodeURIComponent(pestana) + "&desde=" + encodeURIComponent(String(desde));
+        if (modo && desde === 0) url += "&modo=" + encodeURIComponent(modo);
+        if (desdeTs > 0) url += "&desde_ts=" + encodeURIComponent(String(Math.floor(desdeTs)));
+        if (snapshot) url += "&snapshot=1";
+      }
       var headers = { "Accept": "text/event-stream" };
       if (token) headers["Authorization"] = "Bearer " + token;
 
@@ -1085,10 +1100,15 @@
 
       var sessionsByTab = {};
       var clearedAtByTab = {};
+      var dismissedTurnByTab = {};
       var currentSessionTab = null;
       var stopTimer = null;
       var sseUnsupported = false;
       var syncing = false;
+      var muxConn = null;
+      var muxBase = "";
+      var muxConnected = false;
+      var muxFallbackSingle = false;
 
       function getVueloInfo(tab) {
         try {
@@ -1159,8 +1179,18 @@
         if (currentSessionTab === k) currentSessionTab = null;
       }
 
+      function stopMuxSSE() {
+        if (muxConn) {
+          try { muxConn.stop(); } catch (e) {}
+          muxConn = null;
+        }
+        muxBase = "";
+        muxConnected = false;
+      }
+
       function stopInlineNow() {
         cancelPendingStop();
+        stopMuxSSE();
         var ks = Object.keys(sessionsByTab);
         for (var i = 0; i < ks.length; i++) destroySession(ks[i]);
         currentSessionTab = null;
@@ -1186,7 +1216,7 @@
         for (var i = 0; i < ks.length; i++) {
           var k = ks[i];
           if (k === activeTabNorm) continue;
-          if (!activos[k]) destroySession(k);
+          if (!activos[k] && !(sessionsByTab[k] && sessionsByTab[k].serverActive)) destroySession(k);
         }
       }
 
@@ -1314,6 +1344,301 @@
         if (sess.minServerTs !== null && ev.ts != null && Number(ev.ts) < sess.minServerTs) return false;
         var clearSec = clearedAtByTab[tab] || 0;
         if (clearSec > 0 && ev.ts != null && Number(ev.ts) <= clearSec) return false;
+        return true;
+      }
+
+      function createTabSession(tab, vid, infoCanonSec, infoRefSec, phaseSeed, modelSeed, serverActive) {
+        var mount = document.createElement("div");
+        mount.className = "sv2-inline";
+        var hist = document.getElementById("hist");
+        var renderer = new StreamRenderer(mount, {
+          inline: true,
+          tab: tab,
+          onTurnDone: function (infoDone) {
+            try {
+              var agTd = window.__agente;
+              if (agTd && typeof agTd.vueloTurnDone === "function") {
+                agTd.vueloTurnDone(tab, infoDone || {});
+              }
+            } catch (e) {}
+          },
+          onScrollNeeded: function () {
+            if (!hist || normTab(activeTab()) !== tab) return;
+            var agSc = window.__agente;
+            if (agSc && typeof agSc.selTxViva === "function" && agSc.selTxViva()) return;
+            if (agSc && typeof agSc.seguirAlFinal === "function") {
+              if (agSc.seguirAlFinal()) hist.scrollTop = hist.scrollHeight;
+              return;
+            }
+            var nearBottom = (hist.scrollHeight - hist.scrollTop - hist.clientHeight) < 120;
+            if (nearBottom) hist.scrollTop = hist.scrollHeight;
+          }
+        });
+        var sess = {
+          tab: tab,
+          vueloId: vid || "",
+          mount: mount,
+          renderer: renderer,
+          conn: null,
+          lastSeq: 0,
+          serverPid: 0,
+          minSeq: null,
+          minServerTs: null,
+          seqResetRetried: false,
+          excludedTurns: {},
+          vueloRefSec: infoCanonSec || infoRefSec || 0,
+          vueloOrigRefSec: infoRefSec || infoCanonSec || 0,
+          activated: true,
+          hasRealEvents: false,
+          serverActive: !!serverActive,
+          lastSeen: Date.now()
+        };
+        sessionsByTab[tab] = sess;
+        renderer.ensureSeedTurn({
+          vueloId: vid || "live",
+          tStart: infoRefSec || infoCanonSec || (Date.now() / 1000),
+          phase: phaseSeed || "conectando…",
+          model: modelSeed || ""
+        });
+        return sess;
+      }
+
+      function isDismissedTurn(tab, turnoId, refSec, curVueloId) {
+        var d = dismissedTurnByTab[tab];
+        if (!d) return false;
+        if (curVueloId && d.vueloId && String(curVueloId) !== String(d.vueloId)) {
+          delete dismissedTurnByTab[tab];
+          return false;
+        }
+        if (turnoId != null && d.turnoId != null) {
+          if (String(turnoId) !== String(d.turnoId)) {
+            delete dismissedTurnByTab[tab];
+            return false;
+          }
+          return true;
+        }
+        if (refSec && d.ts && Number(refSec) > Number(d.ts) + 0.5) {
+          delete dismissedTurnByTab[tab];
+          return false;
+        }
+        return true;
+      }
+
+      function ensureBgSessionFromStream(tab, metaOrEv, isTurnStart) {
+        var t = normTab(tab);
+        if (!t || t === "auto" || !isEnabledForTab(t)) return null;
+        var tid = metaOrEv && (metaOrEv.ultimo_turno_id != null ? metaOrEv.ultimo_turno_id : metaOrEv.turno_id);
+        var refSec = Number((metaOrEv && (metaOrEv.t_inicio_turno || metaOrEv.ts)) || 0);
+        var infPre = getVueloInfo(t);
+        var curVidPre = (infPre && infPre.id) ? String(infPre.id) : "";
+        if (isDismissedTurn(t, tid, refSec, curVidPre)) return null;
+        var clearSec = clearedAtByTab[t] || 0;
+        if (clearSec > 0 && refSec > 0 && refSec <= clearSec) return null;
+        try {
+          var agV = window.__agente;
+          if (agV && typeof agV.vueloDesdeStream === "function") {
+            agV.vueloDesdeStream(t, {
+              pestana: t,
+              activo: metaOrEv ? (metaOrEv.activo !== false) : true,
+              turno_anterior_activo: !!(metaOrEv && metaOrEv.turno_anterior_activo),
+              modelo: (metaOrEv && (metaOrEv.modelo || metaOrEv.model)) || "",
+              effort: (metaOrEv && metaOrEv.effort) || "",
+              ultimo_turno_id: tid,
+              t_inicio_turno: refSec || (Date.now() / 1000),
+              server_pid: (metaOrEv && metaOrEv.server_pid) || 0
+            });
+          }
+        } catch (e) {}
+        var sess = sessionsByTab[t];
+        if (!sess) {
+          var inf = getVueloInfo(t);
+          var vid = (inf && inf.id) ? String(inf.id) : "";
+          var iniS = (inf && inf.inicio) ? Number(inf.inicio) : refSec;
+          var origS = (inf && (inf.ref || inf.t)) ? Number(inf.ref || inf.t) : refSec;
+          sess = createTabSession(
+            t,
+            vid,
+            iniS,
+            origS,
+            (inf && (inf.fase || inf.paso || inf.palabra)) || "procesando…",
+            (metaOrEv && (metaOrEv.modelo || metaOrEv.model)) || (inf && inf.modelo) || "",
+            true
+          );
+        } else {
+          sess.serverActive = true;
+          if (refSec > 0 && (!sess.vueloRefSec || refSec < sess.vueloRefSec)) sess.vueloRefSec = refSec;
+        }
+        return sess;
+      }
+
+      function attachIfActiveTab(tab, sess) {
+        if (!sess || !sess.activated) return;
+        var act = normTab(activeTab());
+        if (act !== tab) return;
+        var curVuelo = document.getElementById("vuelo");
+        if (curVuelo && normTab((curVuelo.dataset && curVuelo.dataset.tema) || act) === tab) {
+          attachSessionMount(curVuelo, sess);
+        }
+      }
+
+      function getMuxSeqsParam() {
+        var parts = [];
+        var ks = Object.keys(sessionsByTab);
+        for (var i = 0; i < ks.length; i++) {
+          var s = sessionsByTab[ks[i]];
+          if (s && s.lastSeq > 0) parts.push(ks[i] + ":" + s.lastSeq);
+        }
+        return parts.join(",");
+      }
+
+      function ensureMuxSSE() {
+        if (muxFallbackSingle || sseUnsupported || urlForceOff) {
+          stopMuxSSE();
+          return false;
+        }
+        var base = getBase();
+        var tok = getToken();
+        var probeTab = normTab(activeTab() || "direct") || "direct";
+        if (!base || !tok || !isEnabledForTab(probeTab)) {
+          stopMuxSSE();
+          return false;
+        }
+        if (muxConn && muxBase === base) return true;
+        stopMuxSSE();
+        muxBase = base;
+        var connRef = null;
+        connRef = connectSSE({
+          base: base,
+          token: tok,
+          pestana: "*",
+          getSeqs: getMuxSeqsParam,
+          onStatus: function (st, helloMeta) {
+            if (muxConn && muxConn !== connRef) return;
+            if (st === "unsupported") {
+              sseUnsupported = true;
+              stopInlineNow();
+              return;
+            }
+            if (st === "connected") {
+              muxConnected = true;
+              if (helloMeta && typeof helloMeta === "object" && !helloMeta.multiplex) {
+                muxFallbackSingle = true;
+                stopMuxSSE();
+                syncVuelo();
+                return;
+              }
+            } else if (st === "reconnecting") {
+              muxConnected = false;
+            }
+            var actS = sessionsByTab[normTab(activeTab())];
+            if (actS && actS.renderer && actS.activated) {
+              actS.renderer.setConnectionState(st);
+            }
+          },
+          onEvent: function (ev) {
+            if (!ev || (muxConn && muxConn !== connRef)) return;
+            if (ev.type === "hello") {
+              var hm = ev.meta || {};
+              if (!hm.multiplex) return;
+              var activosList = Array.isArray(hm.activos) ? hm.activos : [];
+              var mapSrvAct = {};
+              for (var ai = 0; ai < activosList.length; ai++) {
+                var ma = activosList[ai];
+                if (!ma || !ma.pestana) continue;
+                var tA = normTab(ma.pestana);
+                mapSrvAct[tA] = true;
+                var sA = ensureBgSessionFromStream(tA, ma, false);
+                if (sA) {
+                  pauseSessionConn(sA);
+                  aplicarMetaSSE(sA, ma);
+                  attachIfActiveTab(tA, sA);
+                }
+              }
+              var ksAll = Object.keys(sessionsByTab);
+              for (var ki = 0; ki < ksAll.length; ki++) {
+                var kT = ksAll[ki];
+                if (!mapSrvAct[kT] && sessionsByTab[kT]) {
+                  sessionsByTab[kT].serverActive = false;
+                  aplicarMetaSSE(sessionsByTab[kT], {
+                    pestana: kT,
+                    activo: false,
+                    turno_anterior_activo: false,
+                    server_pid: hm.server_pid || 0,
+                    ultimo_seq: (hm.seqs && hm.seqs[kT]) || 0
+                  });
+                }
+              }
+              return;
+            }
+            if (ev.type === "snapshot") {
+              var tabS = normTab(ev.pestana || (ev.meta && ev.meta.pestana) || "");
+              if (!tabS) return;
+              var sessS = ensureBgSessionFromStream(tabS, ev.meta || { pestana: tabS, activo: true }, false);
+              if (!sessS) return;
+              pauseSessionConn(sessS);
+              aplicarMetaSSE(sessS, ev.meta);
+              var snapSeq = Number(ev.seq || 0);
+              if (snapSeq > 0 && sessS.lastSeq > 0 && snapSeq <= sessS.lastSeq) return;
+              var rawList = Array.isArray(ev.events) ? ev.events : [];
+              var aceptados = [];
+              var conProsaSnap = false;
+              var maxSeq = sessS.lastSeq;
+              for (var si = 0; si < rawList.length; si++) {
+                var item = rawList[si];
+                if (!aceptarEventoSSE(sessS, tabS, item)) continue;
+                var iSeq = item.seq != null ? Number(item.seq) : 0;
+                if (iSeq > 0 && iSeq <= maxSeq) continue;
+                if (iSeq > maxSeq) maxSeq = iSeq;
+                if (item.type === "text_delta" && cleanInlineProse(item.text || "")) conProsaSnap = true;
+                aceptados.push(item);
+              }
+              if (snapSeq > maxSeq) maxSeq = snapSeq;
+              sessS.lastSeq = maxSeq;
+              if (!aceptados.length) return;
+              try {
+                var agActS = window.__agente;
+                if (agActS && typeof agActS.vueloActividad === "function") {
+                  agActS.vueloActividad(tabS, conProsaSnap);
+                }
+              } catch (e) {}
+              sessS.hasRealEvents = true;
+              var hasSnapContent = sessS.renderer.applyBatch(aceptados);
+              if (hasSnapContent || sessS.activated) {
+                sessS.activated = true;
+                attachIfActiveTab(tabS, sessS);
+              }
+              return;
+            }
+            var tabE = normTab(ev.pestana || "");
+            if (!tabE) return;
+            var sessE = sessionsByTab[tabE];
+            if (!sessE || ev.type === "turn_start") {
+              if (ev.type === "turn_done" && !sessE) return;
+              sessE = ensureBgSessionFromStream(tabE, ev, ev.type === "turn_start");
+            }
+            if (!sessE) return;
+            pauseSessionConn(sessE);
+            if (!aceptarEventoSSE(sessE, tabE, ev)) return;
+            var evSeq = ev.seq != null ? Number(ev.seq) : 0;
+            if (evSeq > sessE.lastSeq) sessE.lastSeq = evSeq;
+            if (ev.type === "turn_done") sessE.serverActive = false;
+            else sessE.serverActive = true;
+            var conProsa = ev.type === "text_delta" && !!cleanInlineProse(ev.text || "");
+            try {
+              var agAct = window.__agente;
+              if (agAct && typeof agAct.vueloActividad === "function") {
+                agAct.vueloActividad(tabE, conProsa);
+              }
+            } catch (e) {}
+            sessE.hasRealEvents = true;
+            var hasContent = sessE.renderer.handleEvent(ev);
+            if (hasContent || sessE.activated) {
+              sessE.activated = true;
+              attachIfActiveTab(tabE, sessE);
+            }
+          }
+        });
+        muxConn = connRef;
         return true;
       }
 
@@ -1473,29 +1798,37 @@
         if (syncing) return;
         syncing = true;
         try {
+          var usarMux = ensureMuxSSE();
           var vEl = document.getElementById("vuelo");
           var tab = normTab(activeTab());
           pruneInactiveSessions(tab);
 
           if (!vEl || !tab || !canUseLiveV2(tab)) {
             if (vEl && (!tab || !canUseLiveV2(tab))) detachFromVueloEl(vEl);
-            // 6956: al ir a una pestaña sin vuelo activo, pausar SSE de otras pestañas conservando su caché en memoria
-            if (!vEl && currentSessionTab && currentSessionTab !== tab) {
-              pauseOtherSessions("");
+            if (!usarMux) {
+              if (!vEl && currentSessionTab && currentSessionTab !== tab) {
+                pauseOtherSessions("");
+                currentSessionTab = null;
+              } else if (currentSessionTab && sessionsByTab[currentSessionTab] && sessionsByTab[currentSessionTab].conn) {
+                scheduleStop();
+              }
+            } else if (!vEl) {
               currentSessionTab = null;
-            } else if (currentSessionTab && sessionsByTab[currentSessionTab] && sessionsByTab[currentSessionTab].conn) {
-              scheduleStop();
             }
             return;
           }
           cancelPendingStop();
 
           var vid = vEl.dataset ? String(vEl.dataset.vueloId || "") : "";
+          if (vid && vid.indexOf("env:") === 0) {
+            delete dismissedTurnByTab[tab];
+          }
           var info = getVueloInfo(tab);
           var sess = sessionsByTab[tab];
 
-          // Pause SSE on any non-visible tab while KEEPING its rendered DOM + StreamRenderer + lastSeq cached!
-          pauseOtherSessions(tab);
+          if (!usarMux) {
+            pauseOtherSessions(tab);
+          }
 
           var infoIniSec = (info && info.inicio) ? Number(info.inicio) : 0;
           var infoRefSec = (info && (info.ref || info.t)) ? Number(info.ref || info.t) : 0;
@@ -1506,9 +1839,15 @@
             (sess.vueloOrigRefSec > 0 && infoRefSec > 0 && Math.abs(infoRefSec - sess.vueloOrigRefSec) <= 25) ||
             (sess.vueloOrigRefSec > 0 && infoIniSec > 0 && Math.abs(infoIniSec - sess.vueloOrigRefSec) <= 25)
           ));
-          var mismaVuelo = !!(sess && (
+          var esEnvioNuevoPosterior = !!(
+            sess && vid && vid.indexOf("env:") === 0 && sess.vueloId && sess.vueloId !== vid &&
+            sess.vueloId.indexOf("env:") !== 0 && infoRefSec > 0 && sess.vueloOrigRefSec > 0 &&
+            (infoRefSec - sess.vueloOrigRefSec) > 5
+          );
+          var mismaVuelo = !!(sess && !esEnvioNuevoPosterior && (
             !vid || !sess.vueloId || sess.vueloId === vid ||
             sess.vueloId.indexOf("env:") === 0 || vid.indexOf("env:") === 0 ||
+            sess.vueloId.indexOf("sv2:") === 0 || vid.indexOf("sv2:") === 0 ||
             mismaPorTiempo
           ));
 
@@ -1518,7 +1857,7 @@
           }
 
           if (sess) {
-            if (vid && vid !== sess.vueloId && (sess.vueloId.indexOf("env:") === 0 || mismaPorTiempo)) {
+            if (vid && vid !== sess.vueloId && (!sess.vueloId || sess.vueloId.indexOf("env:") === 0 || sess.vueloId.indexOf("sv2:") === 0 || mismaPorTiempo)) {
               sess.vueloId = vid;
             }
             if (infoCanonSec > 0 && (!sess.vueloRefSec || infoCanonSec < sess.vueloRefSec)) {
@@ -1537,40 +1876,11 @@
                 model: info.modelo || ""
               });
             }
-            // Frame-0 synchronous reattach of cached StreamRenderer DOM (0 ms, zero flicker, zero legacy list!)
+            // Frame-0 synchronous reattach of already-rendered StreamRenderer DOM (0 ms, zero network on click!)
             attachSessionMount(vEl, sess);
-            if (!sess.conn) openSessionSSE(sess);
+            if (!usarMux && !sess.conn) openSessionSSE(sess);
             return;
           }
-
-          var mount = document.createElement("div");
-          mount.className = "sv2-inline";
-
-          var hist = document.getElementById("hist");
-          var renderer = new StreamRenderer(mount, {
-            inline: true,
-            tab: tab,
-            onTurnDone: function (infoDone) {
-              try {
-                var agTd = window.__agente;
-                if (agTd && typeof agTd.vueloTurnDone === "function") {
-                  agTd.vueloTurnDone(tab, infoDone || {});
-                }
-              } catch (e) {}
-            },
-            onScrollNeeded: function () {
-              if (!hist) return;
-              // 2026-12-21: respetar seleccion activa (`selTxViva`, orden 1622) y scroll manual (`seguirAlFinal`, orden 1657)
-              var agSc = window.__agente;
-              if (agSc && typeof agSc.selTxViva === "function" && agSc.selTxViva()) return;
-              if (agSc && typeof agSc.seguirAlFinal === "function") {
-                if (agSc.seguirAlFinal()) hist.scrollTop = hist.scrollHeight;
-                return;
-              }
-              var nearBottom = (hist.scrollHeight - hist.scrollTop - hist.clientHeight) < 120;
-              if (nearBottom) hist.scrollTop = hist.scrollHeight;
-            }
-          });
 
           var vueloRefSec = 0;
           try {
@@ -1580,36 +1890,18 @@
             }
           } catch (e) {}
 
-          sess = {
-            tab: tab,
-            vueloId: vid,
-            mount: mount,
-            renderer: renderer,
-            conn: null,
-            lastSeq: 0,
-            serverPid: 0,
-            minSeq: null,
-            minServerTs: null,
-            seqResetRetried: false,
-            excludedTurns: {},
-            vueloRefSec: infoCanonSec || vueloRefSec,
-            vueloOrigRefSec: infoRefSec || vueloRefSec,
-            activated: true,
-            hasRealEvents: false,
-            lastSeen: Date.now()
-          };
-          sessionsByTab[tab] = sess;
+          sess = createTabSession(
+            tab,
+            vid,
+            infoCanonSec || vueloRefSec,
+            infoRefSec || vueloRefSec,
+            (info && (info.fase || info.paso || info.palabra)) || "conectando…",
+            (info && info.modelo) || "",
+            false
+          );
           currentSessionTab = tab;
-
-          // Seed immediately on frame 0 so the legacy .hilo / .cuerpo list NEVER paints for 2 seconds!
-          renderer.ensureSeedTurn({
-            vueloId: vid || "live",
-            tStart: (info && (info.ref || info.t)) ? (info.ref || info.t) : vueloRefSec,
-            phase: (info && (info.fase || info.paso || info.palabra)) || "conectando…",
-            model: (info && info.modelo) || ""
-          });
           attachSessionMount(vEl, sess);
-          openSessionSSE(sess);
+          if (!usarMux) openSessionSSE(sess);
         } finally {
           syncing = false;
         }
@@ -1636,7 +1928,15 @@
       function onStreamNotice(evento, detalle) {
         if (evento === "vuelo-fin") {
           if (detalle) {
-            destroySession(detalle);
+            var kFin = normTab(detalle);
+            var sFin = sessionsByTab[kFin];
+            var tkFin = sFin && sFin.renderer && sFin.renderer.currentTurnKey ? sFin.renderer.turns[sFin.renderer.currentTurnKey] : null;
+            dismissedTurnByTab[kFin] = {
+              vueloId: (sFin && sFin.vueloId) ? String(sFin.vueloId) : "",
+              turnoId: (tkFin && tkFin.lastTurnId != null) ? String(tkFin.lastTurnId) : null,
+              ts: (sFin && sFin.vueloRefSec) ? Number(sFin.vueloRefSec) : (Date.now() / 1000)
+            };
+            destroySession(kFin);
           } else {
             pruneInactiveSessions("");
           }
@@ -1645,7 +1945,21 @@
         }
         // 6949: synchronous frame-0 sync on tab switch or #vuelo render (zero 60ms legacy list flash!)
         if (evento === "vuelo" || evento === "tab" || evento === "lan") {
-          if (evento === "lan" && getBase()) sseUnsupported = false;
+          if (evento === "lan") {
+            if (getBase()) sseUnsupported = false;
+            else stopMuxSSE();
+          }
+          if (evento === "vuelo" && detalle) {
+            var kV = normTab(detalle);
+            var infDet = getVueloInfo(kV);
+            var prevDis = dismissedTurnByTab[kV];
+            if (prevDis && infDet && infDet.id && String(infDet.id) !== String(prevDis.vueloId || "")) {
+              delete dismissedTurnByTab[kV];
+              if (muxConn && !sessionsByTab[kV]) {
+                stopMuxSSE();
+              }
+            }
+          }
           if (syncTimer) { clearTimeout(syncTimer); syncTimer = null; }
           runBoardSync();
           return;
@@ -1680,13 +1994,14 @@
         esActivoPara: function (tab) { return canUseLiveV2(tab); },
         tieneSesion: function (tab) { return !!sessionsByTab[normTab(tab || activeTab())]; },
         sesionesActivas: function () { return Object.keys(sessionsByTab); },
+        muxConectado: function () { return !!(muxConn && muxConnected); },
         estadoTab: function (tab) {
           var s = sessionsByTab[normTab(tab || activeTab())];
           if (!s) return null;
           return {
             tab: s.tab, vueloId: s.vueloId, lastSeq: s.lastSeq,
             activated: s.activated, hasRealEvents: s.hasRealEvents,
-            conectado: !!s.conn,
+            conectado: !!(s.conn || (muxConn && muxConnected)),
             tools: s.renderer && s.renderer.currentTurnKey && s.renderer.turns[s.renderer.currentTurnKey]
               ? s.renderer.turns[s.renderer.currentTurnKey].toolOrder.length : 0
           };

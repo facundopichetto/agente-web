@@ -113,7 +113,7 @@ var lan = {base: null, via: "buzón", ult: 0, probando: null, fallas: 0};
 // {chat-celu-instantaneo} (facundo, 2026-11-26): el server avisa por long-poll (`GET /chat/novedades`) apenas entra un
 // mensaje por `/msg` o cambia una charla; el board lo pinta en el acto en vez de esperar al tick de 30 s o a que el
 // mensaje suba al buzon (que ocurria DESPUES de la respuesta). `lidsPropios` = lo que mande yo: ya esta pintado.
-var nov = {seq: null, sello: null, ctl: null, on: false, gen: 0, falla: 0, apagadoHasta: 0}, lidsPropios = {};
+var nov = {seq: null, fseq: null, sello: null, ctl: null, on: false, gen: 0, falla: 0, apagadoHasta: 0}, lidsPropios = {};
 var lanMsgs = {};          // lid -> true: salio por la lan, su copia del buzon no se pinta dos veces
 var lanStub = null;        // `prueba_web_tabs` simula el endpoint vivo o caido
 function lanFetch(url, opts){
@@ -172,7 +172,7 @@ function lanPoner(x){
     Object.keys(_ctx.vuelos).forEach(function(k){ if(_ctx.vuelos[k]) _ctx.vuelos[k].etag = null; });
     lan.sinGithub = false;
   }
-  if(antes !== lan.base){ novedadesParar(); nov.seq = null; nov.sello = null; }
+  if(antes !== lan.base){ novedadesParar(); nov.seq = null; nov.fseq = null; nov.sello = null; }
   if(lan.base) novedadesArrancar();
   pintarVia();
   if(lan.base && antes !== lan.base) clonPendFlush().then(clonesPedir, clonesPedir);
@@ -471,7 +471,7 @@ function tick(){
   // el daemon publica `widgets.json` cada 60 s (`widgets_web`), pedir cada 10 s traia el mismo archivo.
   // al abrir o volver al foco se sincroniza aparte, asi que el celu no ve datos viejos por esto.
   var cada = document.hidden ? 120000 : 30000;
-  var cadaChat = hayVuelos() ? 5000 : (!document.hidden && !nov.on ? Math.min(cada, 10000) : cada);   // {chat-render-instantaneo}: con un vuelo la charla se baja seguido, a la vista o no
+  var cadaChat = (lan.base && nov.on) ? cada : (hayVuelos() ? 5000 : (!document.hidden && !nov.on ? Math.min(cada, 10000) : cada));   // con push LAN vivo (/chat/novedades + fdesde), las filas llegan al instante sin pollear todas las pestañas cada 5 s
   if(Date.now() - widUlt > cada){
     cargarWidgets().catch(function(e){
       if(errRed(e) || sinRed()) fallaRed("widgets", e);   // 4218: sin red la caja no dice `Failed to fetch` en rojo

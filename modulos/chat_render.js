@@ -596,6 +596,90 @@ function podarNodoCache(){
   }
 }
 
+// Precalentado DOM en idle para pestañas en background: al tocar una pestaña `nodoCache` ya tiene sus nodos listos (0 red, ~1 ms).
+var _precalCola = [], _precalTimer = null;
+function _precalProgramar(demoraMs){
+  if(!_precalCola.length || _precalTimer) return;
+  var ric = root && root.requestIdleCallback;
+  if(!demoraMs && typeof ric === "function"){
+    var idIdle = ric.call(root, function(dl){
+      _precalTimer = null;
+      _precalPaso(dl);
+    }, {timeout: 300});
+    _precalTimer = {idle: idIdle, tId: 0};
+  } else {
+    _precalTimer = {idle: 0, tId: setTimeout(function(){ _precalTimer = null; _precalPaso(null); }, demoraMs || 24)};
+  }
+}
+function _precalPaso(deadline){
+  if(!_precalCola.length) return;
+  if(document.hidden || _hidratarPend || selTxViva() || (typeof ctx.gestoVivo === "function" && ctx.gestoVivo())){
+    _precalProgramar(80);
+    return;
+  }
+  var t0 = ahoraMs(), presupuestoMs = 3.5, construidos = 0, act = normTema(temaActivo());
+  while(_precalCola.length && construidos < 8 && (ahoraMs() - t0) < presupuestoMs){
+    if(deadline && typeof deadline.timeRemaining === "function" && deadline.timeRemaining() < 1 && construidos > 0) break;
+    var tab = _precalCola[0];
+    if(!tab || tab === AUTO || tab === act){
+      _precalCola.shift();
+      continue;
+    }
+    var visTab = [];
+    for(var i = ctx.msgs.length - 1; i >= 0 && visTab.length < RENDER_VENTANA_INICIAL; i--){
+      var m = ctx.msgs[i];
+      if(m && deEstaTab(m.tema, tab) && !(m.clase === "yo" && esMensajeCaja(m.texto))) visTab.push(m);
+    }
+    var faltoEnTab = false, prevRend = ctx.renderando;
+    ctx.renderando = true;
+    try{
+      for(var j = 0; j < visTab.length; j++){
+        var mj = visTab[j], k = claveNodo(mj), f = firmaMsg(mj), n = nodoCache[k];
+        if(n && n.dataset.firma === f){
+          n.__msg = mj;
+          continue;
+        }
+        if(construidos >= 8 || (ahoraMs() - t0) >= presupuestoMs){
+          faltoEnTab = true;
+          break;
+        }
+        var nuevoN = nodoMsg(mj);
+        nuevoN.dataset.clave = k;
+        nuevoN.dataset.firma = f;
+        nuevoN.__visto = ahoraMs();
+        nodoCache[k] = nuevoN;
+        construidos++;
+      }
+    } finally {
+      ctx.renderando = prevRend;
+    }
+    if(!faltoEnTab) _precalCola.shift();
+    else break;
+  }
+  if(construidos > 0) podarNodoCache();
+  if(_precalCola.length) _precalProgramar(0);
+}
+function precalentarTab(tema){
+  var t = normTema(tema || "");
+  if(!t || t === AUTO || t === normTema(temaActivo())) return;
+  var ix = _precalCola.indexOf(t);
+  if(ix >= 0) _precalCola.splice(ix, 1);
+  _precalCola.unshift(t);
+  if(_precalCola.length > 24) _precalCola.length = 24;
+  _precalProgramar(0);
+}
+function precalentarDomPestanas(temas){
+  var listaT = Array.isArray(temas) ? temas : (ctx.tabs || []);
+  var act = normTema(temaActivo());
+  for(var i = listaT.length - 1; i >= 0; i--){
+    var t = normTema(listaT[i]);
+    if(!t || t === AUTO || t === act) continue;
+    if(_precalCola.indexOf(t) < 0) _precalCola.push(t);
+  }
+  if(_precalCola.length > 24) _precalCola.length = 24;
+  _precalProgramar(16);
+}
+
 // registro de salidas (qd3d)
 var REG_SAL_TOPE = 120, REG_SAL_LS = "agente_reg_salidas", regSalidas = [], regTabVista = null;
 function regOrigen(){
@@ -900,6 +984,8 @@ function sistema(t, clase){
       nodoMsg: nodoMsg,
       pintarMsg: pintarMsg,
       podarNodoCache: podarNodoCache,
+      precalentarDomPestanas: precalentarDomPestanas,
+      precalentarTab: precalentarTab,
       RE_DERIVADO_WEB: RE_DERIVADO_WEB,
       registroBorrar: function(){ regSalidas = []; regTabVista = null; try{ localStorage.removeItem(REG_SAL_LS); }catch(x){} },
       registroSalidas: function(){ return JSON.parse(JSON.stringify(regSalidas)); },

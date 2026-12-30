@@ -2087,6 +2087,10 @@
       "motor": "gemini-4-neon",
       "modelo": "gemini-4-neon"
     },
+    "direct#4": {
+      "motor": "gemini-4-neon",
+      "modelo": "gemini-4-neon"
+    },
     "flos": {
       "motor": "agy",
       "modelo": "agy"
@@ -2110,8 +2114,7 @@
     },
     "personal": {
       "motor": "agy",
-      "modelo": "gemini-4-neon",
-      "effort": "high"
+      "modelo": "agy"
     },
     "plata": {
       "motor": "agy",
@@ -2132,7 +2135,8 @@
     },
     "tinder": {
       "motor": "agy",
-      "modelo": "agy"
+      "modelo": "gemini-4-neon",
+      "effort": "high"
     }
   },
   "modelos_agy": {
