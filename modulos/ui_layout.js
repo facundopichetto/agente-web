@@ -699,7 +699,8 @@ function recibirVistas(rem){
 var anclaFija = null,     // el ancla de antes del relayout (rafaga de resize, girar, swap de css)
     anclaUlt = null,      // la ultima medicion buena: un `resize` llega DESPUES del reflow, tarde para medir
     anclaGeo = null,      // la forma del scroller cuando se midio (`ancho x alto`)
-    anclaTimer = null;
+    anclaTimer = null,
+    anclaGen = 0;         // invalida timers post-layout si el usuario ya scrolleo manualmente
 function anclaForma(){ return hist ? hist.clientWidth + "x" + hist.clientHeight : ""; }
 // 1813: se mide en el acto (no en un `requestAnimationFrame`) y por busqueda binaria: los mensajes van en
 // orden, asi que con ~7 mediciones alcanza aunque la charla tenga cientos. medir en un rAF llegaba tarde
@@ -750,12 +751,13 @@ function anclaSoltar(){
   var a = anclaFija;
   anclaFija = null;
   if(!a) return false;
+  var gen = ++anclaGen;
   anclaPoner(a);
   // post-layout por las dos vias: el rAF doble (lo normal) y un timer, porque una pestaña que no esta
   // dibujando (celu con la pantalla apagada, board de fondo) no corre ningun rAF hasta que vuelve
-  requestAnimationFrame(function(){ requestAnimationFrame(function(){ anclaPoner(a); }); });
-  setTimeout(function(){ anclaPoner(a); }, 60);
-  setTimeout(function(){ anclaPoner(a); }, 240);
+  requestAnimationFrame(function(){ requestAnimationFrame(function(){ if(gen === anclaGen) anclaPoner(a); }); });
+  setTimeout(function(){ if(gen === anclaGen) anclaPoner(a); }, 60);
+  setTimeout(function(){ if(gen === anclaGen) anclaPoner(a); }, 240);
   return true;
 }
 // el ancla de AHORA, medida mientras nadie mueve nada: un `resize` llega despues del reflow y ahi ya no
@@ -768,6 +770,7 @@ function anclaMirar(){
   if(anclaFija || aplicandoVista) return;
   var g = anclaForma();
   if(anclaUlt && anclaGeo !== null && g !== anclaGeo){ anclaGeo = g; anclaRelayout(); return; }
+  anclaGen++;
   anclaGeo = g;
   var m = anclaMedir();
   if(m) anclaUlt = m;

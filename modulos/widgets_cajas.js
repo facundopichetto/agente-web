@@ -29,17 +29,8 @@ function kilo(n){ return U.kilo(n); }
 function clasePct(p){ return U.clasePct(p); }
 function bar(p, ancho){ return U.bar(p, ancho); }
 function horaLocal(iso){ return U.horaLocal(iso); }
-// duracion compacta, la misma que `chat_estado.fmt_tiempo` (inline por compatibilidad con eval aislado en prueba_web)
-function fmtTiempo(s){
-  if(s === null || s === undefined || s === "" || isNaN(+s)) return "";
-  var n = Math.round(+s), signo = n < 0 ? "+" : "";
-  n = Math.abs(n);
-  var h = Math.floor(n / 3600), m = Math.floor(n % 3600 / 60), seg = n % 60, p = [];
-  if(h) p.push(h + "h");
-  if(m) p.push(m + "m");
-  if(seg || !(h || m)) p.push(seg + "s");
-  return signo + p.join(" ");
-}
+// duracion compacta: fuente unica en web/modulos/utils.js (`U.fmtTiempo`)
+var fmtTiempo = U.fmtTiempo;
 function haceSeg(s){ return U.haceSeg(s); }
 function pad(t, n, der){
   t = String(t === null || t === undefined ? "" : t);
