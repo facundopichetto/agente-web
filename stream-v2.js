@@ -141,6 +141,11 @@
       var corto = shortFileLabel(label, url);
       return corto ? stash("<code>" + corto + "</code>") : _;
     });
+    // 1c. Links markdown a archivos truncados sin cerrar [nombre](file:///... -> chip limpio con la etiqueta
+    out = out.replace(/\[([^\]\n]+)\]\(\s*file:\/\/[^\s)]*(?=\s|$)/gi, function (_, label) {
+      var corto = shortFileLabel(label, "");
+      return corto ? stash("<code>" + corto + "</code>") : _;
+    });
     out = out.replace(/\bfile:\/\/[^\s<>"')]+/gi, function (url) {
       var corto = shortFileLabel("", url);
       return corto ? stash("<code>" + corto + "</code>") : url;

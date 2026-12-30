@@ -967,6 +967,7 @@ function costos(l){ return U.costos(l); }
 // ## titulos magenta, tablas con cabecera y filas alternadas, --- verde tenue, [tag] verde,
 // ORDEN:/PROPUESTA: amarillo. el texto ya viene escapado: aca solo se agregan spans.
 var RE_LINK_FILE_WEB = /`?\[([^\]\n]*)\]\(\s*file:\/\/([^)\s]+)\s*\)`?/gi;
+var RE_LINK_FILE_TRUNC_WEB = /`?\[([^\]\n]+)\]\(\s*file:\/\/[^\s)]*(?=\s|$)/gi;
 var RE_URL_FILE_WEB = /`?file:\/\/(\/[^\s)>\]`"&]+)`?/gi;
 function nombreCortoArchivoWeb(ruta){
   var limpia = String(ruta || "").split("#")[0].split("?")[0].replace(/\/+$/, "");
@@ -983,6 +984,15 @@ function limpiarLinksArchivoLineaWeb(l){
     var corto = nombreCortoArchivoWeb(ruta);
     var elegido = (etqLimpia.length >= 2 && etqLimpia.indexOf("/") < 0 &&
                    etqLimpia.toLowerCase().indexOf("file:") < 0 && !/\s/.test(etqLimpia)) ? etqLimpia : corto;
+    return elegido ? "`" + elegido + "`" : m0;
+  });
+  s = s.replace(RE_LINK_FILE_TRUNC_WEB, function(m0, etq, off, str){
+    if(off > 0 && str.charAt(off - 1) === "!") return m0;
+    var etqLimpia = String(etq || "").trim().replace(/^`+|`+$/g, "").trim()
+      .replace(/(?:#L\d+(?:-L?\d+)?|:\d+(?:-\d+)?)$/i, "").trim();
+    var elegido = (etqLimpia.length >= 2 && etqLimpia.indexOf("/") < 0 &&
+                   etqLimpia.toLowerCase().indexOf("file:") < 0 && !/\s/.test(etqLimpia))
+      ? etqLimpia : nombreCortoArchivoWeb(etqLimpia);
     return elegido ? "`" + elegido + "`" : m0;
   });
   return s.replace(RE_URL_FILE_WEB, function(m0, ruta){

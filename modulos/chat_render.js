@@ -177,7 +177,8 @@ function nodoMsg(m){
       tt.push(t);
     });
     if(tt.some(function(t){ return tipoTramo(t) === "texto"; })){
-      while(tt.length && tipoTramo(tt[tt.length - 1]) === "paso" && tt[tt.length - 1].etapa === "respondiendo"){
+      while(tt.length && tipoTramo(tt[tt.length - 1]) === "paso"
+            && (tt[tt.length - 1].etapa === "respondiendo" || tt[tt.length - 1].etapa === "calculando" || tt[tt.length - 1].etapa === "calculando_con")){
         tt.pop();
       }
     }
