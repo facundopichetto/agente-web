@@ -85,6 +85,71 @@ function bajarLocal(src){
       .then(function(r){ if(!r.ok) throw new Error("http " + r.status); return r.blob(); });
   });
 }
+
+// Descarga autenticada en 1 click de archivos entregables (`archivo/<hash>-<nombre>` o `archivo-local`)
+// via LAN, Tailscale o nube Caddy (`Authorization: Bearer <token>` -> Blob -> `<a download>`).
+var ultDescargaArchivo = null;
+function _marcarEstadoArchivo(el, clase, txtSt, limpiarMs){
+  if(!el || !el.classList) return;
+  el.classList.remove("bajando", "ok", "err");
+  if(clase) el.classList.add(clase);
+  if(txtSt) el.dataset.st = txtSt;
+  else delete el.dataset.st;
+  clearTimeout(el.__archT);
+  if(limpiarMs > 0){
+    el.__archT = setTimeout(function(){
+      el.classList.remove("bajando", "ok", "err");
+      delete el.dataset.st;
+    }, limpiarMs);
+  }
+}
+function bajarArchivo(elOrRuta){
+  var el = (elOrRuta && elOrRuta.nodeType === 1) ? elOrRuta : null;
+  var ruta = el ? (el.dataset.archivo || "") : (typeof elOrRuta === "string" ? elOrRuta : "");
+  var rutaLocal = el ? (el.dataset.archivoLocal || "") : "";
+  var nomDef = (el && el.dataset.nombre) || U.nombreArchivoLimpio(ruta || rutaLocal, "archivo");
+  if(!ruta && !rutaLocal) return Promise.reject(new Error("sin archivo"));
+  if(el && el.dataset.bajando === "1") return Promise.resolve({ok: false, motivo: "en curso"});
+  if(el){
+    el.dataset.bajando = "1";
+    _marcarEstadoArchivo(el, "bajando", "bajando...", 0);
+  }
+  return esperarLanAdjunto(true).then(function(){
+    if(!ctx.lan.base || !ctx.token) throw new Error("sin conexión al server");
+    var url = ruta
+      ? (ctx.lan.base + "/" + ruta.replace(/^\/+/, ""))
+      : (ctx.lan.base + "/archivo-local?ruta=" + encodeURIComponent(rutaLocal) + "&tema=" + encodeURIComponent(temaActivo() || ""));
+    return lanFetch(url, {headers: {"authorization": "Bearer " + ctx.token}, cache: "no-store"});
+  }).then(function(r){
+    if(!r || !r.ok) throw new Error("http " + (r ? r.status : 0));
+    var hdrNom = (r.headers && typeof r.headers.get === "function") ? r.headers.get("x-archivo-nombre") : "";
+    var nom = (hdrNom || nomDef || "archivo").replace(/[\/\\]/g, "_");
+    return r.blob().then(function(b){ return {blob: b, nombre: nom}; });
+  }).then(function(res){
+    var objUrl = URL.createObjectURL(res.blob);
+    var a = document.createElement("a");
+    a.href = objUrl;
+    a.download = res.nombre;
+    a.style.display = "none";
+    document.body.appendChild(a);
+    try{ a.click(); } finally { document.body.removeChild(a); }
+    setTimeout(function(){ try{ URL.revokeObjectURL(objUrl); }catch(x){} }, 60000);
+    ultDescargaArchivo = {ok: true, nombre: res.nombre, bytes: res.blob ? res.blob.size : 0, ruta: ruta || rutaLocal};
+    if(el){
+      delete el.dataset.bajando;
+      _marcarEstadoArchivo(el, "ok", "bajado", 2500);
+    }
+    return ultDescargaArchivo;
+  }).catch(function(e){
+    var msg = (e && e.message) ? String(e.message) : "error";
+    ultDescargaArchivo = {ok: false, nombre: nomDef, error: msg, ruta: ruta || rutaLocal};
+    if(el){
+      delete el.dataset.bajando;
+      _marcarEstadoArchivo(el, "err", "error: " + msg, 4000);
+    }
+    return ultDescargaArchivo;
+  });
+}
 var IMG_REINTENTOS_MS = E.IMG_REINTENTOS_MS;
 function cargarSpanImagen(sp, forzarLan){
   if(!sp || sp.querySelector("img") || sp.dataset.cargando === "1") return;
@@ -2099,6 +2164,13 @@ document.addEventListener("paste", function(e){
     return false;
   }
 })();
+document.addEventListener("click", function(e){
+  var t = e.target && e.target.closest ? e.target.closest("a.arch-dl[data-archivo],a.arch-dl[data-archivo-local]") : null;
+  if(!t) return;
+  e.preventDefault();
+  e.stopPropagation();
+  bajarArchivo(t);
+});
     }
 
     var _mod = {
@@ -2108,6 +2180,7 @@ document.addEventListener("paste", function(e){
       audSegsPoner: audSegsPoner,
       audioEnCamino: audioEnCamino,
       audiosDeMsg: audiosDeMsg,
+      bajarArchivo: bajarArchivo,
       bajarImagen: bajarImagen,
       bytesAb64: bytesAb64,
       cargarAudios: cargarAudios,
@@ -2137,6 +2210,10 @@ document.addEventListener("paste", function(e){
         audioEnCamino: audioEnCamino
 ,
         verImagen: verImagen
+,
+        bajarArchivo: bajarArchivo
+,
+        ultDescargaArchivo: function(){ return ultDescargaArchivo; }
 ,
         srcBuzon: srcBuzon
 ,

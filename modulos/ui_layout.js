@@ -969,6 +969,7 @@ function costos(l){ return U.costos(l); }
 var RE_LINK_FILE_WEB = /`?\[([^\]\n]*)\]\(\s*file:\/\/([^)\s]+)\s*\)`?/gi;
 var RE_LINK_FILE_TRUNC_WEB = /`?\[([^\]\n]+)\]\(\s*file:\/\/[^\s)]*(?=\s|$)/gi;
 var RE_URL_FILE_WEB = /`?file:\/\/(\/[^\s)>\]`"&]+)`?/gi;
+var RE_EXT_ENTREGA_WEB = /\.(?:tar\.gz|csv|tsv|xlsx?|ods|pdf|docx?|pptx?|zip|tgz|rtf|ics|vcf|eml)$/i;
 function nombreCortoArchivoWeb(ruta){
   var limpia = String(ruta || "").split("#")[0].split("?")[0].replace(/\/+$/, "");
   var partes = limpia.split("/");
@@ -979,11 +980,15 @@ function limpiarLinksArchivoLineaWeb(l){
   if(s.indexOf("file://") < 0) return s;
   s = s.replace(RE_LINK_FILE_WEB, function(m0, etq, ruta, off, str){
     if(off > 0 && str.charAt(off - 1) === "!") return m0;
+    var rutaLimpia = String(ruta || "").split("#")[0].split("?")[0];
     var etqLimpia = String(etq || "").trim().replace(/^`+|`+$/g, "").trim()
       .replace(/(?:#L\d+(?:-L?\d+)?|:\d+(?:-\d+)?)$/i, "").trim();
-    var corto = nombreCortoArchivoWeb(ruta);
+    var corto = nombreCortoArchivoWeb(rutaLimpia);
     var elegido = (etqLimpia.length >= 2 && etqLimpia.indexOf("/") < 0 &&
                    etqLimpia.toLowerCase().indexOf("file:") < 0 && !/\s/.test(etqLimpia)) ? etqLimpia : corto;
+    if(rutaLimpia && rutaLimpia.charAt(0) === "/" && RE_EXT_ENTREGA_WEB.test(rutaLimpia)){
+      return "[" + (elegido || corto) + "](archivo-local:" + rutaLimpia + ")";
+    }
     return elegido ? "`" + elegido + "`" : m0;
   });
   s = s.replace(RE_LINK_FILE_TRUNC_WEB, function(m0, etq, off, str){
@@ -996,7 +1001,11 @@ function limpiarLinksArchivoLineaWeb(l){
     return elegido ? "`" + elegido + "`" : m0;
   });
   return s.replace(RE_URL_FILE_WEB, function(m0, ruta){
-    var corto = nombreCortoArchivoWeb(ruta);
+    var rutaLimpia = String(ruta || "").split("#")[0].split("?")[0];
+    var corto = nombreCortoArchivoWeb(rutaLimpia);
+    if(rutaLimpia && RE_EXT_ENTREGA_WEB.test(rutaLimpia)){
+      return "[" + corto + "](archivo-local:" + rutaLimpia + ")";
+    }
     return corto ? "`" + corto + "`" : m0;
   });
 }

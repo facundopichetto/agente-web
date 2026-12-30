@@ -270,11 +270,27 @@
 
   // ---------- urls, markdown-lite, rutas y tablas puras ----------
   var RE_MDLINK = /\[([^\]\n]+)\]\(\s*(https?:\/\/[^)\s]+)\s*\)/g;
+  var RE_MDARCH = /\[([^\]\n]+)\]\(\s*(archivo\/[\w][\w.@%+=-]{0,200})\s*\)/g;
+  var RE_MDARCH_LOCAL = /\[([^\]\n]+)\]\(\s*archivo-local:(\/[^)\s]+)\s*\)/g;
   var RE_URL = /(https?:\/\/[^\s<>"'`]+)/g;
+
+  function nombreArchivoLimpio(ruta, fallback) {
+    var b = String(ruta || "").split("?")[0].split("#")[0].split("/").pop() || "";
+    var m = /^[0-9a-f]{12}-(.+)$/i.exec(b);
+    return (m && m[1]) || b || String(fallback || "archivo");
+  }
 
   function unLink(u, texto) {
     return '<a href="' + String(u).replace(/"/g, "&quot;") + '" target="_blank" rel="noopener">' +
            (texto === undefined ? u : texto) + "</a>";
+  }
+
+  function unArchivoLink(ruta, texto, esLocal) {
+    var nom = nombreArchivoLimpio(ruta, texto);
+    var etq = (texto === undefined || texto === "") ? nom : texto;
+    var attr = esLocal ? 'data-archivo-local="' + att(ruta) + '"' : 'data-archivo="' + att(ruta) + '"';
+    return '<a href="#descargar" class="arch-dl" ' + attr + ' data-nombre="' + att(nom) +
+           '" title="descargar ' + att(nom) + '">\u2b07 ' + etq + "</a>";
   }
 
   function enlaces(l) {
@@ -283,6 +299,14 @@
     var hechos = [];
     var x = String(l).replace(RE_MDLINK, function (m0, texto, u) {
       hechos.push(unLink(u, texto));
+      return "\u0002" + (hechos.length - 1) + "\u0002";
+    });
+    x = x.replace(RE_MDARCH, function (m0, texto, ruta) {
+      hechos.push(unArchivoLink(ruta, texto, false));
+      return "\u0002" + (hechos.length - 1) + "\u0002";
+    });
+    x = x.replace(RE_MDARCH_LOCAL, function (m0, texto, ruta) {
+      hechos.push(unArchivoLink(ruta, texto, true));
       return "\u0002" + (hechos.length - 1) + "\u0002";
     });
     x = x.replace(RE_URL, function (u) {
@@ -475,8 +499,12 @@
     diasAccionDe: diasAccionDe,
     firmaEstado: firmaEstado,
     RE_MDLINK: RE_MDLINK,
+    RE_MDARCH: RE_MDARCH,
+    RE_MDARCH_LOCAL: RE_MDARCH_LOCAL,
     RE_URL: RE_URL,
+    nombreArchivoLimpio: nombreArchivoLimpio,
     unLink: unLink,
+    unArchivoLink: unArchivoLink,
     enlaces: enlaces,
     costos: costos,
     srcBuzon: srcBuzon,

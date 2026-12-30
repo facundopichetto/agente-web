@@ -1183,6 +1183,22 @@
   .msg .cuerpo a{color:var(--cian);text-decoration:none;border-bottom:1px dotted #1f3a44;
                  overflow-wrap:anywhere;word-break:break-all}
   .msg .cuerpo a:active{color:var(--verde)}
+  /* archivos entregables descargables en 1 click (CSV/XLSX/PDF/ZIP) */
+  .msg .cuerpo a.arch-dl,#notimodal .nmtexto a.arch-dl{
+    display:inline-flex;align-items:center;gap:4px;padding:1px 7px;margin:1px 2px;
+    border:1px solid #1f4f5c;border-radius:4px;background:rgba(34,211,238,.08);
+    color:var(--cian);text-decoration:none;word-break:normal;overflow-wrap:anywhere;
+    cursor:pointer;vertical-align:baseline
+  }
+  .msg .cuerpo a.arch-dl:hover,#notimodal .nmtexto a.arch-dl:hover{
+    border-color:var(--verde);color:var(--verde);background:rgba(57,255,20,.10)
+  }
+  .msg .cuerpo a.arch-dl.bajando,#notimodal .nmtexto a.arch-dl.bajando{opacity:.7;cursor:wait}
+  .msg .cuerpo a.arch-dl.ok,#notimodal .nmtexto a.arch-dl.ok{border-color:var(--verde);color:var(--verde)}
+  .msg .cuerpo a.arch-dl.err,#notimodal .nmtexto a.arch-dl.err{border-color:var(--rojo);color:var(--rojo)}
+  .msg .cuerpo a.arch-dl[data-st]::after,#notimodal .nmtexto a.arch-dl[data-st]::after{
+    content:" · " attr(data-st);font-size:12px;opacity:.85
+  }
   .cuerpo .tcab{color:var(--magenta);font-weight:600}          /* cabecera de tabla */
   .cuerpo .tsep{color:var(--linea-clara)}                      /* |---|---| */
   .cuerpo .tfila{color:var(--blanco)}

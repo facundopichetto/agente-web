@@ -2041,9 +2041,8 @@
   },
   "ultimos": {
     "awtomic": {
-      "motor": "agy",
-      "modelo": "gemini-4-neon",
-      "effort": "high"
+      "motor": "claude",
+      "modelo": "pro"
     },
     "awtomic#100": {
       "motor": "claude",
@@ -2092,8 +2091,8 @@
       "modelo": "gemini-4-neon"
     },
     "flos": {
-      "motor": "agy",
-      "modelo": "agy"
+      "motor": "claude",
+      "modelo": "pro"
     },
     "flos#2": {
       "motor": "claude",
@@ -2115,7 +2114,7 @@
     "personal": {
       "motor": "agy",
       "modelo": "gemini-4-neon",
-      "effort": "high"
+      "effort": "xhigh"
     },
     "plata": {
       "motor": "agy",
@@ -2136,8 +2135,7 @@
     },
     "tinder": {
       "motor": "agy",
-      "modelo": "gemini-4-neon",
-      "effort": "high"
+      "modelo": "agy"
     }
   },
   "modelos_agy": {
