@@ -391,7 +391,10 @@ function cerrarNotiPush(){
       $("ver-chat").classList.toggle("on", !v.widgets);
       $("ver-widgets").classList.toggle("on", v.widgets);
     }
-    var volver = function(){ if(v.abajo) hist.scrollTop = hist.scrollHeight; else hist.scrollTop = v.scroll; };
+    var volver = function(){
+      if(v.abajo) hist.scrollTop = hist.scrollHeight; else hist.scrollTop = v.scroll;
+      try{ hist.dispatchEvent(new Event("scroll")); }catch(x){}
+    };
     volver();
     requestAnimationFrame(volver);
   }

@@ -767,9 +767,13 @@ function anclaSoltar(){
 // seria la de despues del salto y la linea de arriba ya se habria ido. por eso: si el scroller cambio de
 // forma desde la ultima medicion, la medicion NO se toma, manda la vieja y se trata como un relayout.
 function anclaMirar(){
-  if(anclaFija || aplicandoVista) return;
+  if(aplicandoVista) return;
   var g = anclaForma();
   if(anclaUlt && anclaGeo !== null && g !== anclaGeo){ anclaGeo = g; anclaRelayout(); return; }
+  // 2026-12-30: si la geometria NO cambio y el scroll no fue nuestro (`!aplicandoVista`),
+  // es un scroll manual explicito del usuario: cancela cualquier relayout pendiente para no pelearle.
+  if(anclaTimer){ clearTimeout(anclaTimer); anclaTimer = null; }
+  anclaFija = null;
   anclaGen++;
   anclaGeo = g;
   var m = anclaMedir();
