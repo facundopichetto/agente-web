@@ -117,12 +117,45 @@ function lisCacheGuardar(d){
   try{ localStorage.setItem(LIS_LS, JSON.stringify({ts: lis.cacheTs, d: limpiarListasSinDms(d)})); }catch(x){}
 }
 var tinderPreTs = {}, tinderPreVuelo = {};
+function lisFirmaFila(x){
+  if(!x) return "";
+  var n = x.n !== undefined ? x.n : x.total;
+  var ids = (!x.grande && Array.isArray(x.gente))
+    ? x.gente.map(function(p){ return p && p.id !== undefined ? String(p.id) : ""; }).join(",")
+    : "";
+  return String(n === undefined ? "" : n) + "|" + ids;
+}
+function lisCacheDesfasado(x){
+  if(!x || !x.proceso || !x.clave) return false;
+  var enEsta = !!(sel.actual && sel.actual.coleccion === x.proceso && String(sel.filtro || "") === String(x.clave));
+  if(enEsta) return false;
+  var n = typeof x.votables === "number" ? x.votables : (typeof x.n === "number" ? x.n : 0);
+  var cs = cacheTraer(x.proceso, x.clave);
+  if(n === 0) return cs.length > 0;
+  if(!x.grande && Array.isArray(x.gente) && cs.length){
+    var vivos = {}, fuera = salioSet(x.proceso, x.clave);
+    x.gente.forEach(function(p){ if(p && p.id !== undefined) vivos[String(p.id)] = true; });
+    var enCache = {};
+    for(var i = 0; i < cs.length; i++){
+      var cid = cs[i] && cs[i].id !== undefined ? String(cs[i].id) : "";
+      if(!cid) continue;
+      enCache[cid] = true;
+      var mOut = movDe(cid);
+      if(!vivos[cid] && !(mOut && String(mOut.destino || "") === String(x.clave))) return true;
+    }
+    for(var j = 0; j < x.gente.length; j++){
+      var pid = x.gente[j] && x.gente[j].id !== undefined ? String(x.gente[j].id) : "";
+      if(pid && !enCache[pid] && !fuera[pid] && !movDe(pid)) return true;
+    }
+  }
+  return false;
+}
 function tinderPrecargarLista(f, forzar){
   if(!f || !f.proceso || !f.clave) return Promise.resolve(false);
   var col = f.proceso, lista = f.clave, k = cacheClave(col, lista);
-  var ahora = Date.now(), prev = tinderPreTs[k];
+  var ahora = Date.now(), prev = tinderPreTs[k], firma = lisFirmaFila(f);
   var n = typeof f.votables === "number" ? f.votables : (typeof f.n === "number" ? f.n : 0);
-  if(!forzar && prev && ahora - prev.ts < LIS_TTL && prev.n === n && cacheTraer(col, lista).length > 0){
+  if(!forzar && prev && ahora - prev.ts < LIS_TTL && prev.n === n && prev.firma === firma && cacheTraer(col, lista).length > 0){
     return Promise.resolve(true);
   }
   if(tinderPreVuelo[k]) return tinderPreVuelo[k];
@@ -136,8 +169,9 @@ function tinderPrecargarLista(f, forzar){
         if(!j || j.coleccion !== col) return false;
         pieGuardar(col, lista, j);
         var enEsta = !!(sel.actual && sel.actual.coleccion === col && String(sel.filtro || "") === String(lista));
-        if(!enEsta && Array.isArray(j.candidatas) && j.candidatas.length){
-          cacheGuardar({coleccion: col, continua: true, candidatas: j.candidatas}, lista);
+        if(!enEsta && Array.isArray(j.candidatas)){
+          if(j.candidatas.length) cacheGuardar({coleccion: col, continua: true, candidatas: j.candidatas}, lista);
+          else cacheOlvidar(col, lista);
         }
         if(!ctx.lanStub && !ctx.apiStub){
           (j.candidatas || []).slice(0, 4).forEach(function(c){
@@ -145,7 +179,7 @@ function tinderPrecargarLista(f, forzar){
             if(fo) tjBufferearFoto(fo);
           });
         }
-        tinderPreTs[k] = {ts: Date.now(), n: n};
+        tinderPreTs[k] = {ts: Date.now(), n: n, firma: firma};
         return true;
       });
   }).catch(function(){ return false; }).then(function(ok){
@@ -163,7 +197,17 @@ function tinderPrecargarListas(d){
       f.gente.slice(0, 6).forEach(function(p){ if(p && p.foto) tjBufferearFoto(p.foto); });
     }
     var n = typeof f.votables === "number" ? f.votables : (typeof f.n === "number" ? f.n : 0);
-    if(f.proceso && f.clave && n > 0) cola.push(f);
+    if(f.proceso && f.clave){
+      if(n > 0){
+        cola.push(f);
+      } else {
+        var enEsta = !!(sel.actual && sel.actual.coleccion === f.proceso && String(sel.filtro || "") === String(f.clave));
+        if(!enEsta){
+          delete tinderPreTs[cacheClave(f.proceso, f.clave)];
+          cacheOlvidar(f.proceso, f.clave);
+        }
+      }
+    }
   });
   return cola.reduce(function(pr, f){
     return pr.then(function(){ return tinderPrecargarLista(f, false); });
@@ -193,14 +237,21 @@ function lisBajar(fresco){
     if(r.json && r.json.listas){
       var prevMap = {};
       if(lis.datos && Array.isArray(lis.datos.listas)){
-        lis.datos.listas.forEach(function(x){ if(x && x.clave) prevMap[x.clave] = x.n !== undefined ? x.n : x.total; });
+        lis.datos.listas.forEach(function(x){ if(x && x.clave) prevMap[x.clave] = lisFirmaFila(x); });
       }
       var nuevo = limpiarListasSinDms(r.json);
       nuevo.listas.forEach(function(x){
-        var xn = x && (x.n !== undefined ? x.n : x.total);
-        if(x && x.clave && prevMap[x.clave] !== undefined && prevMap[x.clave] !== xn){
-          if(x.proceso) delete tinderPreTs[cacheClave(x.proceso, x.clave)];
-          else delete vt.movs.filaCache[x.clave];
+        if(!x || !x.clave) return;
+        var xf = lisFirmaFila(x);
+        var cambio = (prevMap[x.clave] !== undefined && prevMap[x.clave] !== xf) || lisCacheDesfasado(x);
+        if(cambio){
+          if(x.proceso){
+            delete tinderPreTs[cacheClave(x.proceso, x.clave)];
+            var enEsta = !!(sel.actual && sel.actual.coleccion === x.proceso && String(sel.filtro || "") === String(x.clave));
+            if(!enEsta) cacheOlvidar(x.proceso, x.clave);
+          } else {
+            delete vt.movs.filaCache[x.clave];
+          }
         }
       });
       lis.datos = nuevo; lis.ts = Date.now(); lisCacheGuardar(lis.datos);
