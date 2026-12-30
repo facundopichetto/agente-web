@@ -413,6 +413,24 @@ body.v-tinder #selmodal.pantalla,
   border-bottom: 1px solid var(--linea);
 }
 
+/* 7707 {igcola-modal-foto-y-ficha}: superficie y contraste del modal de ig cola en tema-nuevo */
+#igcolamodal .igfoto {
+  background: var(--fondo-hundido);
+  border-color: var(--linea-clara);
+}
+#igcolamodal .igbio {
+  background: var(--fondo-hundido);
+  border-color: var(--linea-clara);
+  color: var(--blanco);
+}
+#igcolamodal .igsinficha {
+  background: rgba(255, 255, 255, 0.02);
+  border-color: var(--linea-clara);
+}
+#igcolamodal .igprog {
+  border-top-color: var(--linea-clara);
+}
+
 /* cajas de opciones, decisiones y votos */
 .bcaja, .opcion {
   background: rgba(255, 255, 255, 0.03);

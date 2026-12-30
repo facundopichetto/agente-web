@@ -148,19 +148,110 @@
   // (`cancelada`, como a mano) e `intentar forzarlo` lo larga ya: el server saltea solo el turno y respeta el
   // congelado, los frenos, el enfriamiento, la franja, el tope del dia y la sesion; si no sale, el modal dice por que.
   var igModal = null, igAbierta = null, igUltimo = null;
+  var RE_IG_LINK = /^https:\/\/(?:www\.)?instagram\.com\/[A-Za-z0-9._-]+\/?$/;
+  var RE_IG_USER = /^[A-Za-z0-9._]{1,64}$/;
+  var RE_FOTO_DATA = /^data:image\/(?:jpeg|jpg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/i;
+  var RE_TRIM_EXTRA = /^[\s\u2800]+|[\s\u2800]+$/g;
   function postCola(cuerpo){
     igUltimo = cuerpo;   // lo lee `prueba_ig_cola_web`
     return B.pedir("/ig/cola", {method: "POST", headers: {"content-type": "application/json"},
                                 body: JSON.stringify(cuerpo)});
   }
+  function limpiarTxt(s){ return String(s || "").replace(RE_TRIM_EXTRA, ""); }
+  function miles(n){
+    if(typeof n !== "number" || !isFinite(n)) return "";
+    if(n < 1000) return String(Math.round(n));
+    return (n < 10000 ? (n / 1000).toFixed(1).replace(/\.0$/, "") : String(Math.round(n / 1000))) + "k";
+  }
+  function inicialesCuenta(nombre, usuario){
+    var src = limpiarTxt(nombre || usuario || "").replace(/[^A-Za-z0-9\u00C0-\u024F\s._-]/g, " ").trim();
+    var ps = src.split(/[\s._-]+/).filter(Boolean);
+    if(ps.length >= 2) return (ps[0][0] + ps[1][0]).toUpperCase();
+    if(ps.length === 1) return ps[0].slice(0, 2).toUpperCase();
+    return "@";
+  }
+  function fallbackFotoHtml(ini){
+    return '<div class="igsinfoto"><span class="igsinfoto-ini">' + esc(ini || "@") + "</span>" +
+      '<span class="igsinfoto-txt">sin foto local</span></div>';
+  }
+  function metricasDe(c){
+    if(Array.isArray(c.metricas) && c.metricas.length) return c.metricas;
+    var out = [];
+    if(typeof c.seguidores === "number") out.push(miles(c.seguidores) + " seguidores");
+    if(typeof c.following === "number") out.push(miles(c.following) + " seguidos");
+    if(typeof c.posts === "number") out.push(miles(c.posts) + " posts");
+    if(typeof c.en_comun_n === "number" && c.en_comun_n > 0){
+      var noms = Array.isArray(c.en_comun) ? c.en_comun.filter(Boolean).slice(0, 3) : [];
+      out.push(c.en_comun_n + " en común" + (noms.length ? " (" + noms.map(function(x){ return "@" + String(x).replace(/^@+/, ""); }).join(", ") + ")" : ""));
+    }
+    return out;
+  }
+  function conectarFotoFallback(m, f){
+    var img = m && m.el && m.el.querySelector && m.el.querySelector(".igfoto-img");
+    if(!img || !img.addEventListener) return;
+    var c = (f && f.cuenta && typeof f.cuenta === "object") ? f.cuenta : {};
+    var ini = inicialesCuenta(c.nombre, c.usuario || f.quien);
+    img.addEventListener("error", function(){
+      var cajaFoto = img.parentNode;
+      if(cajaFoto) cajaFoto.innerHTML = fallbackFotoHtml(ini);
+    }, {once: true});
+  }
   function fichaHtml(f){
-    return '<div class="cmod igficha">' +
-      '<span class="g">pedido</span> <span class="b">' + esc(f.pedido || "") + "</span>" +
-      (f.sale ? ' <span class="g">· sale</span> <span class="b">' + esc(f.sale) + "</span>" : "") +
-      (f.detalle ? '\n<span class="g">' + esc(f.detalle) + "</span>" : "") +
+    f = f || {};
+    var c = (f.cuenta && typeof f.cuenta === "object") ? f.cuenta : {};
+    var usuario = limpiarTxt(c.usuario || f.quien || "").replace(/^@+/, "");
+    var arroba = usuario ? ("@" + usuario) : String(f.quien || "");
+    var nombre = limpiarTxt(c.nombre || "");
+    if(nombre && (nombre.toLowerCase() === usuario.toLowerCase() || nombre.toLowerCase() === arroba.toLowerCase())) nombre = "";
+    var link = (c.link && RE_IG_LINK.test(c.link)) ? c.link
+      : (RE_IG_USER.test(usuario) ? ("https://www.instagram.com/" + usuario + "/") : "");
+    var fotoSrc = (c.foto_data && RE_FOTO_DATA.test(c.foto_data)) ? c.foto_data
+      : ((c.foto && RE_FOTO_DATA.test(c.foto)) ? c.foto : "");
+    var ini = inicialesCuenta(nombre, usuario);
+    var fotoInner = fotoSrc
+      ? '<img class="igfoto-img" src="' + esc(fotoSrc) + '" alt="' + esc(arroba || "perfil") + '" decoding="async">'
+      : fallbackFotoHtml(ini);
+    var fotoHtml = link
+      ? '<a class="igfoto" href="' + esc(link) + '" target="_blank" rel="noopener noreferrer" title="abrir perfil en instagram">' + fotoInner + "</a>"
+      : '<div class="igfoto">' + fotoInner + "</div>";
+
+    var chips = [];
+    var listaTxt = limpiarTxt(c.lista_nombre || c.lista || "");
+    if(listaTxt) chips.push('<span class="igchip igchip-lista">lista: ' + esc(listaTxt) + "</span>");
+    if(c.te_sigue === true) chips.push('<span class="igchip igchip-sigue">te sigue</span>');
+    else if(c.te_sigue === false) chips.push('<span class="igchip igchip-nosigue">no te sigue</span>');
+    if(c.privada === true) chips.push('<span class="igchip igchip-priv">privada</span>');
+    else if(c.privada === false) chips.push('<span class="igchip igchip-pub">pública</span>');
+    if(c.reacciono === true) chips.push('<span class="igchip igchip-sigue">reaccionó</span>');
+    if(c.verificada === true) chips.push('<span class="igchip igchip-verif">verificada</span>');
+
+    var mets = metricasDe(c);
+    var bio = limpiarTxt(c.bio || "");
+    var ctaHtml = link
+      ? '<a class="igcta" href="' + esc(link) + '" target="_blank" rel="noopener noreferrer">' + esc(arroba) + "</a>" +
+        '<a class="igiglink" href="' + esc(link) + '" target="_blank" rel="noopener noreferrer">abrir ig ↗</a>'
+      : (arroba ? '<span class="igcta igcta-sin">' + esc(arroba) + "</span>" : "");
+
+    var perfil = '<div class="igper">' + fotoHtml + '<div class="iginfo">' +
+      '<div class="igid">' +
+        (nombre ? '<div class="ignombre">' + esc(nombre) + "</div>" : "") +
+        (ctaHtml ? '<div class="igcta-fila">' + ctaHtml + "</div>" : "") +
+      "</div>" +
+      (chips.length ? '<div class="igchips">' + chips.join("") + "</div>" : "") +
+      (mets.length ? '<div class="igmetricas">' + mets.map(function(x){ return '<span class="igmet">' + esc(x) + "</span>"; }).join("") + "</div>" : "") +
+      (bio ? '<div class="igbio">' + esc(bio) + "</div>"
+           : (!c.en_embudo ? '<div class="igsinficha">sin ficha guardada en el embudo</div>' : "")) +
+      "</div></div>";
+
+    var prog = '<div class="igprog">' +
+      '<div class="ighora"><span class="g">pedido</span> <span class="b">' + esc(f.pedido || "—") + "</span>" +
+      (f.sale ? ' <span class="g">· sale</span> <span class="b">' + esc(f.sale) + "</span>" : "") + "</div>" +
+      (f.detalle ? '<div class="igdet g">' + esc(f.detalle) + "</div>" : "") +
       (f.cancelable && !f.forzable && f.no_forzar
-        ? '\n<span class="r">forzarlo ahora no sale: ' + esc(f.no_forzar) + "</span>" : "") +
+        ? '<div class="ignoforz r">forzarlo ahora no sale: ' + esc(f.no_forzar) + "</div>" : "") +
       "</div>";
+
+    return '<div class="cmod igficha">' + perfil + prog + "</div>";
   }
   function botones(f){
     if(!f.cancelable) return [];
@@ -172,6 +263,7 @@
   function pintarFicha(f, m){
     m.pintar({titulo: (f.tipo || "") + " a " + (f.quien || ""), cuenta: f.estado || "",
               html: fichaHtml(f), botones: botones(f)});
+    conectarFotoFallback(m, f);
   }
   function accionar(acc, f, m){
     m.estado(acc === "forzar" ? "intentando que salga ya…" : "cancelando…");
@@ -207,7 +299,10 @@
       if(!f || !f.ok) return false;
       igAbierta = f.id;
       return igModal.abrir({titulo: (f.tipo || "") + " a " + (f.quien || ""), cuenta: f.estado || "",
-                            html: fichaHtml(f), botones: botones(f)});
+                            html: fichaHtml(f), botones: botones(f)}).then(function(abrio){
+        if(abrio) conectarFotoFallback(igModal, f);
+        return abrio;
+      });
     }, function(){ return false; });
   }
   function alTocar(ev){

@@ -2040,7 +2040,7 @@
     },
     "flos": {
       "motor": "claude",
-      "modelo": "pro"
+      "modelo": "fable"
     },
     "flos#2": {
       "motor": "claude",
@@ -2402,13 +2402,13 @@
     "awtomic_cola": {
       "motor": "claude",
       "modelo": "opus",
-      "effort": "max",
+      "effort": "high",
       "cuenta": "awtomic",
       "flags": [
         "--model",
         "opus",
         "--effort",
-        "max"
+        "high"
       ]
     }
   },

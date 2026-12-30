@@ -1858,6 +1858,68 @@
   /* 1681 {cuelgue}: una pendiente esperando hace mas de 2 h va en rojo, para ver el atasco antes de que se acumule */
   .igtab .qvieja{color:var(--rojo);opacity:1}
   .igpie{font-size:12px;margin-top:3px}
+  /* 4233 {igcola-modal-cancelar-forzar} + 7707 {igcola-modal-foto-y-ficha}: modal con foto grande y ficha del embudo */
+  .igtab .igtoca{cursor:pointer}
+  #igcolamodal .mmolde{max-width:560px;max-height:min(90dvh,720px);overflow:hidden;gap:10px;padding:14px}
+  #igcolamodal .mhead{flex:0 0 auto}
+  #igcolamodal .mhead .mtitulo{min-width:0;overflow-wrap:anywhere}
+  #igcolamodal .mcuerpo2{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;white-space:normal}
+  #igcolamodal .igficha{display:flex;flex-direction:column;gap:12px;white-space:normal}
+  #igcolamodal .igper{display:flex;flex-direction:column;gap:12px}
+  #igcolamodal .igfoto{width:min(210px,60vw);height:min(210px,60vw);margin:0 auto;flex:0 0 auto;display:flex;
+    align-items:center;justify-content:center;overflow:hidden;border-radius:10px;border:1px solid var(--linea);
+    background:#0c0f14;text-decoration:none;color:inherit}
+  #igcolamodal .igfoto-img{width:100%;height:100%;object-fit:cover;display:block}
+  #igcolamodal .igsinfoto{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;
+    justify-content:center;gap:10px;padding:12px;box-sizing:border-box;text-align:center;color:var(--gris)}
+  #igcolamodal .igsinfoto-ini{font-size:var(--texto-max);font-weight:700;color:var(--blanco);opacity:.78;
+    display:inline-block;transform:scale(1.8);line-height:1}
+  #igcolamodal .igsinfoto-txt{font-size:12px;color:var(--gris);line-height:1.25}
+  #igcolamodal .iginfo{display:flex;flex-direction:column;gap:8px;min-width:0}
+  #igcolamodal .igid{display:flex;flex-direction:column;gap:3px;min-width:0}
+  #igcolamodal .ignombre{color:var(--blanco);font-size:var(--texto-max);font-weight:700;line-height:1.3;overflow-wrap:anywhere}
+  #igcolamodal .igcta-fila{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0}
+  #igcolamodal .igcta{color:var(--verde);font-size:var(--texto-max);text-decoration:none;overflow-wrap:anywhere}
+  #igcolamodal .igcta:hover{text-decoration:underline}
+  #igcolamodal .igcta-sin{color:var(--gris)}
+  #igcolamodal .igiglink{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;
+    border:1px solid rgba(56,189,248,.35);background:rgba(56,189,248,.08);color:var(--cian);
+    font-size:12px;line-height:1.3;text-decoration:none;white-space:nowrap}
+  #igcolamodal .igiglink:hover{background:rgba(56,189,248,.16);border-color:var(--cian)}
+  #igcolamodal .igchips{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+  #igcolamodal .igchip{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;
+    border:1px solid var(--linea);background:rgba(255,255,255,.03);color:var(--gris);
+    font-size:12px;line-height:1.3;max-width:100%;overflow-wrap:anywhere}
+  #igcolamodal .igchip-lista{color:var(--blanco);border-color:rgba(255,255,255,.22);background:rgba(255,255,255,.06)}
+  #igcolamodal .igchip-sigue{color:var(--verde);border-color:rgba(74,208,125,.4);background:rgba(74,208,125,.09)}
+  #igcolamodal .igchip-nosigue{color:var(--gris);border-color:var(--linea)}
+  #igcolamodal .igchip-priv{color:var(--amarillo,#d8b25a);border-color:rgba(216,178,90,.42);background:rgba(216,178,90,.09)}
+  #igcolamodal .igchip-pub{color:var(--verde);border-color:rgba(74,208,125,.35)}
+  #igcolamodal .igchip-verif{color:var(--cian);border-color:rgba(56,189,248,.4)}
+  #igcolamodal .igmetricas{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+  #igcolamodal .igmet{display:inline-flex;align-items:center;padding:3px 8px;border-radius:7px;
+    border:1px solid rgba(34,211,238,.22);background:rgba(34,211,238,.08);color:var(--cian);
+    font-size:12px;line-height:1.25;font-variant-numeric:tabular-nums;max-width:100%;overflow-wrap:anywhere}
+  #igcolamodal .igbio{color:#eef2f6;font-size:12px;line-height:1.45;white-space:pre-line;word-break:break-word;
+    padding:8px 10px;border-radius:8px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);
+    max-height:120px;overflow-y:auto}
+  #igcolamodal .igsinficha{color:var(--gris);font-size:12px;padding:7px 10px;border-radius:8px;border:1px dashed var(--linea)}
+  #igcolamodal .igprog{display:flex;flex-direction:column;gap:4px;padding-top:10px;border-top:1px solid var(--linea)}
+  #igcolamodal .ighora{display:flex;flex-wrap:wrap;align-items:center;gap:4px;font-size:var(--texto-max);font-variant-numeric:tabular-nums}
+  #igcolamodal .igdet{font-size:12px;white-space:pre-line;word-break:break-word}
+  #igcolamodal .ignoforz{font-size:12px;line-height:1.35;word-break:break-word}
+  #igcolamodal .mbotones{flex:0 0 auto;gap:8px}
+  #igcolamodal .mbotones:empty{display:none}
+  #igcolamodal .mpie{flex:0 0 auto}
+  @media (min-width:600px){
+    #igcolamodal .igper{display:grid;grid-template-columns:196px minmax(0,1fr);gap:14px}
+    #igcolamodal .igfoto{width:196px;height:196px;margin:0;align-self:start}
+    #igcolamodal .iginfo{align-self:start}
+  }
+  @media (max-width:599px){
+    #igcolamodal .mmolde{max-width:100%;max-height:100%;padding:12px}
+    #igcolamodal .mbotones > *{min-height:44px}
+  }
   /* 1959: el widget `madrugada`. la tabla es la misma `.igtab` (cuatro columnas: tarea, arranca, dura, semana),
      asi que lo unico propio es el boton de largar la cola, la ficha de una tarea y sus dos campos. las fuentes
      salen de `--texto-max` (14 px) y no hay ningun tamaño nuevo. */
