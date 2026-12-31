@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="dark light">
   <title>flaudio</title>
   <style>
-    /* Estética base (modo oscuro = board principal de Facundo) */
+    /* Estética base (modo oscuro) */
     :root {
       color-scheme: dark light;
       --bg: #000000;
@@ -33,7 +33,7 @@
       --overlay: rgba(0, 0, 0, 0.88);
     }
 
-    /* Modo claro automático del dispositivo: paleta invertida coherente manteniendo la lógica visual */
+    /* Modo claro automático del dispositivo: paleta invertida coherente */
     @media (prefers-color-scheme: light) {
       :root:not([data-tema-forzado="oscuro"]) {
         --bg: #f7f7f5;
@@ -90,6 +90,7 @@
     html, body {
       margin: 0;
       padding: 0;
+      width: 100%;
       height: 100%;
       background: var(--bg);
       color: var(--texto);
@@ -105,211 +106,26 @@
     #app-amigo {
       display: flex;
       flex-direction: column;
+      width: 100%;
       height: 100dvh;
-      max-width: 860px;
-      margin: 0 auto;
-      background: var(--bg);
-      border-left: 1px solid var(--borde);
-      border-right: 1px solid var(--borde);
-    }
-    @media (max-width: 860px) {
-      #app-amigo { border-left: 0; border-right: 0; }
-    }
-
-    #cabecera-amigo {
-      flex: 0 0 auto;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: calc(10px + env(safe-area-inset-top)) 14px 10px 14px;
-      background: var(--panel);
-      border-bottom: 1px solid var(--borde);
-    }
-    .marca {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      min-width: 0;
-    }
-    .punto-estado {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--verde);
-      flex: 0 0 auto;
-    }
-    .punto-estado.alerta { background: var(--amarillo); }
-    .punto-estado.tope { background: var(--rojo); }
-    #titulo-amigo {
-      font-weight: 700;
-      color: var(--verde);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .submarca {
-      font-size: 12px;
-      color: var(--tenue);
-      white-space: nowrap;
-    }
-    @media (max-width: 520px) {
-      .submarca { display: none; }
-    }
-    .cab-acciones {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex: 0 0 auto;
-    }
-    .btn-cab {
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 5px 10px;
-      border-radius: 6px;
-      border: 1px solid var(--borde);
-      background: var(--superficie);
-      color: var(--texto);
-      font: inherit;
-      font-size: 12px;
-      min-height: 32px;
-      transition: background 0.12s ease;
-    }
-    .btn-cab:hover { background: var(--btn-hover); }
-    .btn-cab.activo { border-color: var(--cian); color: var(--cian); }
-    .badge {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      min-width: 18px;
-      height: 18px;
-      padding: 0 5px;
-      border-radius: 999px;
-      background: var(--code-bg);
-      color: var(--cian);
-      font-size: 11px;
-      font-weight: 700;
-    }
-
-    #barra-estado {
-      flex: 0 0 auto;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px 12px;
-      padding: 5px 14px;
-      background: var(--panel);
-      border-bottom: 1px solid var(--borde);
-      font-size: 11.5px;
-      color: var(--tenue);
-    }
-    .chip-perm {
-      color: var(--tenue);
-    }
-    .chip-perm b { font-weight: 600; color: var(--texto); }
-
-    .drawer {
-      display: none;
-      flex: 0 0 auto;
-      max-height: 40dvh;
-      overflow-y: auto;
-      padding: 12px 14px;
-      background: var(--superficie);
-      border-bottom: 1px solid var(--borde);
-      font-size: 12.5px;
-    }
-    .drawer.abierto { display: block; }
-    .drawer-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 8px;
-      color: var(--cian);
-      font-weight: 600;
-    }
-    #panel-memoria-texto {
-      white-space: pre-wrap;
-      color: var(--texto);
+      max-width: none;
       margin: 0;
-    }
-
-    .docs-lista {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      margin-bottom: 10px;
-    }
-    .doc-item {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 7px 10px;
-      border-radius: 6px;
-      border: 1px solid var(--borde);
       background: var(--bg);
+      border: 0;
     }
-    .doc-meta { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-    .doc-nombre {
-      color: var(--cian);
-      font-weight: 600;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-    .doc-sub { font-size: 11px; color: var(--tenue); }
-    .doc-btn {
-      cursor: pointer;
-      flex: 0 0 auto;
-      padding: 5px 10px;
-      border-radius: 6px;
-      border: 1px solid var(--cian);
-      background: var(--code-bg);
-      color: var(--cian);
-      font: inherit;
-      font-size: 12px;
-      font-weight: 600;
-    }
-    .doc-btn:hover { opacity: 0.85; }
-    .doc-form {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      padding-top: 8px;
-      border-top: 1px solid var(--borde);
-    }
-    .doc-form-fila {
-      display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
-    .doc-input, .doc-select, .doc-area {
-      background: var(--bg);
-      color: var(--texto);
-      border: 1px solid var(--borde-fuerte);
-      border-radius: 6px;
-      padding: 6px 8px;
-      font: inherit;
-      font-size: 12.5px;
-    }
-    .doc-input { flex: 1 1 160px; }
-    .doc-area { width: 100%; min-height: 76px; resize: vertical; }
 
     #panel-chat {
       flex: 1 1 auto;
       display: flex;
       flex-direction: column;
+      width: 100%;
       min-height: 0;
     }
     #hist {
       flex: 1 1 auto;
       min-height: 0;
       overflow-y: auto;
-      padding: 14px 14px 18px 14px;
+      padding: calc(14px + env(safe-area-inset-top)) 16px 18px 16px;
       -webkit-overflow-scrolling: touch;
       scrollbar-width: none;
     }
@@ -318,11 +134,11 @@
       display: flex;
       flex-direction: column;
       gap: 12px;
+      width: 100%;
     }
 
     .vacio {
-      margin: 24px auto;
-      max-width: 540px;
+      margin: auto;
       padding: 16px 18px;
       border-radius: 8px;
       border: 1px solid var(--borde);
@@ -333,23 +149,21 @@
     .vacio-tit {
       color: var(--verde);
       font-weight: 700;
-      margin-bottom: 6px;
+      margin-bottom: 4px;
     }
-    .vacio ul { margin: 8px 0 0 18px; padding: 0; }
-    .vacio li { margin: 4px 0; color: var(--texto); }
 
     .msg {
       padding: 10px 12px;
       border-radius: 8px;
       border: 1px solid var(--borde);
       word-break: break-word;
-      max-width: 92%;
+      max-width: 88%;
     }
     .msg.amigo {
       align-self: flex-end;
       background: var(--burbuja-yo);
       border-color: var(--burbuja-yo-borde);
-      max-width: 86%;
+      max-width: 82%;
     }
     .msg.asistente {
       align-self: flex-start;
@@ -423,6 +237,15 @@
       gap: 8px;
       min-width: 0;
     }
+    .doc-meta { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+    .doc-nombre {
+      color: var(--cian);
+      font-weight: 600;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .doc-sub { font-size: 11px; color: var(--tenue); }
     .doc-pill {
       padding: 2px 6px;
       border-radius: 4px;
@@ -433,10 +256,24 @@
       text-transform: uppercase;
       flex: 0 0 auto;
     }
+    .doc-btn {
+      cursor: pointer;
+      flex: 0 0 auto;
+      padding: 5px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--cian);
+      background: var(--code-bg);
+      color: var(--cian);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .doc-btn:hover { opacity: 0.85; }
 
     #pie {
       flex: 0 0 auto;
-      padding: 8px 12px calc(10px + env(safe-area-inset-bottom)) 12px;
+      width: 100%;
+      padding: 8px 14px calc(10px + env(safe-area-inset-bottom)) 14px;
       background: var(--panel);
       border-top: 1px solid var(--borde);
     }
@@ -568,7 +405,7 @@
     }
     #error-linea.viendo { display: block; }
 
-    /* Modal de acceso privado (solo si abre sin ?acceso= ni token guardado) */
+    /* Modal de acceso privado (solo si abre sin ?acceso= ni código guardado) */
     #login-amigo {
       position: fixed;
       inset: 0;
@@ -594,6 +431,16 @@
     }
     .login-caja h2 { margin: 0; font-size: 15px; color: var(--verde); }
     .login-caja p { margin: 0; font-size: 12.5px; color: var(--tenue); }
+    .login-input {
+      background: var(--bg);
+      color: var(--texto);
+      border: 1px solid var(--borde-fuerte);
+      border-radius: 6px;
+      padding: 8px 10px;
+      font: inherit;
+      font-size: 13px;
+      width: 100%;
+    }
     .btn-primario {
       cursor: pointer;
       padding: 9px 14px;
@@ -626,65 +473,15 @@
     }
   </style>
 </head>
-<body data-chat-unico="true" data-sin-pestanas="true" data-sin-atajos="true">
+<body data-chat-unico="true" data-sin-pestanas="true" data-sin-atajos="true" data-pantalla-completa="true" data-ejecucion-directa="true">
   <div id="app-amigo">
-    <header id="cabecera-amigo">
-      <div class="marca">
-        <span class="punto-estado" id="punto-estado" aria-hidden="true"></span>
-        <span id="titulo-amigo">flaudio</span>
-        <span class="submarca" id="chip-aislado">chat único</span>
-      </div>
-      <div class="cab-acciones">
-        <button type="button" class="btn-cab" id="btn-docs" title="Documentos descargables">
-          <span>docs</span><span class="badge" id="badge-docs">0</span>
-        </button>
-        <button type="button" class="btn-cab" id="btn-memoria" title="Memoria propia">memoria</button>
-      </div>
-    </header>
-
-    <div id="barra-estado">
-      <span class="chip-perm" id="estado-permisos">WhatsApp y correo a tu nombre: apagados</span>
-      <span id="chip-plan" hidden></span>
-      <span id="estado-consumo">espacio privado</span>
-      <span id="estado-modelos" hidden></span>
-    </div>
-
-    <section id="panel-docs" class="drawer" aria-label="Documentos descargables">
-      <div class="drawer-head">
-        <span>tus documentos descargables</span>
-        <button type="button" class="btn-cab" id="btn-nuevo-doc-toggle">+ nuevo</button>
-      </div>
-      <div id="lista-docs" class="docs-lista"></div>
-      <form id="form-doc" class="doc-form" style="display:none">
-        <div class="doc-form-fila">
-          <input type="text" id="doc-nombre-in" class="doc-input" placeholder="nombre (ej: carta_alquiler)">
-          <select id="doc-formato-in" class="doc-select" aria-label="Formato">
-            <option value="docx">Word (.docx)</option>
-            <option value="pdf">PDF (.pdf)</option>
-            <option value="md">Markdown (.md)</option>
-            <option value="txt">Texto (.txt)</option>
-            <option value="csv">Planilla (.csv)</option>
-          </select>
-        </div>
-        <textarea id="doc-contenido-in" class="doc-area" placeholder="Escribí o pegá el contenido del documento..."></textarea>
-        <div class="doc-form-fila">
-          <button type="submit" class="doc-btn">guardar documento</button>
-        </div>
-      </form>
-    </section>
-
-    <section id="panel-memoria" class="drawer" aria-label="Memoria propia aislada">
-      <div class="drawer-head"><span>tu memoria privada</span></div>
-      <pre id="panel-memoria-texto">(sin notas todavía)</pre>
-    </section>
-
     <main id="panel-chat">
       <div id="hist">
         <div id="lista"></div>
       </div>
       <footer id="pie">
         <div id="adjunto" class="oculta" aria-live="polite"></div>
-        <!-- {sin-barra-atajos}: sin botón izquierdo `/` ni menú de atajos; solo texto, audio, foto/archivo y enviar -->
+        <!-- {sin-barra-atajos}: solo texto, audio, foto/archivo y enviar -->
         <div id="fila">
           <textarea id="txt" rows="1" placeholder="Escribí un mensaje..." autocomplete="off"></textarea>
           <span id="grabinfo" aria-live="polite"></span>
@@ -713,9 +510,9 @@
 
   <div id="login-amigo" role="dialog" aria-modal="true" aria-label="Acceso privado">
     <div class="login-caja">
-      <h2 id="login-titulo">flaudio · acceso privado</h2>
-      <p>Pegá tu código de acceso para abrir tu conversación privada.</p>
-      <input type="password" id="login-codigo" class="doc-input" placeholder="código de acceso" autocomplete="off">
+      <h2 id="login-titulo">flaudio</h2>
+      <p>Ingresá tu código de acceso para abrir la conversación.</p>
+      <input type="password" id="login-codigo" class="login-input" placeholder="código de acceso" autocomplete="off">
       <button type="button" id="login-entrar" class="btn-primario">entrar</button>
       <p id="login-err" style="color:var(--rojo)"></p>
     </div>
@@ -733,7 +530,7 @@
       var apiParam = (qs.get("api") || "").trim().replace(/\/+$/, "");
       var apiBase = apiParam || (/\.github\.io$/i.test(window.location.hostname || "") ? "https://138-201-172-113.sslip.io" : "");
 
-      // Tema automático según el modo del dispositivo (oscuro = board, claro = invertido coherente)
+      // Tema automático según el modo del dispositivo (oscuro / claro)
       var mqClaro = typeof window.matchMedia === "function" ? window.matchMedia("(prefers-color-scheme: light)") : null;
       function detectarModoDispositivo() {
         if (temaForzado === "claro" || temaForzado === "oscuro") return temaForzado;
@@ -756,8 +553,8 @@
         else if (typeof mqClaro.addListener === "function") mqClaro.addListener(aplicarModoDispositivo);
       }
 
-      // Acceso privado por cliente (nunca comparte clave con otros clientes ni con el board)
-      var claveStorage = "flos_amigo_" + amigo + "_acceso";
+      // Acceso privado propio por usuario
+      var claveStorage = "flaudio_acceso_" + amigo;
       var accesoMem = (qs.get("acceso") || qs.get("token") || "").trim();
       if (accesoMem) {
         try { localStorage.setItem(claveStorage, accesoMem); } catch (_) {}
@@ -778,20 +575,8 @@
         try { localStorage.setItem(claveStorage, accesoMem); } catch (_) {}
       }
 
-      var elTitulo = document.getElementById("titulo-amigo");
-      var elPunto = document.getElementById("punto-estado");
-      var elPermisos = document.getElementById("estado-permisos");
-      var elPlan = document.getElementById("chip-plan");
-      var elConsumo = document.getElementById("estado-consumo");
-      var elModelos = document.getElementById("estado-modelos");
       var elHist = document.getElementById("hist");
       var elLista = document.getElementById("lista");
-      var elMemoria = document.getElementById("panel-memoria");
-      var elMemoriaTxt = document.getElementById("panel-memoria-texto");
-      var elDocs = document.getElementById("panel-docs");
-      var elListaDocs = document.getElementById("lista-docs");
-      var elBadgeDocs = document.getElementById("badge-docs");
-      var elFormDoc = document.getElementById("form-doc");
       var elAdjunto = document.getElementById("adjunto");
       var elTxt = document.getElementById("txt");
       var elErr = document.getElementById("error-linea");
@@ -801,9 +586,6 @@
       var btnCamara = document.getElementById("camara");
       var inputFoto = document.getElementById("foto");
       var btnMandar = document.getElementById("mandar");
-      var btnMemoria = document.getElementById("btn-memoria");
-      var btnDocs = document.getElementById("btn-docs");
-      var btnNuevoDocToggle = document.getElementById("btn-nuevo-doc-toggle");
       var elLogin = document.getElementById("login-amigo");
       var elLoginCod = document.getElementById("login-codigo");
       var elLoginErr = document.getElementById("login-err");
@@ -821,8 +603,6 @@
       var grabInicio = 0;
       var grabTimer = null;
       var grabCancelado = false;
-
-      elTitulo.textContent = "flaudio · " + amigo;
 
       function apiUrl(ruta) {
         return apiBase + ruta;
@@ -988,13 +768,8 @@
           var box = document.createElement("div");
           box.className = "vacio";
           box.innerHTML =
-            '<div class="vacio-tit">Hola ' + escHtml(nombreCliente) + ". Soy flaudio.</div>" +
-            "<div>Esta es tu conversación privada única. Podés:</div>" +
-            "<ul>" +
-            "<li>Escribirme o grabarme un audio con el micrófono.</li>" +
-            "<li>Mandarme una foto o subir un archivo para revisarlo o editarlo.</li>" +
-            "<li>Pedirme cartas, notas, listas o archivos listos para descargar (Word, PDF, texto).</li>" +
-            "</ul>";
+            '<div class="vacio-tit">Hola' + (nombreCliente ? " " + escHtml(nombreCliente) : "") + ".</div>" +
+            "<div>Escribime, mandame un audio o subí una foto o archivo.</div>";
           elLista.appendChild(box);
           return;
         }
@@ -1107,27 +882,10 @@
           elLogin.classList.remove("abierto");
           var est = data.estado;
           nombreCliente = est.nombre || est.amigo_id;
-          elTitulo.textContent = "flaudio · " + nombreCliente;
-          document.title = "flaudio · " + nombreCliente;
-
-          var perms = est.permisos || {};
-          var txtWsp = perms.whatsapp_enviar ? "activo" : "apagado";
-          var txtMail = perms.mail_enviar ? "activo" : "apagado";
-          elPermisos.textContent = "WhatsApp: " + txtWsp + " · correo: " + txtMail;
-
-          var sub = est.suscripcion || {};
-          var cons = est.consumo || {};
-          var topes = est.topes || {};
-          elPlan.textContent = sub.semanas_gratis + " semanas gratis · luego $" + sub.precio_usd + " USD/mes";
-          elConsumo.textContent = (cons.mensajes_hoy || 0) + "/" + (topes.tope_mensajes_dia || 0) + " mensajes hoy";
-          if (est.modelos && est.modelos.chat) {
-            elModelos.textContent = est.modelos.chat.modelo || "";
-          }
-          elBadgeDocs.textContent = String(est.documentos_cantidad || 0);
-          elPunto.className = "punto-estado" + (est.permitido_hablar ? "" : " tope");
-          btnMandar.disabled = enviando || !est.permitido_hablar;
-          btnGrabar.disabled = enviando || !est.permitido_hablar;
-          btnCamara.disabled = enviando || !est.permitido_hablar;
+          var habilitado = est.permitido_hablar !== false;
+          btnMandar.disabled = enviando || !habilitado;
+          btnGrabar.disabled = enviando || !habilitado;
+          btnCamara.disabled = enviando || !habilitado;
           return true;
         } catch (_) {
           return false;
@@ -1142,59 +900,6 @@
           if (!res.ok) return;
           var data = await res.json();
           if (data.ok) pintarMensajes(data.mensajes || []);
-        } catch (_) {}
-      }
-
-      async function cargarMemoria() {
-        try {
-          var res = await fetch(apiUrl("/api/amigo/memoria?amigo=" + encodeURIComponent(amigo)), {
-            headers: headersAmigo(false)
-          });
-          if (!res.ok) return;
-          var data = await res.json();
-          if (data.ok) elMemoriaTxt.textContent = data.memoria || "(sin notas todavía)";
-        } catch (_) {}
-      }
-
-      async function cargarDocumentos() {
-        try {
-          var res = await fetch(apiUrl("/api/amigo/documentos?amigo=" + encodeURIComponent(amigo)), {
-            headers: headersAmigo(false)
-          });
-          if (!res.ok) return;
-          var data = await res.json();
-          if (!data.ok) return;
-          var docs = data.documentos || [];
-          elBadgeDocs.textContent = String(docs.length);
-          elListaDocs.innerHTML = "";
-          if (!docs.length) {
-            elListaDocs.innerHTML = '<div class="doc-sub">Todavía no creaste documentos. Pedime que arme o edite uno en el chat, o tocá "+ nuevo".</div>';
-            return;
-          }
-          docs.forEach(function (d) {
-            var row = document.createElement("div");
-            row.className = "doc-item";
-            var meta = document.createElement("div");
-            meta.className = "doc-meta";
-            var nm = document.createElement("span");
-            nm.className = "doc-nombre";
-            nm.textContent = d.nombre;
-            var sub = document.createElement("span");
-            sub.className = "doc-sub";
-            sub.textContent = (d.formato || "").toUpperCase() + " · " + fmtBytes(d.bytes) + " · " + (d.actualizado || "");
-            meta.appendChild(nm);
-            meta.appendChild(sub);
-            var btn = document.createElement("button");
-            btn.type = "button";
-            btn.className = "doc-btn";
-            btn.textContent = "descargar";
-            btn.addEventListener("click", function () {
-              descargarArchivoPrivado(d.ruta_rel, d.nombre);
-            });
-            row.appendChild(meta);
-            row.appendChild(btn);
-            elListaDocs.appendChild(row);
-          });
         } catch (_) {}
       }
 
@@ -1257,7 +962,6 @@
             body: JSON.stringify({
               amigo: amigo,
               texto: texto,
-              modo: "chat",
               adjuntos: adjCopiar
             })
           });
@@ -1270,11 +974,9 @@
             adjuntosPendientes = [];
             pintarAdjuntosPendientes();
             await cargarCharla();
-            if (elDocs.classList.contains("abierto")) await cargarDocumentos();
-            if (elMemoria.classList.contains("abierto")) await cargarMemoria();
           }
         } catch (e) {
-          mostrarError("Sin conexión con el servidor");
+          mostrarError("Sin conexión en este momento.");
         } finally {
           quitarPensando();
           enviando = false;
@@ -1409,49 +1111,6 @@
         }
       });
 
-      btnMemoria.addEventListener("click", async function () {
-        elDocs.classList.remove("abierto");
-        btnDocs.classList.remove("activo");
-        elMemoria.classList.toggle("abierto");
-        btnMemoria.classList.toggle("activo", elMemoria.classList.contains("abierto"));
-        if (elMemoria.classList.contains("abierto")) await cargarMemoria();
-      });
-
-      btnDocs.addEventListener("click", async function () {
-        elMemoria.classList.remove("abierto");
-        btnMemoria.classList.remove("activo");
-        elDocs.classList.toggle("abierto");
-        btnDocs.classList.toggle("activo", elDocs.classList.contains("abierto"));
-        if (elDocs.classList.contains("abierto")) await cargarDocumentos();
-      });
-
-      btnNuevoDocToggle.addEventListener("click", function () {
-        elFormDoc.style.display = elFormDoc.style.display === "none" ? "flex" : "none";
-      });
-
-      elFormDoc.addEventListener("submit", async function (ev) {
-        ev.preventDefault();
-        var nom = (document.getElementById("doc-nombre-in").value || "").trim() || "documento";
-        var fmt = document.getElementById("doc-formato-in").value || "docx";
-        var cont = document.getElementById("doc-contenido-in").value || "";
-        if (!cont.trim()) { mostrarError("Escribí contenido para guardar el documento."); return; }
-        mostrarError("");
-        var res = await fetch(apiUrl("/api/amigo/documento"), {
-          method: "POST",
-          headers: headersAmigo(true),
-          body: JSON.stringify({ amigo: amigo, nombre: nom, formato: fmt, contenido: cont })
-        });
-        var data = await res.json();
-        if (!res.ok || !data.ok) {
-          mostrarError(data.error || "No se pudo guardar el documento");
-          return;
-        }
-        document.getElementById("doc-nombre-in").value = "";
-        document.getElementById("doc-contenido-in").value = "";
-        elFormDoc.style.display = "none";
-        await cargarDocumentos();
-      });
-
       btnLoginEntrar.addEventListener("click", async function () {
         var cod = (elLoginCod.value || "").trim();
         if (!cod) return;
@@ -1459,7 +1118,7 @@
         elLoginErr.textContent = "";
         var okEst = await cargarEstado();
         if (!okEst) {
-          elLoginErr.textContent = "Código inválido para esta instancia.";
+          elLoginErr.textContent = "Código inválido.";
         } else {
           await cargarCharla();
         }
@@ -1477,6 +1136,8 @@
         amigo: amigo,
         sinPestanas: true,
         sinBarraAtajos: true,
+        pantallaCompleta: true,
+        ejecucionDirecta: true,
         _mq: mqClaro,
         temaActual: function () { return aplicarModoDispositivo(); },
         aplicarModoDispositivo: aplicarModoDispositivo
