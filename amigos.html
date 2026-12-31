@@ -1,23 +1,91 @@
 <!doctype html>
-<html lang="es">
+<html lang="es" data-tema="oscuro">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-  <title>flos · chat aislado</title>
+  <meta name="color-scheme" content="dark light">
+  <title>flaudio</title>
   <style>
+    /* Estética base (modo oscuro = board principal de Facundo) */
     :root {
-      --bg: #0d1117;
-      --panel: #151b23;
-      --borde: #263040;
-      --texto: #e6edf3;
-      --tenue: #8b949e;
-      --acento: #38bdf8;
-      --verde: #3fb950;
-      --amarillo: #d29922;
-      --rojo: #f85149;
-      --burbuja-yo: #1b2a3a;
-      --burbuja-ag: #161e29;
+      color-scheme: dark light;
+      --bg: #000000;
+      --panel: #070707;
+      --superficie: #0c0c0c;
+      --superficie-elev: #131313;
+      --borde: #1e1e1e;
+      --borde-fuerte: #333333;
+      --texto: #e8e8e8;
+      --tenue: #7c7c7c;
+      --verde: #39ff14;
+      --yo: #9be88a;
+      --cian: #22d3ee;
+      --magenta: #ff4fd8;
+      --amarillo: #ffd60a;
+      --rojo: #ff4d4d;
+      --burbuja-yo: #051104;
+      --burbuja-yo-borde: #13360d;
+      --burbuja-ag: #0a060b;
+      --burbuja-ag-borde: #261624;
+      --code-bg: #0b171b;
+      --btn-hover: #141414;
+      --sombra: 0 2px 14px rgba(255, 255, 255, 0.05);
+      --overlay: rgba(0, 0, 0, 0.88);
     }
+
+    /* Modo claro automático del dispositivo: paleta invertida coherente manteniendo la lógica visual */
+    @media (prefers-color-scheme: light) {
+      :root:not([data-tema-forzado="oscuro"]) {
+        --bg: #f7f7f5;
+        --panel: #efefec;
+        --superficie: #ffffff;
+        --superficie-elev: #e7e7e2;
+        --borde: #dcdcd6;
+        --borde-fuerte: #bfbfb6;
+        --texto: #171717;
+        --tenue: #61615c;
+        --verde: #0e8a26;
+        --yo: #116b24;
+        --cian: #037a94;
+        --magenta: #b81d8c;
+        --amarillo: #9a6700;
+        --rojo: #c92a2a;
+        --burbuja-yo: #eef7ef;
+        --burbuja-yo-borde: #c7e5cc;
+        --burbuja-ag: #ffffff;
+        --burbuja-ag-borde: #e4d8e2;
+        --code-bg: #e7f4f8;
+        --btn-hover: #e5e5df;
+        --sombra: 0 2px 14px rgba(0, 0, 0, 0.07);
+        --overlay: rgba(247, 247, 245, 0.92);
+      }
+    }
+
+    :root[data-tema-forzado="claro"] {
+      --bg: #f7f7f5;
+      --panel: #efefec;
+      --superficie: #ffffff;
+      --superficie-elev: #e7e7e2;
+      --borde: #dcdcd6;
+      --borde-fuerte: #bfbfb6;
+      --texto: #171717;
+      --tenue: #61615c;
+      --verde: #0e8a26;
+      --yo: #116b24;
+      --cian: #037a94;
+      --magenta: #b81d8c;
+      --amarillo: #9a6700;
+      --rojo: #c92a2a;
+      --burbuja-yo: #eef7ef;
+      --burbuja-yo-borde: #c7e5cc;
+      --burbuja-ag: #ffffff;
+      --burbuja-ag-borde: #e4d8e2;
+      --code-bg: #e7f4f8;
+      --btn-hover: #e5e5df;
+      --sombra: 0 2px 14px rgba(0, 0, 0, 0.07);
+      --overlay: rgba(247, 247, 245, 0.92);
+    }
+
     * { box-sizing: border-box; }
     html, body {
       margin: 0;
@@ -25,26 +93,36 @@
       height: 100%;
       background: var(--bg);
       color: var(--texto);
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      font-size: 14px;
+      font-family: "Fira Code", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Courier New", monospace;
+      font-size: 13.5px;
+      line-height: 1.55;
+      letter-spacing: 0.01em;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      overflow: hidden;
     }
+
     #app-amigo {
       display: flex;
       flex-direction: column;
       height: 100dvh;
-      max-width: 820px;
+      max-width: 860px;
       margin: 0 auto;
+      background: var(--bg);
       border-left: 1px solid var(--borde);
       border-right: 1px solid var(--borde);
-      background: var(--bg);
     }
+    @media (max-width: 860px) {
+      #app-amigo { border-left: 0; border-right: 0; }
+    }
+
     #cabecera-amigo {
+      flex: 0 0 auto;
       display: flex;
-      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      padding: 10px 14px;
+      gap: 10px;
+      padding: calc(10px + env(safe-area-inset-top)) 14px 10px 14px;
       background: var(--panel);
       border-bottom: 1px solid var(--borde);
     }
@@ -52,297 +130,1364 @@
       display: flex;
       align-items: center;
       gap: 8px;
+      min-width: 0;
+    }
+    .punto-estado {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--verde);
+      flex: 0 0 auto;
+    }
+    .punto-estado.alerta { background: var(--amarillo); }
+    .punto-estado.tope { background: var(--rojo); }
+    #titulo-amigo {
       font-weight: 700;
-      color: var(--acento);
+      color: var(--verde);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
-    .chip {
+    .submarca {
       font-size: 12px;
-      padding: 3px 8px;
-      border-radius: 999px;
-      border: 1px solid var(--borde);
-      background: #10161f;
       color: var(--tenue);
+      white-space: nowrap;
     }
-    .chip.ok { color: var(--verde); border-color: rgba(63, 185, 80, 0.35); }
-    .chip.alerta { color: var(--amarillo); border-color: rgba(210, 153, 34, 0.4); }
-    .chip.tope { color: var(--rojo); border-color: rgba(248, 81, 73, 0.4); }
+    @media (max-width: 520px) {
+      .submarca { display: none; }
+    }
+    .cab-acciones {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex: 0 0 auto;
+    }
+    .btn-cab {
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--borde);
+      background: var(--superficie);
+      color: var(--texto);
+      font: inherit;
+      font-size: 12px;
+      min-height: 32px;
+      transition: background 0.12s ease;
+    }
+    .btn-cab:hover { background: var(--btn-hover); }
+    .btn-cab.activo { border-color: var(--cian); color: var(--cian); }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 5px;
+      border-radius: 999px;
+      background: var(--code-bg);
+      color: var(--cian);
+      font-size: 11px;
+      font-weight: 700;
+    }
+
     #barra-estado {
+      flex: 0 0 auto;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      padding: 6px 14px;
-      background: #10161e;
+      gap: 6px 12px;
+      padding: 5px 14px;
+      background: var(--panel);
       border-bottom: 1px solid var(--borde);
-      font-size: 12px;
+      font-size: 11.5px;
       color: var(--tenue);
     }
-    #panel-memoria {
+    .chip-perm {
+      color: var(--tenue);
+    }
+    .chip-perm b { font-weight: 600; color: var(--texto); }
+
+    .drawer {
       display: none;
-      padding: 10px 14px;
-      background: #111822;
+      flex: 0 0 auto;
+      max-height: 40dvh;
+      overflow-y: auto;
+      padding: 12px 14px;
+      background: var(--superficie);
       border-bottom: 1px solid var(--borde);
-      font-size: 12px;
+      font-size: 12.5px;
+    }
+    .drawer.abierto { display: block; }
+    .drawer-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      color: var(--cian);
+      font-weight: 600;
+    }
+    #panel-memoria-texto {
       white-space: pre-wrap;
       color: var(--texto);
+      margin: 0;
     }
-    #panel-memoria.abierto { display: block; }
+
+    .docs-lista {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .doc-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--borde);
+      background: var(--bg);
+    }
+    .doc-meta { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+    .doc-nombre {
+      color: var(--cian);
+      font-weight: 600;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .doc-sub { font-size: 11px; color: var(--tenue); }
+    .doc-btn {
+      cursor: pointer;
+      flex: 0 0 auto;
+      padding: 5px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--cian);
+      background: var(--code-bg);
+      color: var(--cian);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .doc-btn:hover { opacity: 0.85; }
+    .doc-form {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-top: 8px;
+      border-top: 1px solid var(--borde);
+    }
+    .doc-form-fila {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .doc-input, .doc-select, .doc-area {
+      background: var(--bg);
+      color: var(--texto);
+      border: 1px solid var(--borde-fuerte);
+      border-radius: 6px;
+      padding: 6px 8px;
+      font: inherit;
+      font-size: 12.5px;
+    }
+    .doc-input { flex: 1 1 160px; }
+    .doc-area { width: 100%; min-height: 76px; resize: vertical; }
+
     #panel-chat {
-      flex: 1;
+      flex: 1 1 auto;
       display: flex;
       flex-direction: column;
       min-height: 0;
     }
     #hist {
-      flex: 1;
+      flex: 1 1 auto;
+      min-height: 0;
       overflow-y: auto;
-      padding: 14px;
+      padding: 14px 14px 18px 14px;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    #hist::-webkit-scrollbar { width: 0; height: 0; display: none; }
+    #lista {
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 12px;
     }
+
+    .vacio {
+      margin: 24px auto;
+      max-width: 540px;
+      padding: 16px 18px;
+      border-radius: 8px;
+      border: 1px solid var(--borde);
+      background: var(--superficie);
+      color: var(--tenue);
+      text-align: left;
+    }
+    .vacio-tit {
+      color: var(--verde);
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .vacio ul { margin: 8px 0 0 18px; padding: 0; }
+    .vacio li { margin: 4px 0; color: var(--texto); }
+
     .msg {
       padding: 10px 12px;
-      border-radius: 10px;
+      border-radius: 8px;
       border: 1px solid var(--borde);
-      line-height: 1.45;
       word-break: break-word;
+      max-width: 92%;
     }
     .msg.amigo {
       align-self: flex-end;
       background: var(--burbuja-yo);
-      max-width: 85%;
+      border-color: var(--burbuja-yo-borde);
+      max-width: 86%;
     }
     .msg.asistente {
       align-self: flex-start;
       background: var(--burbuja-ag);
-      max-width: 92%;
+      border-color: var(--burbuja-ag-borde);
+    }
+    .msg.pensando {
+      opacity: 0.78;
+      border-style: dashed;
     }
     .meta {
-      font-size: 11px;
-      color: var(--tenue);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
       margin-bottom: 4px;
+      color: var(--tenue);
     }
+    .quien { font-weight: 700; }
+    .msg.amigo .quien { color: var(--yo); }
+    .msg.asistente .quien { color: var(--magenta); }
+    .cuerpo {
+      white-space: pre-wrap;
+      color: var(--texto);
+    }
+    .cuerpo code {
+      background: var(--code-bg);
+      color: var(--cian);
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-size: 12.5px;
+    }
+    .cuerpo a {
+      color: var(--cian);
+      text-decoration: none;
+      border-bottom: 1px dotted var(--cian);
+    }
+
+    .msg-adjuntos, .msg-docs {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .adj-img {
+      max-width: 280px;
+      max-height: 240px;
+      border-radius: 6px;
+      border: 1px solid var(--borde);
+      cursor: pointer;
+      display: block;
+    }
+    .adj-audio {
+      width: 100%;
+      max-width: 340px;
+      height: 36px;
+    }
+    .doc-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--borde-fuerte);
+      background: var(--superficie);
+    }
+    .doc-card-izq {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .doc-pill {
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: var(--code-bg);
+      color: var(--cian);
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      flex: 0 0 auto;
+    }
+
     #pie {
-      padding: 10px 14px;
+      flex: 0 0 auto;
+      padding: 8px 12px calc(10px + env(safe-area-inset-bottom)) 12px;
       background: var(--panel);
       border-top: 1px solid var(--borde);
     }
+    #adjunto {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    #adjunto.oculta { display: none; }
+    .adj-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--borde-fuerte);
+      background: var(--superficie);
+      font-size: 12px;
+      color: var(--cian);
+    }
+    .adj-chip img {
+      width: 24px;
+      height: 24px;
+      object-fit: cover;
+      border-radius: 3px;
+    }
+    .adj-x {
+      cursor: pointer;
+      border: 0;
+      background: none;
+      color: var(--tenue);
+      font: inherit;
+      font-size: 14px;
+      padding: 0 2px;
+    }
+
     #fila {
       display: flex;
-      gap: 8px;
-      align-items: flex-end;
+      align-items: center;
+      gap: 4px;
+      background: var(--superficie);
+      border: 1px solid var(--borde);
+      border-radius: 10px;
+      padding: 4px 6px 4px 10px;
     }
+    #fila:focus-within { border-color: var(--borde-fuerte); }
     #txt {
-      flex: 1;
-      min-height: 42px;
-      max-height: 140px;
-      resize: vertical;
-      padding: 9px 11px;
-      border-radius: 8px;
-      border: 1px solid var(--borde);
-      background: #0b0f14;
+      flex: 1 1 auto;
+      min-height: 28px;
+      max-height: 28dvh;
+      resize: none;
+      border: 0;
+      background: transparent;
       color: var(--texto);
-      font-family: inherit;
-      font-size: 14px;
+      font: inherit;
+      font-size: 13.5px;
+      line-height: 1.45;
+      padding: 4px 2px;
+      overflow-y: auto;
+      scrollbar-width: none;
     }
-    button {
+    #txt::-webkit-scrollbar { width: 0; height: 0; display: none; }
+    #txt:focus { outline: none; }
+    #txt::placeholder { color: var(--tenue); }
+
+    #grabinfo {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      color: var(--rojo);
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      padding: 0 4px;
+    }
+    #grabinfo.viendo { display: inline-flex; }
+    #cancelar-audio {
+      display: none;
       cursor: pointer;
-      padding: 9px 13px;
-      border-radius: 8px;
-      border: 1px solid var(--borde);
-      background: #1b2636;
-      color: var(--texto);
-      font-family: inherit;
-      font-size: 13px;
+      border: 0;
+      background: transparent;
+      color: var(--tenue);
+      font: inherit;
+      font-size: 12px;
+      padding: 4px 6px;
     }
-    button.primario {
-      background: var(--acento);
-      color: #061018;
-      border-color: var(--acento);
+    #cancelar-audio.viendo { display: inline-flex; }
+
+    .ico {
+      flex: 0 0 auto;
+      width: 40px;
+      height: 40px;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+      transition: background 0.12s ease, opacity 0.12s ease;
+      touch-action: manipulation;
+    }
+    .ico:hover { background: var(--btn-hover); }
+    .ico:disabled { opacity: 0.35; cursor: not-allowed; }
+    .ico svg { width: 22px; height: 22px; display: block; pointer-events: none; }
+    #grabar { color: var(--magenta); }
+    #grabar.grabando { color: var(--rojo); background: color-mix(in srgb, var(--rojo) 14%, transparent); animation: pulso 1s ease-in-out infinite; }
+    #camara { color: var(--cian); }
+    #mandar { color: var(--verde); }
+    @keyframes pulso { 50% { opacity: 0.5; } }
+
+    #foto {
+      position: fixed;
+      left: -9999px;
+      top: 0;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    #error-linea {
+      display: none;
+      margin-top: 6px;
+      font-size: 12px;
+      color: var(--rojo);
+    }
+    #error-linea.viendo { display: block; }
+
+    /* Modal de acceso privado (solo si abre sin ?acceso= ni token guardado) */
+    #login-amigo {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: var(--overlay);
+    }
+    #login-amigo.abierto { display: flex; }
+    .login-caja {
+      width: 100%;
+      max-width: 380px;
+      padding: 18px;
+      border-radius: 10px;
+      border: 1px solid var(--borde-fuerte);
+      background: var(--superficie);
+      box-shadow: var(--sombra);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .login-caja h2 { margin: 0; font-size: 15px; color: var(--verde); }
+    .login-caja p { margin: 0; font-size: 12.5px; color: var(--tenue); }
+    .btn-primario {
+      cursor: pointer;
+      padding: 9px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--verde);
+      background: var(--verde);
+      color: var(--bg);
+      font: inherit;
       font-weight: 700;
     }
-    button:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
+
+    /* Visor simple de fotos */
+    #visor-img {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: var(--overlay);
+      cursor: zoom-out;
+    }
+    #visor-img.abierto { display: flex; }
+    #visor-img img {
+      max-width: 96vw;
+      max-height: 92vh;
+      border-radius: 8px;
+      border: 1px solid var(--borde-fuerte);
     }
   </style>
 </head>
-<body data-chat-unico="true" data-sin-pestanas="true">
+<body data-chat-unico="true" data-sin-pestanas="true" data-sin-atajos="true">
   <div id="app-amigo">
     <header id="cabecera-amigo">
       <div class="marca">
-        <span id="titulo-amigo">flos · chat</span>
-        <span class="chip ok" id="chip-aislado">instancia aislada · sin pestañas</span>
+        <span class="punto-estado" id="punto-estado" aria-hidden="true"></span>
+        <span id="titulo-amigo">flaudio</span>
+        <span class="submarca" id="chip-aislado">chat único</span>
       </div>
-      <div style="display:flex;gap:6px;align-items:center;">
-        <span class="chip" id="chip-plan">2 semanas gratis · luego 30 USD/mes · sin cobro automático</span>
-        <button type="button" id="btn-memoria">memoria</button>
+      <div class="cab-acciones">
+        <button type="button" class="btn-cab" id="btn-docs" title="Documentos descargables">
+          <span>docs</span><span class="badge" id="badge-docs">0</span>
+        </button>
+        <button type="button" class="btn-cab" id="btn-memoria" title="Memoria propia">memoria</button>
       </div>
     </header>
 
     <div id="barra-estado">
-      <span id="estado-consumo">consumo: $0.00 / $10.00 USD · 0 msgs hoy</span>
-      <span id="estado-modelos">chat: agy/fast (low) · órdenes: agy/pro (high)</span>
+      <span class="chip-perm" id="estado-permisos">WhatsApp y correo a tu nombre: apagados</span>
+      <span id="chip-plan" hidden></span>
+      <span id="estado-consumo">espacio privado</span>
+      <span id="estado-modelos" hidden></span>
     </div>
 
-    <section id="panel-memoria" aria-label="Memoria propia aislada"></section>
+    <section id="panel-docs" class="drawer" aria-label="Documentos descargables">
+      <div class="drawer-head">
+        <span>tus documentos descargables</span>
+        <button type="button" class="btn-cab" id="btn-nuevo-doc-toggle">+ nuevo</button>
+      </div>
+      <div id="lista-docs" class="docs-lista"></div>
+      <form id="form-doc" class="doc-form" style="display:none">
+        <div class="doc-form-fila">
+          <input type="text" id="doc-nombre-in" class="doc-input" placeholder="nombre (ej: carta_alquiler)">
+          <select id="doc-formato-in" class="doc-select" aria-label="Formato">
+            <option value="docx">Word (.docx)</option>
+            <option value="pdf">PDF (.pdf)</option>
+            <option value="md">Markdown (.md)</option>
+            <option value="txt">Texto (.txt)</option>
+            <option value="csv">Planilla (.csv)</option>
+          </select>
+        </div>
+        <textarea id="doc-contenido-in" class="doc-area" placeholder="Escribí o pegá el contenido del documento..."></textarea>
+        <div class="doc-form-fila">
+          <button type="submit" class="doc-btn">guardar documento</button>
+        </div>
+      </form>
+    </section>
+
+    <section id="panel-memoria" class="drawer" aria-label="Memoria propia aislada">
+      <div class="drawer-head"><span>tu memoria privada</span></div>
+      <pre id="panel-memoria-texto">(sin notas todavía)</pre>
+    </section>
 
     <main id="panel-chat">
       <div id="hist">
         <div id="lista"></div>
       </div>
       <footer id="pie">
+        <div id="adjunto" class="oculta" aria-live="polite"></div>
+        <!-- {sin-barra-atajos}: sin botón izquierdo `/` ni menú de atajos; solo texto, audio, foto/archivo y enviar -->
         <div id="fila">
-          <textarea id="txt" placeholder="Escribí en tu chat único (o empezá con 'acordate que...' para guardar en tu memoria)..."></textarea>
-          <button type="button" id="btn-orden" title="Correr como orden aislada en high effort">orden</button>
-          <button type="button" class="primario" id="mandar">enviar</button>
+          <textarea id="txt" rows="1" placeholder="Escribí un mensaje..." autocomplete="off"></textarea>
+          <span id="grabinfo" aria-live="polite"></span>
+          <button type="button" id="cancelar-audio" title="Cancelar grabación">cancelar</button>
+          <button type="button" id="grabar" class="ico" title="Grabar audio" aria-label="Grabar audio">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/>
+            </svg>
+          </button>
+          <button type="button" id="camara" class="ico" title="Foto o archivo" aria-label="Subir foto o archivo">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/>
+            </svg>
+          </button>
+          <input id="foto" type="file" accept="image/*,.pdf,.docx,.txt,.md,.csv,.json,.html" multiple>
+          <button type="button" id="mandar" class="ico" title="Enviar" aria-label="Enviar">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 3 10 14"/><path d="M21 3 14 21l-4-7-7-4z"/>
+            </svg>
+          </button>
         </div>
+        <div id="error-linea" role="alert"></div>
       </footer>
     </main>
   </div>
 
+  <div id="login-amigo" role="dialog" aria-modal="true" aria-label="Acceso privado">
+    <div class="login-caja">
+      <h2 id="login-titulo">flaudio · acceso privado</h2>
+      <p>Pegá tu código de acceso para abrir tu conversación privada.</p>
+      <input type="password" id="login-codigo" class="doc-input" placeholder="código de acceso" autocomplete="off">
+      <button type="button" id="login-entrar" class="btn-primario">entrar</button>
+      <p id="login-err" style="color:var(--rojo)"></p>
+    </div>
+  </div>
+
+  <div id="visor-img" role="dialog" aria-label="Vista ampliada"><img id="visor-img-el" alt=""></div>
+
   <script>
     (function () {
-      const qs = new URLSearchParams(window.location.search);
-      const amigo = (qs.get("amigo") || "demo").trim().toLowerCase();
-      const claveStorage = "flos_amigo_" + amigo + "_acceso";
-      const accesoUrl = (qs.get("acceso") || qs.get("token") || "").trim();
-      if (accesoUrl) {
-        try { localStorage.setItem(claveStorage, accesoUrl); } catch (_) {}
+      "use strict";
+
+      var qs = new URLSearchParams(window.location.search);
+      var amigo = (qs.get("amigo") || "leo").trim().toLowerCase();
+      var temaForzado = (qs.get("tema") || "").trim().toLowerCase();
+      var apiParam = (qs.get("api") || "").trim().replace(/\/+$/, "");
+      var apiBase = apiParam || (/\.github\.io$/i.test(window.location.hostname || "") ? "https://138-201-172-113.sslip.io" : "");
+
+      // Tema automático según el modo del dispositivo (oscuro = board, claro = invertido coherente)
+      var mqClaro = typeof window.matchMedia === "function" ? window.matchMedia("(prefers-color-scheme: light)") : null;
+      function detectarModoDispositivo() {
+        if (temaForzado === "claro" || temaForzado === "oscuro") return temaForzado;
+        var mq = (typeof window.matchMedia === "function") ? window.matchMedia("(prefers-color-scheme: light)") : mqClaro;
+        return (mq && mq.matches) ? "claro" : "oscuro";
+      }
+      function aplicarModoDispositivo() {
+        var modo = detectarModoDispositivo();
+        if (temaForzado === "claro" || temaForzado === "oscuro") {
+          document.documentElement.setAttribute("data-tema-forzado", temaForzado);
+        } else {
+          document.documentElement.removeAttribute("data-tema-forzado");
+        }
+        document.documentElement.setAttribute("data-tema", modo);
+        return modo;
+      }
+      aplicarModoDispositivo();
+      if (mqClaro) {
+        if (typeof mqClaro.addEventListener === "function") mqClaro.addEventListener("change", aplicarModoDispositivo);
+        else if (typeof mqClaro.addListener === "function") mqClaro.addListener(aplicarModoDispositivo);
+      }
+
+      // Acceso privado por cliente (nunca comparte clave con otros clientes ni con el board)
+      var claveStorage = "flos_amigo_" + amigo + "_acceso";
+      var accesoMem = (qs.get("acceso") || qs.get("token") || "").trim();
+      if (accesoMem) {
+        try { localStorage.setItem(claveStorage, accesoMem); } catch (_) {}
+        if (/^https?:$/i.test(window.location.protocol || "") && window.history && window.history.replaceState) {
+          var limpioQs = new URLSearchParams(window.location.search);
+          limpioQs.delete("acceso");
+          limpioQs.delete("token");
+          var nuevaUrl = window.location.pathname + (limpioQs.toString() ? "?" + limpioQs.toString() : "");
+          try { window.history.replaceState(null, "", nuevaUrl); } catch (_) {}
+        }
       }
       function obtenerAcceso() {
-        if (accesoUrl) return accesoUrl;
+        if (accesoMem) return accesoMem;
         try { return localStorage.getItem(claveStorage) || ""; } catch (_) { return ""; }
       }
+      function guardarAcceso(cod) {
+        accesoMem = (cod || "").trim();
+        try { localStorage.setItem(claveStorage, accesoMem); } catch (_) {}
+      }
 
-      const elTitulo = document.getElementById("titulo-amigo");
-      const elPlan = document.getElementById("chip-plan");
-      const elConsumo = document.getElementById("estado-consumo");
-      const elModelos = document.getElementById("estado-modelos");
-      const elLista = document.getElementById("lista");
-      const elMemoria = document.getElementById("panel-memoria");
-      const elTxt = document.getElementById("txt");
-      const btnMandar = document.getElementById("mandar");
-      const btnOrden = document.getElementById("btn-orden");
-      const btnMemoria = document.getElementById("btn-memoria");
+      var elTitulo = document.getElementById("titulo-amigo");
+      var elPunto = document.getElementById("punto-estado");
+      var elPermisos = document.getElementById("estado-permisos");
+      var elPlan = document.getElementById("chip-plan");
+      var elConsumo = document.getElementById("estado-consumo");
+      var elModelos = document.getElementById("estado-modelos");
+      var elHist = document.getElementById("hist");
+      var elLista = document.getElementById("lista");
+      var elMemoria = document.getElementById("panel-memoria");
+      var elMemoriaTxt = document.getElementById("panel-memoria-texto");
+      var elDocs = document.getElementById("panel-docs");
+      var elListaDocs = document.getElementById("lista-docs");
+      var elBadgeDocs = document.getElementById("badge-docs");
+      var elFormDoc = document.getElementById("form-doc");
+      var elAdjunto = document.getElementById("adjunto");
+      var elTxt = document.getElementById("txt");
+      var elErr = document.getElementById("error-linea");
+      var elGrabInfo = document.getElementById("grabinfo");
+      var btnCancelarAudio = document.getElementById("cancelar-audio");
+      var btnGrabar = document.getElementById("grabar");
+      var btnCamara = document.getElementById("camara");
+      var inputFoto = document.getElementById("foto");
+      var btnMandar = document.getElementById("mandar");
+      var btnMemoria = document.getElementById("btn-memoria");
+      var btnDocs = document.getElementById("btn-docs");
+      var btnNuevoDocToggle = document.getElementById("btn-nuevo-doc-toggle");
+      var elLogin = document.getElementById("login-amigo");
+      var elLoginCod = document.getElementById("login-codigo");
+      var elLoginErr = document.getElementById("login-err");
+      var btnLoginEntrar = document.getElementById("login-entrar");
+      var elVisor = document.getElementById("visor-img");
+      var elVisorImg = document.getElementById("visor-img-el");
 
-      elTitulo.textContent = "flos · " + amigo;
+      var nombreCliente = amigo;
+      var adjuntosPendientes = [];
+      var enviando = false;
+      var blobCache = {};
+      var grabador = null;
+      var grabChunks = [];
+      var grabStream = null;
+      var grabInicio = 0;
+      var grabTimer = null;
+      var grabCancelado = false;
 
-      function headersAmigo() {
-        return {
-          "Content-Type": "application/json",
-          "X-Amigo-Acceso": obtenerAcceso()
+      elTitulo.textContent = "flaudio · " + amigo;
+
+      function apiUrl(ruta) {
+        return apiBase + ruta;
+      }
+
+      function headersAmigo(conJson) {
+        var acc = obtenerAcceso();
+        var h = {
+          "X-Amigo-Acceso": acc,
+          "Authorization": acc ? ("Bearer " + acc) : ""
         };
+        if (conJson) h["Content-Type"] = "application/json";
+        return h;
+      }
+
+      function mostrarError(msg) {
+        if (!msg) {
+          elErr.textContent = "";
+          elErr.classList.remove("viendo");
+          return;
+        }
+        elErr.textContent = String(msg);
+        elErr.classList.add("viendo");
+      }
+
+      function hora12(ts) {
+        var m = /(\d{2}):(\d{2})/.exec(String(ts || ""));
+        if (!m) return "";
+        var h = parseInt(m[1], 10);
+        var min = m[2];
+        var suf = h >= 12 ? "pm" : "am";
+        h = h % 12;
+        if (h === 0) h = 12;
+        return h + ":" + min + " " + suf;
+      }
+
+      function escHtml(s) {
+        return String(s || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function renderTextoSeguro(texto) {
+        var s = escHtml(texto || "");
+        s = s.replace(/`([^`\n]+)`/g, "<code>$1</code>");
+        s = s.replace(/\b(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>');
+        return s;
+      }
+
+      function fmtBytes(b) {
+        var n = Number(b || 0);
+        if (n < 1024) return n + " B";
+        if (n < 1024 * 1024) return (n / 1024).toFixed(1) + " KB";
+        return (n / (1024 * 1024)).toFixed(1) + " MB";
+      }
+
+      function bajarBlobPrivado(rutaRel) {
+        if (blobCache[rutaRel]) return Promise.resolve(blobCache[rutaRel]);
+        var u = apiUrl("/api/amigo/archivo?amigo=" + encodeURIComponent(amigo) + "&archivo=" + encodeURIComponent(rutaRel));
+        return fetch(u, { headers: headersAmigo(false) }).then(function (r) {
+          if (!r.ok) throw new Error("http " + r.status);
+          return r.blob();
+        }).then(function (b) {
+          var objUrl = URL.createObjectURL(b);
+          blobCache[rutaRel] = objUrl;
+          return objUrl;
+        });
+      }
+
+      function descargarArchivoPrivado(rutaRel, nombre) {
+        var u = apiUrl("/api/amigo/archivo?amigo=" + encodeURIComponent(amigo) + "&archivo=" + encodeURIComponent(rutaRel) + "&descargar=1");
+        mostrarError("");
+        return fetch(u, { headers: headersAmigo(false) })
+          .then(function (r) {
+            if (!r.ok) throw new Error("No se pudo descargar (" + r.status + ")");
+            return r.blob();
+          })
+          .then(function (blob) {
+            var url = URL.createObjectURL(blob);
+            var a = document.createElement("a");
+            a.href = url;
+            a.download = nombre || "documento";
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(function () { try { URL.revokeObjectURL(url); } catch (_) {} }, 30000);
+          })
+          .catch(function (e) {
+            mostrarError(e && e.message ? e.message : "Error al descargar archivo");
+          });
+      }
+
+      function pintarAdjuntosPendientes() {
+        elAdjunto.innerHTML = "";
+        if (!adjuntosPendientes.length) {
+          elAdjunto.classList.add("oculta");
+          return;
+        }
+        elAdjunto.classList.remove("oculta");
+        adjuntosPendientes.forEach(function (adj, idx) {
+          var chip = document.createElement("span");
+          chip.className = "adj-chip";
+          if (adj.previewUrl) {
+            var im = document.createElement("img");
+            im.src = adj.previewUrl;
+            im.alt = adj.nombre;
+            chip.appendChild(im);
+          }
+          var nom = document.createElement("span");
+          nom.textContent = adj.nombre;
+          chip.appendChild(nom);
+          var bx = document.createElement("button");
+          bx.type = "button";
+          bx.className = "adj-x";
+          bx.setAttribute("aria-label", "Quitar adjunto");
+          bx.textContent = "×";
+          bx.addEventListener("click", function () {
+            adjuntosPendientes.splice(idx, 1);
+            pintarAdjuntosPendientes();
+          });
+          chip.appendChild(bx);
+          elAdjunto.appendChild(chip);
+        });
+      }
+
+      function crearDocCard(doc) {
+        var card = document.createElement("div");
+        card.className = "doc-card";
+        var izq = document.createElement("div");
+        izq.className = "doc-card-izq";
+        var pill = document.createElement("span");
+        pill.className = "doc-pill";
+        pill.textContent = doc.formato || "doc";
+        var info = document.createElement("div");
+        info.className = "doc-meta";
+        var nm = document.createElement("span");
+        nm.className = "doc-nombre";
+        nm.textContent = doc.nombre || "documento";
+        var sub = document.createElement("span");
+        sub.className = "doc-sub";
+        sub.textContent = fmtBytes(doc.bytes);
+        info.appendChild(nm);
+        info.appendChild(sub);
+        izq.appendChild(pill);
+        izq.appendChild(info);
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "doc-btn";
+        btn.textContent = "descargar";
+        btn.addEventListener("click", function () {
+          descargarArchivoPrivado(doc.ruta_rel, doc.nombre);
+        });
+        card.appendChild(izq);
+        card.appendChild(btn);
+        return card;
       }
 
       function pintarMensajes(mensajes) {
         elLista.innerHTML = "";
-        (mensajes || []).forEach(function (m) {
-          const div = document.createElement("div");
-          const clase = m.origen === "amigo" ? "amigo" : "asistente";
-          div.className = "msg " + clase;
-          const meta = document.createElement("div");
+        if (!mensajes || !mensajes.length) {
+          var box = document.createElement("div");
+          box.className = "vacio";
+          box.innerHTML =
+            '<div class="vacio-tit">Hola ' + escHtml(nombreCliente) + ". Soy flaudio.</div>" +
+            "<div>Esta es tu conversación privada única. Podés:</div>" +
+            "<ul>" +
+            "<li>Escribirme o grabarme un audio con el micrófono.</li>" +
+            "<li>Mandarme una foto o subir un archivo para revisarlo o editarlo.</li>" +
+            "<li>Pedirme cartas, notas, listas o archivos listos para descargar (Word, PDF, texto).</li>" +
+            "</ul>";
+          elLista.appendChild(box);
+          return;
+        }
+        mensajes.forEach(function (m) {
+          var div = document.createElement("div");
+          var esAmigo = m.origen === "amigo";
+          div.className = "msg " + (esAmigo ? "amigo" : "asistente");
+
+          var meta = document.createElement("div");
           meta.className = "meta";
-          const etiqueta = m.origen === "amigo" ? amigo : ("flos (" + (m.modelo || "chat") + ")");
-          meta.textContent = etiqueta + " · " + (m.ts || "");
-          const cuerpo = document.createElement("div");
-          cuerpo.className = "cuerpo";
-          cuerpo.textContent = m.texto || "";
+          var quien = document.createElement("span");
+          quien.className = "quien";
+          quien.textContent = (esAmigo ? nombreCliente : "flaudio") + ">";
+          var ts = document.createElement("span");
+          ts.textContent = hora12(m.ts) || (m.ts || "");
+          meta.appendChild(quien);
+          meta.appendChild(ts);
           div.appendChild(meta);
+
+          var cuerpo = document.createElement("div");
+          cuerpo.className = "cuerpo";
+          cuerpo.innerHTML = renderTextoSeguro(m.texto || "");
           div.appendChild(cuerpo);
+
+          if (m.adjuntos && m.adjuntos.length) {
+            var contAdj = document.createElement("div");
+            contAdj.className = "msg-adjuntos";
+            m.adjuntos.forEach(function (a) {
+              if (!a || !a.ruta_rel) return;
+              if (a.tipo === "imagen") {
+                var im = document.createElement("img");
+                im.className = "adj-img";
+                im.alt = a.nombre || "imagen";
+                bajarBlobPrivado(a.ruta_rel).then(function (u) {
+                  im.src = u;
+                  im.addEventListener("click", function () {
+                    elVisorImg.src = u;
+                    elVisorImg.alt = im.alt;
+                    elVisor.classList.add("abierto");
+                  });
+                }).catch(function () {});
+                contAdj.appendChild(im);
+              } else if (a.tipo === "audio") {
+                var au = document.createElement("audio");
+                au.className = "adj-audio";
+                au.controls = true;
+                bajarBlobPrivado(a.ruta_rel).then(function (u) { au.src = u; }).catch(function () {});
+                contAdj.appendChild(au);
+              } else {
+                contAdj.appendChild(crearDocCard({
+                  nombre: a.nombre,
+                  ruta_rel: a.ruta_rel,
+                  formato: (a.nombre || "").split(".").pop() || "doc",
+                  bytes: a.bytes
+                }));
+              }
+            });
+            div.appendChild(contAdj);
+          }
+
+          if (m.documentos && m.documentos.length) {
+            var contDocs = document.createElement("div");
+            contDocs.className = "msg-docs";
+            m.documentos.forEach(function (d) {
+              contDocs.appendChild(crearDocCard(d));
+            });
+            div.appendChild(contDocs);
+          }
+
           elLista.appendChild(div);
         });
+        elHist.scrollTop = elHist.scrollHeight;
+      }
+
+      function pintarPensando() {
+        var viejo = document.getElementById("msg-pensando");
+        if (viejo && viejo.parentNode) viejo.parentNode.removeChild(viejo);
+        var div = document.createElement("div");
+        div.id = "msg-pensando";
+        div.className = "msg asistente pensando";
+        div.innerHTML = '<div class="meta"><span class="quien">flaudio&gt;</span><span>ahora</span></div><div class="cuerpo">pensando...</div>';
+        elLista.appendChild(div);
+        elHist.scrollTop = elHist.scrollHeight;
+      }
+
+      function quitarPensando() {
+        var viejo = document.getElementById("msg-pensando");
+        if (viejo && viejo.parentNode) viejo.parentNode.removeChild(viejo);
       }
 
       async function cargarEstado() {
-        const res = await fetch("/api/amigo/estado?amigo=" + encodeURIComponent(amigo), {
-          headers: headersAmigo()
-        });
-        if (!res.ok) return;
-        const data = await res.json();
-        if (!data.ok || !data.estado) return;
-        const est = data.estado;
-        const sub = est.suscripcion || {};
-        const cons = est.consumo || {};
-        const topes = est.topes || {};
-        elTitulo.textContent = "flos · " + (est.nombre || est.amigo_id);
-        elPlan.textContent =
-          sub.semanas_gratis + " semanas gratis (" + sub.dias_gratis_restantes + " d restantes) · luego $" +
-          sub.precio_usd + " USD/mes · sin cobro automático";
-        elConsumo.textContent =
-          "consumo: $" + Number(cons.costo_usd_mes || 0).toFixed(4) + " / $" +
-          Number(topes.tope_mensual_usd || 0).toFixed(2) + " USD · " +
-          (cons.mensajes_hoy || 0) + "/" + (topes.tope_mensajes_dia || 0) + " msgs hoy";
-        if (est.modelos && est.modelos.chat && est.modelos.orden) {
-          elModelos.textContent =
-            "chat: " + est.modelos.chat.modelo + " (" + est.modelos.chat.effort + ") · " +
-            "órdenes: " + est.modelos.orden.modelo + " (" + est.modelos.orden.effort + ")";
+        if (!obtenerAcceso()) {
+          elLogin.classList.add("abierto");
+          return false;
         }
-        btnMandar.disabled = !est.permitido_hablar;
-        btnOrden.disabled = !est.permitido_hablar;
+        if (window.location.protocol === "file:" && !apiBase) {
+          return false;
+        }
+        try {
+          var res = await fetch(apiUrl("/api/amigo/estado?amigo=" + encodeURIComponent(amigo)), {
+            headers: headersAmigo(false)
+          });
+          if (res.status === 403 || res.status === 401) {
+            elLogin.classList.add("abierto");
+            return false;
+          }
+          if (!res.ok) return false;
+          var data = await res.json();
+          if (!data.ok || !data.estado) return false;
+          elLogin.classList.remove("abierto");
+          var est = data.estado;
+          nombreCliente = est.nombre || est.amigo_id;
+          elTitulo.textContent = "flaudio · " + nombreCliente;
+          document.title = "flaudio · " + nombreCliente;
+
+          var perms = est.permisos || {};
+          var txtWsp = perms.whatsapp_enviar ? "activo" : "apagado";
+          var txtMail = perms.mail_enviar ? "activo" : "apagado";
+          elPermisos.textContent = "WhatsApp: " + txtWsp + " · correo: " + txtMail;
+
+          var sub = est.suscripcion || {};
+          var cons = est.consumo || {};
+          var topes = est.topes || {};
+          elPlan.textContent = sub.semanas_gratis + " semanas gratis · luego $" + sub.precio_usd + " USD/mes";
+          elConsumo.textContent = (cons.mensajes_hoy || 0) + "/" + (topes.tope_mensajes_dia || 0) + " mensajes hoy";
+          if (est.modelos && est.modelos.chat) {
+            elModelos.textContent = est.modelos.chat.modelo || "";
+          }
+          elBadgeDocs.textContent = String(est.documentos_cantidad || 0);
+          elPunto.className = "punto-estado" + (est.permitido_hablar ? "" : " tope");
+          btnMandar.disabled = enviando || !est.permitido_hablar;
+          btnGrabar.disabled = enviando || !est.permitido_hablar;
+          btnCamara.disabled = enviando || !est.permitido_hablar;
+          return true;
+        } catch (_) {
+          return false;
+        }
       }
 
       async function cargarCharla() {
-        const res = await fetch("/api/amigo/charla?amigo=" + encodeURIComponent(amigo), {
-          headers: headersAmigo()
-        });
-        if (!res.ok) return;
-        const data = await res.json();
-        if (data.ok) pintarMensajes(data.mensajes || []);
+        try {
+          var res = await fetch(apiUrl("/api/amigo/charla?amigo=" + encodeURIComponent(amigo)), {
+            headers: headersAmigo(false)
+          });
+          if (!res.ok) return;
+          var data = await res.json();
+          if (data.ok) pintarMensajes(data.mensajes || []);
+        } catch (_) {}
       }
 
       async function cargarMemoria() {
-        const res = await fetch("/api/amigo/memoria?amigo=" + encodeURIComponent(amigo), {
-          headers: headersAmigo()
-        });
-        if (!res.ok) return;
-        const data = await res.json();
-        if (data.ok) elMemoria.textContent = data.memoria || "(sin notas en memoria)";
+        try {
+          var res = await fetch(apiUrl("/api/amigo/memoria?amigo=" + encodeURIComponent(amigo)), {
+            headers: headersAmigo(false)
+          });
+          if (!res.ok) return;
+          var data = await res.json();
+          if (data.ok) elMemoriaTxt.textContent = data.memoria || "(sin notas todavía)";
+        } catch (_) {}
       }
 
-      async function enviar(modo) {
-        const texto = (elTxt.value || "").trim();
-        if (!texto) return;
-        btnMandar.disabled = true;
-        btnOrden.disabled = true;
+      async function cargarDocumentos() {
         try {
-          const endpoint = modo === "orden" ? "/api/amigo/orden" : "/api/amigo/mensaje";
-          const payload = modo === "orden"
-            ? { amigo: amigo, instruccion: texto, acceso: obtenerAcceso() }
-            : { amigo: amigo, texto: texto, modo: "chat", acceso: obtenerAcceso() };
-          const res = await fetch(endpoint, {
-            method: "POST",
-            headers: headersAmigo(),
-            body: JSON.stringify(payload)
+          var res = await fetch(apiUrl("/api/amigo/documentos?amigo=" + encodeURIComponent(amigo)), {
+            headers: headersAmigo(false)
           });
-          if (res.ok) {
+          if (!res.ok) return;
+          var data = await res.json();
+          if (!data.ok) return;
+          var docs = data.documentos || [];
+          elBadgeDocs.textContent = String(docs.length);
+          elListaDocs.innerHTML = "";
+          if (!docs.length) {
+            elListaDocs.innerHTML = '<div class="doc-sub">Todavía no creaste documentos. Pedime que arme o edite uno en el chat, o tocá "+ nuevo".</div>';
+            return;
+          }
+          docs.forEach(function (d) {
+            var row = document.createElement("div");
+            row.className = "doc-item";
+            var meta = document.createElement("div");
+            meta.className = "doc-meta";
+            var nm = document.createElement("span");
+            nm.className = "doc-nombre";
+            nm.textContent = d.nombre;
+            var sub = document.createElement("span");
+            sub.className = "doc-sub";
+            sub.textContent = (d.formato || "").toUpperCase() + " · " + fmtBytes(d.bytes) + " · " + (d.actualizado || "");
+            meta.appendChild(nm);
+            meta.appendChild(sub);
+            var btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "doc-btn";
+            btn.textContent = "descargar";
+            btn.addEventListener("click", function () {
+              descargarArchivoPrivado(d.ruta_rel, d.nombre);
+            });
+            row.appendChild(meta);
+            row.appendChild(btn);
+            elListaDocs.appendChild(row);
+          });
+        } catch (_) {}
+      }
+
+      function leerComoBase64(file) {
+        return new Promise(function (resolve, reject) {
+          var fr = new FileReader();
+          fr.onload = function () { resolve(String(fr.result || "")); };
+          fr.onerror = function () { reject(new Error("No se pudo leer el archivo")); };
+          fr.readAsDataURL(file);
+        });
+      }
+
+      async function subirArchivosSeleccionados(files) {
+        if (!files || !files.length) return;
+        mostrarError("");
+        for (var i = 0; i < files.length; i++) {
+          var f = files[i];
+          try {
+            var dataUrl = await leerComoBase64(f);
+            var res = await fetch(apiUrl("/api/amigo/adjunto"), {
+              method: "POST",
+              headers: headersAmigo(true),
+              body: JSON.stringify({
+                amigo: amigo,
+                nombre: f.name || "archivo.bin",
+                mime: f.type || "",
+                base64: dataUrl
+              })
+            });
+            var data = await res.json();
+            if (!res.ok || !data.ok) {
+              mostrarError(data.error || "No se pudo subir " + f.name);
+              continue;
+            }
+            if ((f.type || "").indexOf("image/") === 0) {
+              data.previewUrl = URL.createObjectURL(f);
+            }
+            adjuntosPendientes.push(data);
+            pintarAdjuntosPendientes();
+          } catch (e) {
+            mostrarError("Error subiendo " + (f.name || "archivo"));
+          }
+        }
+      }
+
+      async function enviar() {
+        var texto = (elTxt.value || "").trim();
+        if ((!texto && !adjuntosPendientes.length) || enviando) return;
+        mostrarError("");
+        enviando = true;
+        btnMandar.disabled = true;
+        btnGrabar.disabled = true;
+        btnCamara.disabled = true;
+        pintarPensando();
+        var adjCopiar = adjuntosPendientes.slice();
+        try {
+          var res = await fetch(apiUrl("/api/amigo/mensaje"), {
+            method: "POST",
+            headers: headersAmigo(true),
+            body: JSON.stringify({
+              amigo: amigo,
+              texto: texto,
+              modo: "chat",
+              adjuntos: adjCopiar
+            })
+          });
+          var data = await res.json();
+          if (!res.ok || !data.ok) {
+            mostrarError(data.error || "No se pudo enviar el mensaje");
+          } else {
             elTxt.value = "";
+            elTxt.style.height = "auto";
+            adjuntosPendientes = [];
+            pintarAdjuntosPendientes();
             await cargarCharla();
-            await cargarEstado();
+            if (elDocs.classList.contains("abierto")) await cargarDocumentos();
             if (elMemoria.classList.contains("abierto")) await cargarMemoria();
           }
+        } catch (e) {
+          mostrarError("Sin conexión con el servidor");
         } finally {
+          quitarPensando();
+          enviando = false;
           await cargarEstado();
         }
       }
 
-      btnMandar.addEventListener("click", function () { enviar("chat"); });
-      btnOrden.addEventListener("click", function () { enviar("orden"); });
-      btnMemoria.addEventListener("click", async function () {
-        elMemoria.classList.toggle("abierto");
-        if (elMemoria.classList.contains("abierto")) await cargarMemoria();
+      function detenerStreamAudio() {
+        if (grabTimer) { clearInterval(grabTimer); grabTimer = null; }
+        if (grabStream) {
+          try { grabStream.getTracks().forEach(function (t) { t.stop(); }); } catch (_) {}
+          grabStream = null;
+        }
+        btnGrabar.classList.remove("grabando");
+        elGrabInfo.classList.remove("viendo");
+        elGrabInfo.textContent = "";
+        btnCancelarAudio.classList.remove("viendo");
+      }
+
+      async function alternarGrabacion() {
+        mostrarError("");
+        if (grabador && grabador.state === "recording") {
+          grabCancelado = false;
+          grabador.stop();
+          return;
+        }
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === "undefined") {
+          mostrarError("Este navegador no soporta grabación de audio.");
+          return;
+        }
+        try {
+          grabStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          var mime = "";
+          if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported("audio/webm;codecs=opus")) mime = "audio/webm;codecs=opus";
+          else if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported("audio/webm")) mime = "audio/webm";
+          else if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported("audio/mp4")) mime = "audio/mp4";
+          grabChunks = [];
+          grabCancelado = false;
+          grabador = mime ? new MediaRecorder(grabStream, { mimeType: mime }) : new MediaRecorder(grabStream);
+          grabador.ondataavailable = function (ev) {
+            if (ev.data && ev.data.size > 0) grabChunks.push(ev.data);
+          };
+          grabador.onstop = async function () {
+            var durS = Math.max(0.2, (Date.now() - grabInicio) / 1000);
+            var tipoFinal = (grabador && grabador.mimeType) || mime || "audio/webm";
+            detenerStreamAudio();
+            if (grabCancelado || !grabChunks.length) return;
+            var blob = new Blob(grabChunks, { type: tipoFinal });
+            var ext = tipoFinal.indexOf("mp4") >= 0 ? ".m4a" : (tipoFinal.indexOf("ogg") >= 0 ? ".ogg" : ".webm");
+            enviando = true;
+            btnMandar.disabled = true;
+            btnGrabar.disabled = true;
+            pintarPensando();
+            try {
+              var b64 = await leerComoBase64(blob);
+              var res = await fetch(apiUrl("/api/amigo/audio"), {
+                method: "POST",
+                headers: headersAmigo(true),
+                body: JSON.stringify({
+                  amigo: amigo,
+                  nombre: "audio_" + Date.now() + ext,
+                  mime: tipoFinal,
+                  duracion_s: durS,
+                  base64: b64,
+                  texto: (elTxt.value || "").trim(),
+                  responder: true
+                })
+              });
+              var data = await res.json();
+              if (!res.ok || !data.ok) {
+                mostrarError(data.error || "No se pudo procesar el audio");
+              } else {
+                elTxt.value = "";
+                await cargarCharla();
+              }
+            } catch (_) {
+              mostrarError("Error enviando el audio");
+            } finally {
+              quitarPensando();
+              enviando = false;
+              await cargarEstado();
+            }
+          };
+          grabInicio = Date.now();
+          grabador.start();
+          btnGrabar.classList.add("grabando");
+          elGrabInfo.textContent = "0:00";
+          elGrabInfo.classList.add("viendo");
+          btnCancelarAudio.classList.add("viendo");
+          grabTimer = setInterval(function () {
+            var s = Math.floor((Date.now() - grabInicio) / 1000);
+            var m = Math.floor(s / 60);
+            var r = s % 60;
+            elGrabInfo.textContent = m + ":" + (r < 10 ? "0" : "") + r;
+          }, 300);
+        } catch (e) {
+          detenerStreamAudio();
+          mostrarError("No se pudo acceder al micrófono.");
+        }
+      }
+
+      btnCancelarAudio.addEventListener("click", function () {
+        if (grabador && grabador.state === "recording") {
+          grabCancelado = true;
+          grabador.stop();
+        }
+      });
+      btnGrabar.addEventListener("click", alternarGrabacion);
+      btnCamara.addEventListener("click", function () { inputFoto.click(); });
+      inputFoto.addEventListener("change", function () {
+        var fs = inputFoto.files;
+        subirArchivosSeleccionados(fs);
+        inputFoto.value = "";
+      });
+      btnMandar.addEventListener("click", enviar);
+
+      elTxt.addEventListener("input", function () {
+        elTxt.style.height = "auto";
+        elTxt.style.height = Math.min(elTxt.scrollHeight, 160) + "px";
       });
       elTxt.addEventListener("keydown", function (ev) {
         if (ev.key === "Enter" && !ev.shiftKey) {
           ev.preventDefault();
-          enviar("chat");
+          enviar();
+        }
+      });
+      elTxt.addEventListener("paste", function (ev) {
+        var items = ev.clipboardData && ev.clipboardData.files;
+        if (items && items.length) {
+          ev.preventDefault();
+          subirArchivosSeleccionados(items);
         }
       });
 
-      cargarEstado();
-      cargarCharla();
+      btnMemoria.addEventListener("click", async function () {
+        elDocs.classList.remove("abierto");
+        btnDocs.classList.remove("activo");
+        elMemoria.classList.toggle("abierto");
+        btnMemoria.classList.toggle("activo", elMemoria.classList.contains("abierto"));
+        if (elMemoria.classList.contains("abierto")) await cargarMemoria();
+      });
+
+      btnDocs.addEventListener("click", async function () {
+        elMemoria.classList.remove("abierto");
+        btnMemoria.classList.remove("activo");
+        elDocs.classList.toggle("abierto");
+        btnDocs.classList.toggle("activo", elDocs.classList.contains("abierto"));
+        if (elDocs.classList.contains("abierto")) await cargarDocumentos();
+      });
+
+      btnNuevoDocToggle.addEventListener("click", function () {
+        elFormDoc.style.display = elFormDoc.style.display === "none" ? "flex" : "none";
+      });
+
+      elFormDoc.addEventListener("submit", async function (ev) {
+        ev.preventDefault();
+        var nom = (document.getElementById("doc-nombre-in").value || "").trim() || "documento";
+        var fmt = document.getElementById("doc-formato-in").value || "docx";
+        var cont = document.getElementById("doc-contenido-in").value || "";
+        if (!cont.trim()) { mostrarError("Escribí contenido para guardar el documento."); return; }
+        mostrarError("");
+        var res = await fetch(apiUrl("/api/amigo/documento"), {
+          method: "POST",
+          headers: headersAmigo(true),
+          body: JSON.stringify({ amigo: amigo, nombre: nom, formato: fmt, contenido: cont })
+        });
+        var data = await res.json();
+        if (!res.ok || !data.ok) {
+          mostrarError(data.error || "No se pudo guardar el documento");
+          return;
+        }
+        document.getElementById("doc-nombre-in").value = "";
+        document.getElementById("doc-contenido-in").value = "";
+        elFormDoc.style.display = "none";
+        await cargarDocumentos();
+      });
+
+      btnLoginEntrar.addEventListener("click", async function () {
+        var cod = (elLoginCod.value || "").trim();
+        if (!cod) return;
+        guardarAcceso(cod);
+        elLoginErr.textContent = "";
+        var okEst = await cargarEstado();
+        if (!okEst) {
+          elLoginErr.textContent = "Código inválido para esta instancia.";
+        } else {
+          await cargarCharla();
+        }
+      });
+      elLoginCod.addEventListener("keydown", function (ev) {
+        if (ev.key === "Enter") btnLoginEntrar.click();
+      });
+
+      elVisor.addEventListener("click", function () {
+        elVisor.classList.remove("abierto");
+        elVisorImg.src = "";
+      });
+
+      window.__flaudioCliente = {
+        amigo: amigo,
+        sinPestanas: true,
+        sinBarraAtajos: true,
+        _mq: mqClaro,
+        temaActual: function () { return aplicarModoDispositivo(); },
+        aplicarModoDispositivo: aplicarModoDispositivo
+      };
+
+      (async function iniciar() {
+        var okEst = await cargarEstado();
+        if (okEst) {
+          await cargarCharla();
+        }
+      })();
     })();
   </script>
 </body>

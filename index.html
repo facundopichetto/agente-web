@@ -13,8 +13,8 @@
 <meta http-equiv="expires" content="0">
 <meta name="referrer" content="no-referrer">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="agente-web-version" content="4.1194">
-<link rel="manifest" href="manifest.json?v=4.1194">
+<meta name="agente-web-version" content="4.1195">
+<link rel="manifest" href="manifest.json?v=4.1195">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -27,9 +27,9 @@
      el texto del chat va en la paleta fluo (resaltar()): **negrita** amarilla, `code` cian, ## magenta,
      tablas con cabecera y filas alternadas, --- verde tenue, [tag] verde, ORDEN:/PROPUESTA: amarillo.
      lo chequea `python3 -m recetas.prueba_web_color` (va adentro de prueba_web). -->
-<link id="cssppal" rel="stylesheet" href="estilos.css?v=4.1194">
-<link id="csstema" rel="stylesheet" href="tema-facu.css?v=4.1194">
-<link id="cssstreamv2" rel="stylesheet" href="stream-v2.css?v=4.1194">
+<link id="cssppal" rel="stylesheet" href="estilos.css?v=4.1195">
+<link id="csstema" rel="stylesheet" href="tema-facu.css?v=4.1195">
+<link id="cssstreamv2" rel="stylesheet" href="stream-v2.css?v=4.1195">
 </head>
 <body>
 
@@ -113,7 +113,7 @@
   <!-- 1970 {grabar}: los audios pre mandados de la pestaña `audio`, pegados a la barra de tres botones -->
   <div id="audpend" class="oculta" aria-live="polite"></div>
   <div id="fila">
-    <button id="prompt" class="bglifo" type="button" title="comandos" aria-label="comandos" aria-haspopup="dialog">/</button>
+    <!-- {sin-barra-atajos} (Facundo 2026-12-31): sin botón izquierdo `/` ni menú de atajos -->
     <textarea id="txt" rows="1" placeholder="" enterkeyhint="enter" inputmode="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
     <span id="grabinfo" aria-live="polite"></span>
     <button id="grabar" class="ico" type="button" title="mantené apretado para grabar un audio" aria-label="grabar audio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg></button>
@@ -261,28 +261,28 @@
   </div>
 </div>
 
-<script src="modulos/utils.js?v=4.1194"></script>
-<script src="modulos/estado.js?v=4.1194"></script>
-<script src="modulos/clones.js?v=4.1194"></script>
-<script src="modulos/ui_layout.js?v=4.1194"></script>
-<script src="modulos/tabs_barra.js?v=4.1194"></script>
-<script src="modulos/api_red.js?v=4.1194"></script>
-<script src="modulos/media_audio.js?v=4.1194"></script>
-<script src="modulos/push_modal.js?v=4.1194"></script>
-<script src="modulos/vistas_extra.js?v=4.1194"></script>
-<script src="modulos/cajas.js?v=4.1194"></script>
-<script src="modulos/chat_render.js?v=4.1194"></script>
-<script src="modulos/chat_sync.js?v=4.1194"></script>
-<script src="modulos/chat_vuelo.js?v=4.1194"></script>
-<script src="modulos/chat.js?v=4.1194"></script>
-<script src="modulos/votador_anim.js?v=4.1194"></script>
-<script src="modulos/votador_movs.js?v=4.1194"></script>
-<script src="modulos/votador_vistas.js?v=4.1194"></script>
-<script src="modulos/votador_listas.js?v=4.1194"></script>
-<script src="modulos/votador.js?v=4.1194"></script>
-<script src="modulos/widgets_cajas.js?v=4.1194"></script>
-<script src="modulos/widgets_modales.js?v=4.1194"></script>
-<script src="modulos/widgets.js?v=4.1194"></script>
+<script src="modulos/utils.js?v=4.1195"></script>
+<script src="modulos/estado.js?v=4.1195"></script>
+<script src="modulos/clones.js?v=4.1195"></script>
+<script src="modulos/ui_layout.js?v=4.1195"></script>
+<script src="modulos/tabs_barra.js?v=4.1195"></script>
+<script src="modulos/api_red.js?v=4.1195"></script>
+<script src="modulos/media_audio.js?v=4.1195"></script>
+<script src="modulos/push_modal.js?v=4.1195"></script>
+<script src="modulos/vistas_extra.js?v=4.1195"></script>
+<script src="modulos/cajas.js?v=4.1195"></script>
+<script src="modulos/chat_render.js?v=4.1195"></script>
+<script src="modulos/chat_sync.js?v=4.1195"></script>
+<script src="modulos/chat_vuelo.js?v=4.1195"></script>
+<script src="modulos/chat.js?v=4.1195"></script>
+<script src="modulos/votador_anim.js?v=4.1195"></script>
+<script src="modulos/votador_movs.js?v=4.1195"></script>
+<script src="modulos/votador_vistas.js?v=4.1195"></script>
+<script src="modulos/votador_listas.js?v=4.1195"></script>
+<script src="modulos/votador.js?v=4.1195"></script>
+<script src="modulos/widgets_cajas.js?v=4.1195"></script>
+<script src="modulos/widgets_modales.js?v=4.1195"></script>
+<script src="modulos/widgets.js?v=4.1195"></script>
 <script>
 (function(){
 "use strict";
@@ -423,8 +423,6 @@ function pintarTabs(){
   var tAct = _mods.tabsBarra.pintarTabsDom();
   // Selector de modelo y effort por pestaña en la cabecera (PLAN-pestanas.md P12, orden 3307)
   pintarFilaMotor();
-  var pr = $("prompt");
-  if(pr && pr.textContent !== "/") pr.textContent = "/";   // 1631: glifo de comandos (antes `f>`)
   fueraDelGesto(guardarLayout);   // 2149 {pestana}: guardar y publicar el layout no va adentro del toque
   cajaDeTema(tAct);     // cada pestaña se lleva su borrador y trae el suyo
   if(!_enAbrirTab) scrollTabActiva();
@@ -929,8 +927,8 @@ window.__agente = _agente;
 
 })();
 </script>
-<script src="stream-v2.js?v=4.1194" defer></script>
-<script src="modulos/intervencion.js?v=4.1194" defer></script>
-<script src="modulos/radio.js?v=4.1194" defer></script>
+<script src="stream-v2.js?v=4.1195" defer></script>
+<script src="modulos/intervencion.js?v=4.1195" defer></script>
+<script src="modulos/radio.js?v=4.1195" defer></script>
 </body>
 </html>

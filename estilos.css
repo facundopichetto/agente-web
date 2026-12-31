@@ -1295,12 +1295,7 @@
   /* la fila del input (facundo, 2026-09-13, desde el celu): `f>`, la caja y los tres iconos a la misma altura,
      centrados entre si (align-items:center), y la caja sin borde ni fondo propio: se funde con el panel. */
   #fila{display:flex;gap:4px;align-items:center}
-  /* 1631: el `f>` paso a ser el glifo `/` de comandos (molde `.bglifo`: sin fondo ni borde, 38 px tocables).
-     el id solo pone lo propio: color verde y el ancho, asi la caja no se corre. */
-  #prompt{color:var(--verde);flex:0 0 auto;user-select:none;min-width:30px;padding:5px 6px}
-  /* el modal de comandos (`cmdAbrir`, molde `modalMolde`): grupos por tema, una fila tocable por comando */
-  /* 2095 {instatinder} paso 9 (facundo: "la vista de comandos tambien esta angosta en desktop"): el modal del
-     glifo `/` deja de tener el ancho de un celu y ocupa el ancho de la pantalla, como el resto de las vistas */
+  /* {sin-barra-atajos} (Facundo 2026-12-31): el botón izquierdo `/` y su menú de atajos fueron eliminados permanentemente. */
   /* 2360 {voto}: el modal `pares` del widget `models`: la orden arriba, los dos lados `A`/`B` lado a lado
      (uno debajo del otro en el celu angosto) y tres botones grandes al pie. reusa el molde entero. */
   #paresmodal .mmolde{max-width:none;width:100%;height:100%;max-height:100%}
@@ -1314,18 +1309,6 @@
     border:1px solid var(--linea);border-radius:4px;white-space:pre-wrap;word-break:break-word;font-size:var(--texto-max)}
   #paresmodal .mbotones .parbtn{min-height:46px}
   @media (max-width:520px){ #paresmodal .parcols{grid-template-columns:1fr;overflow-y:auto} #paresmodal .partxt{max-height:38vh} }
-  #cmdmodal .mmolde{max-width:none;width:100%}
-  #cmdmodal .mcuerpo2{display:flex;flex-direction:column;gap:2px}
-  .cmdgrupo{color:var(--amarillo);font-weight:bold;margin:8px 0 2px}
-  .cmdgrupo:first-child{margin-top:0}
-  .cmdfila{display:flex;align-items:center;gap:8px;width:100%;min-height:38px;padding:4px 2px;background:none;border:0;
-    color:var(--blanco);font:inherit;font-size:var(--texto-max);text-align:left;cursor:pointer;touch-action:manipulation}
-  .cmdfila:active{opacity:.45}
-  .cmdfila .cmdc{color:var(--cian);flex:0 0 auto;white-space:nowrap}
-  .cmdfila .cmdq{color:#9a9a9a;flex:1 1 auto;line-height:1.3}
-  .cmdfila .cmdo{flex:0 0 auto;font-size:13px;color:#5f8a58;white-space:nowrap}
-  .cmdfila .cmdo.local{color:var(--verde)}
-  .cmdfila.nuevo .cmdq{color:var(--naranja)}
   #txt{
     flex:1 1 auto;background:transparent;color:var(--blanco);border:0;
     border-radius:0;padding:5px 4px;font:inherit;font-size:var(--texto-chat);line-height:1.4;
@@ -1438,7 +1421,6 @@
      1970 {grabar} + 2044 {audiotodas}: la barra de tres botones grandes sigue estilada aca abajo, pero apagada
      (`audPieGrande()` devuelve false): nada le pone ya la clase `audio` al pie. tres columnas iguales al 100%
      del ancho, altas pero NUNCA cuadradas (nada de `aspect-ratio:1/1`): en 390 px cada una mide ~119x64. */
-  #pie.celu #prompt{order:0}
   #pie.celu #txt{order:1}
   #pie.celu #grabinfo{order:2}
   #pie.celu #camara{order:3}

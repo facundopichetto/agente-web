@@ -968,18 +968,8 @@ function enviarMensaje(texto){
   mandar(texto, temaActivo());
 }
 
-// ---------- glifo `/` de comandos (orden 1631) ----------
-var CMD_LS = "agente_comandos", cmdLista = null, cmdModal = null;
-function cmdCargar(){
-  if(typeof fetch !== "function" || location.protocol === "file:") return Promise.resolve(cmdLista);
-  return fetch("comandos.json?t=" + Date.now(), {cache: "no-store"})
-    .then(function(r){ if(!r.ok) throw new Error("http " + r.status); return r.json(); })
-    .then(function(j){
-      if(j && j.grupos){ cmdLista = j; try{ localStorage.setItem(CMD_LS, JSON.stringify(j)); }catch(x){} }
-      return cmdLista;
-    })
-    .catch(function(){ return cmdLista; });
-}
+// ---------- comandos locales directos en el input ({sin-barra-atajos}: sin glifo `/` ni modal de atajos) ----------
+var SIN_BARRA_ATAJOS = true;
 var CMD_LOCALES = {
   "clear": function(){ S.limpiarPestana(temaActivo()); },
   "reset": function(){ S.limpiarPestana(temaActivo()); },
@@ -1002,88 +992,19 @@ function cmdLocal(texto){
   f();
   return true;
 }
-function _sanearCmdQue(q){
-  if(!q) return "";
-  return String(q)
-    .replace(/\bqué cuenta de claude está activa\b/i, "qué cuenta está activa")
-    .replace(/\barranca el login de claude de esa cuenta\b/i, "arranca el login de esa cuenta")
-    .replace(/\bapaga el simulacro y lo contesta claude\b/i, "apaga el simulacro y lo contesta el motor principal")
-    .replace(/\b(el|del|al)\s+agente\b/gi, function(_, p){
-      var l = p.toLowerCase();
-      return l === "del" ? "de FLOS" : l === "al" ? "a FLOS" : "FLOS";
-    })
-    .replace(/\bclaudio\b/gi, "FLOS");
-}
-function cmdCuerpo(listaCmd){
-  var cu = document.createElement("div");
-  if(!listaCmd || !(listaCmd.grupos || []).length){
-    cu.textContent = "todavía no tengo la lista: abrí el board una vez con conexión.";
-    return cu;
-  }
-  var frag = document.createDocumentFragment(), cmds = [];
-  listaCmd.grupos.forEach(function(g){
-    var t = document.createElement("div");
-    t.className = "cmdgrupo"; t.textContent = g.grupo;
-    frag.appendChild(t);
-    (g.comandos || []).forEach(function(c){
-      var idx = cmds.length;
-      cmds.push(c);
-      var b = document.createElement("button");
-      b.type = "button";
-      b.className = "cmdfila" + (g.grupo === "nuevos" ? " nuevo" : "");
-      b.setAttribute("data-cmd", c.cmd);
-      b.setAttribute("data-cmd-i", String(idx));
-      var local = c.offline === "local";
-      b.innerHTML = '<span class="cmdc">' + esc(c.cmd) + '</span><span class="cmdq">' + esc(_sanearCmdQue(c.que || "")) + "</span>" +
-        '<span class="cmdo' + (local ? " local" : "") + '" title="' + (local ? "anda sin conexión" : "sin conexión queda en espera y sale solo al volver") +
-        '">' + (local ? "offline" : "en espera") + "</span>";
-      frag.appendChild(b);
-    });
+function purgarBarraAtajos(){
+  try{ localStorage.removeItem("agente_comandos"); }catch(x){}
+  ["prompt", "cmdmodal"].forEach(function(id){
+    var el = document.getElementById(id);
+    if(el && el.parentNode) el.parentNode.removeChild(el);
   });
-  cu.appendChild(frag);
-  cu.addEventListener("click", function(e){
-    var b = e.target.closest && e.target.closest("button[data-cmd-i]");
-    if(!b) return;
-    var c = cmds[parseInt(b.getAttribute("data-cmd-i"), 10)];
-    if(c) cmdTocar(c);
-  });
-  return cu;
-}
-function cmdTocar(c){
-  if(cmdModal) cmdModal.cerrar(false);
-  if(c.escribe){
-    ponerCaja(c.escribe);
-    guardarBorrador(ctx.temaCaja || temaActivo(), c.escribe);
-    txt.focus();
-    try{ txt.setSelectionRange(c.escribe.length, c.escribe.length); }catch(x){}
-    return;
-  }
-  enviarMensaje(c.cmd);
-}
-function cmdAbrir(){
-  if(!cmdModal) cmdModal = modalMolde({id: "cmdmodal", z: 42, sinServer: true});
-  var pintar = function(l){
-    var n = 0;
-    ((l || {}).grupos || []).forEach(function(g){ n += (g.comandos || []).length; });
-    return {titulo: "comandos sin modelo", cuenta: n ? String(n) : "", cuerpo: cmdCuerpo(l)};
-  };
-  var firma0 = cmdLista ? JSON.stringify(cmdLista) : "";
-  var r = cmdModal.abrir(pintar(cmdLista));
-  cmdCargar().then(function(l){
-    if(!cmdModal.abierto || !l) return;
-    var firma1 = JSON.stringify(l);
-    if(firma1 !== firma0) cmdModal.pintar(pintar(l));
-  });
-  return r;
 }
 
     function init() {
       R.init();
       S.init();
       window.addEventListener("online", function(){ vaciarSalida(); });
-      try{ cmdLista = JSON.parse(localStorage.getItem(CMD_LS) || "null"); }catch(x){ cmdLista = null; }
-      $("prompt").addEventListener("click", function(){ cmdAbrir(); });
-      cmdCargar();
+      purgarBarraAtajos();
     }
 
     var _mod = {
@@ -1147,13 +1068,10 @@ function cmdAbrir(){
       redProbar: S.redProbar,
       red: function(){ return S.red; },
       redAvisoMs: S.redAvisoMs,
-      cmdAbrir: cmdAbrir,
+      sinBarraAtajos: SIN_BARRA_ATAJOS,
       cmdLocal: cmdLocal,
-      cmdCargar: cmdCargar,
       limpiarPestana: S.limpiarPestana,
       chatClearInfo: S.chatClearInfo,
-      cmdPoner: function(l){ cmdLista = l; },
-      cmdAbierto: function(){ return !!(cmdModal && cmdModal.abierto); },
       rastroMenu: V.rastroMenu,
       rastroVoto: V.rastroVoto,
       rastroPreguntar: V.rastroPreguntar,
