@@ -720,8 +720,9 @@ function recibirChat(tema, d){
     var esPrefijoPropia = /^\((aviso de [fc]laudio|menu de [fc]laudio|turno nocturno|tarea [^:()\s]+:)/.test(pregRaw);
     var origLow = String(f.origen || "").toLowerCase();
     var esOrigenUsuario = origLow === "web" || origLow === "telegram" || origLow === "whatsapp" || origLow === "tui" || origLow === "consola";
-    var propia = f.fuente === "menu" || esPrefijoPropia || !!f.tarea ||
-        (f.fuente === "tarea" && !esOrigenUsuario);
+    var esOrigenInterno = origLow === "agente" || origLow === "sistema";
+    var propia = f.fuente === "menu" || esPrefijoPropia || !!f.tarea || esOrigenInterno ||
+        ((f.fuente === "tarea" || f.fuente === "aviso") && !esOrigenUsuario);
     if(f.pregunta && !propia) out.push({id: "h:" + fila + ":q", fila: fila + ":q", filaTema: filaTema,
                              clase: "yo", quien: QUIEN_F, texto: f.pregunta,
                              iso: f.ts, ts_resp: f.ts_llegada ? fecha(f.ts_llegada) : 0,
