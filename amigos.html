@@ -4,6 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="dark light">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex, nofollow">
   <title>flaudio</title>
   <style>
     /* Estética base (modo oscuro) */
@@ -525,7 +527,10 @@
       "use strict";
 
       var qs = new URLSearchParams(window.location.search);
-      var amigo = (qs.get("amigo") || "leo").trim().toLowerCase();
+      var mRutaHash = /^\/c\/([0-9a-fA-F]{32,128})\/?$/.exec(window.location.pathname || "");
+      var hashRuta = mRutaHash ? mRutaHash[1] : "";
+      var modoHashRuta = Boolean(hashRuta);
+      var amigo = (qs.get("amigo") || "").trim().toLowerCase();
       var temaForzado = (qs.get("tema") || "").trim().toLowerCase();
       var apiParam = (qs.get("api") || "").trim().replace(/\/+$/, "");
       var apiBase = apiParam || (/\.github\.io$/i.test(window.location.hostname || "") ? "https://138-201-172-113.sslip.io" : "");
@@ -553,10 +558,10 @@
         else if (typeof mqClaro.addListener === "function") mqClaro.addListener(aplicarModoDispositivo);
       }
 
-      // Acceso privado propio por usuario
-      var claveStorage = "flaudio_acceso_" + amigo;
-      var accesoMem = (qs.get("acceso") || qs.get("token") || "").trim();
-      if (accesoMem) {
+      // Acceso privado propio por usuario (soporta link único `/c/<hash>` y `?amigo=...&acceso=...`)
+      var claveStorage = "flaudio_acceso_" + (amigo || (modoHashRuta ? "hash" : "default"));
+      var accesoMem = hashRuta || (qs.get("acceso") || qs.get("token") || "").trim();
+      if (accesoMem && !modoHashRuta) {
         try { localStorage.setItem(claveStorage, accesoMem); } catch (_) {}
         if (/^https?:$/i.test(window.location.protocol || "") && window.history && window.history.replaceState) {
           var limpioQs = new URLSearchParams(window.location.search);
@@ -572,7 +577,15 @@
       }
       function guardarAcceso(cod) {
         accesoMem = (cod || "").trim();
-        try { localStorage.setItem(claveStorage, accesoMem); } catch (_) {}
+        if (!modoHashRuta) {
+          try { localStorage.setItem(claveStorage, accesoMem); } catch (_) {}
+        }
+      }
+      function queryAmigo(extraParams) {
+        var p = new URLSearchParams(extraParams || {});
+        if (amigo) p.set("amigo", amigo);
+        var s = p.toString();
+        return s ? ("?" + s) : "";
       }
 
       var elHist = document.getElementById("hist");
@@ -650,6 +663,7 @@
       function renderTextoSeguro(texto) {
         var s = escHtml(texto || "");
         s = s.replace(/`([^`\n]+)`/g, "<code>$1</code>");
+        s = s.replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>");
         s = s.replace(/\b(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>');
         return s;
       }
@@ -663,7 +677,7 @@
 
       function bajarBlobPrivado(rutaRel) {
         if (blobCache[rutaRel]) return Promise.resolve(blobCache[rutaRel]);
-        var u = apiUrl("/api/amigo/archivo?amigo=" + encodeURIComponent(amigo) + "&archivo=" + encodeURIComponent(rutaRel));
+        var u = apiUrl("/api/amigo/archivo" + queryAmigo({ archivo: rutaRel }));
         return fetch(u, { headers: headersAmigo(false) }).then(function (r) {
           if (!r.ok) throw new Error("http " + r.status);
           return r.blob();
@@ -675,7 +689,7 @@
       }
 
       function descargarArchivoPrivado(rutaRel, nombre) {
-        var u = apiUrl("/api/amigo/archivo?amigo=" + encodeURIComponent(amigo) + "&archivo=" + encodeURIComponent(rutaRel) + "&descargar=1");
+        var u = apiUrl("/api/amigo/archivo" + queryAmigo({ archivo: rutaRel, descargar: "1" }));
         mostrarError("");
         return fetch(u, { headers: headersAmigo(false) })
           .then(function (r) {
@@ -844,6 +858,35 @@
         elHist.scrollTop = elHist.scrollHeight;
       }
 
+      function pintarOptimistaAmigo(texto) {
+        var vacio = elLista.querySelector(".vacio");
+        if (vacio && vacio.parentNode) vacio.parentNode.removeChild(vacio);
+        var div = document.createElement("div");
+        div.id = "msg-enviando-amigo";
+        div.className = "msg amigo";
+        var meta = document.createElement("div");
+        meta.className = "meta";
+        var quien = document.createElement("span");
+        quien.className = "quien";
+        quien.textContent = (nombreCliente || amigo || "vos") + ">";
+        var ts = document.createElement("span");
+        ts.textContent = "ahora";
+        meta.appendChild(quien);
+        meta.appendChild(ts);
+        div.appendChild(meta);
+        var cuerpo = document.createElement("div");
+        cuerpo.className = "cuerpo";
+        cuerpo.innerHTML = renderTextoSeguro(texto || "Adjunto enviado");
+        div.appendChild(cuerpo);
+        elLista.appendChild(div);
+        elHist.scrollTop = elHist.scrollHeight;
+      }
+
+      function quitarOptimistaAmigo() {
+        var viejo = document.getElementById("msg-enviando-amigo");
+        if (viejo && viejo.parentNode) viejo.parentNode.removeChild(viejo);
+      }
+
       function pintarPensando() {
         var viejo = document.getElementById("msg-pensando");
         if (viejo && viejo.parentNode) viejo.parentNode.removeChild(viejo);
@@ -869,7 +912,7 @@
           return false;
         }
         try {
-          var res = await fetch(apiUrl("/api/amigo/estado?amigo=" + encodeURIComponent(amigo)), {
+          var res = await fetch(apiUrl("/api/amigo/estado" + queryAmigo()), {
             headers: headersAmigo(false)
           });
           if (res.status === 403 || res.status === 401) {
@@ -881,7 +924,9 @@
           if (!data.ok || !data.estado) return false;
           elLogin.classList.remove("abierto");
           var est = data.estado;
-          nombreCliente = est.nombre || est.amigo_id;
+          if (est.amigo_id) amigo = String(est.amigo_id).trim().toLowerCase();
+          nombreCliente = est.nombre || est.amigo_id || "";
+          if (window.__flaudioCliente) window.__flaudioCliente.amigo = amigo;
           var habilitado = est.permitido_hablar !== false;
           btnMandar.disabled = enviando || !habilitado;
           btnGrabar.disabled = enviando || !habilitado;
@@ -894,7 +939,7 @@
 
       async function cargarCharla() {
         try {
-          var res = await fetch(apiUrl("/api/amigo/charla?amigo=" + encodeURIComponent(amigo)), {
+          var res = await fetch(apiUrl("/api/amigo/charla" + queryAmigo()), {
             headers: headersAmigo(false)
           });
           if (!res.ok) return;
@@ -953,8 +998,14 @@
         btnMandar.disabled = true;
         btnGrabar.disabled = true;
         btnCamara.disabled = true;
-        pintarPensando();
         var adjCopiar = adjuntosPendientes.slice();
+        var textoPrev = elTxt.value;
+        elTxt.value = "";
+        elTxt.style.height = "auto";
+        adjuntosPendientes = [];
+        pintarAdjuntosPendientes();
+        pintarOptimistaAmigo(texto);
+        pintarPensando();
         try {
           var res = await fetch(apiUrl("/api/amigo/mensaje"), {
             method: "POST",
@@ -967,15 +1018,19 @@
           });
           var data = await res.json();
           if (!res.ok || !data.ok) {
+            elTxt.value = textoPrev;
+            adjuntosPendientes = adjCopiar;
+            pintarAdjuntosPendientes();
+            quitarOptimistaAmigo();
             mostrarError(data.error || "No se pudo enviar el mensaje");
           } else {
-            elTxt.value = "";
-            elTxt.style.height = "auto";
-            adjuntosPendientes = [];
-            pintarAdjuntosPendientes();
             await cargarCharla();
           }
         } catch (e) {
+          elTxt.value = textoPrev;
+          adjuntosPendientes = adjCopiar;
+          pintarAdjuntosPendientes();
+          quitarOptimistaAmigo();
           mostrarError("Sin conexión en este momento.");
         } finally {
           quitarPensando();
@@ -1134,6 +1189,7 @@
 
       window.__flaudioCliente = {
         amigo: amigo,
+        modoHashRuta: modoHashRuta,
         sinPestanas: true,
         sinBarraAtajos: true,
         pantallaCompleta: true,
