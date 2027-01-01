@@ -2091,8 +2091,8 @@
       "modelo": "gemini-4-neon"
     },
     "flos": {
-      "motor": "agy",
-      "modelo": "agy"
+      "motor": "claude",
+      "modelo": "cadena"
     },
     "flos#2": {
       "motor": "claude",
@@ -2112,14 +2112,12 @@
       "modelo": "agy"
     },
     "personal": {
-      "motor": "agy",
-      "modelo": "gemini-4-neon",
-      "effort": "high"
+      "motor": "claude",
+      "modelo": "sin modelo"
     },
     "plata": {
-      "motor": "agy",
-      "modelo": "gemini-4-neon",
-      "effort": "high"
+      "motor": "claude",
+      "modelo": "sin modelo"
     },
     "plata#2": {
       "motor": "agy",

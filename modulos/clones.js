@@ -380,8 +380,23 @@
       });
     }
 
+    function visibleParaAviso(tema, jVisible, visAntes) {
+      var t = ctx.normTema(tema);
+      var srvVis = String(jVisible || "").trim();
+      if (srvVis && ctx.normTema(srvVis) !== t) return srvVis;
+      var clonVis = ctx.getClonVis() || {};
+      var visMapa = String(clonVis[t] || "").trim();
+      if (visMapa && ctx.normTema(visMapa) !== t) return visMapa;
+      var prev = String(visAntes || "").trim();
+      if (prev && ctx.normTema(prev) !== t) return prev;
+      var actual = String(ctx.visibleTab(t) || "").trim();
+      if (actual && ctx.normTema(actual) !== t) return actual;
+      return srvVis || prev || actual || t;
+    }
+
     function clonArchivar(tema, dePend) {
       tema = ctx.normTema(tema);
+      var visAntes = ctx.visibleTab(tema);
       if (!dePend && ctx.getTabs().indexOf(tema) >= 0) cerrarTab(tema);
       return clonPedir(CLONES_RUTA, {
         method: "POST",
@@ -396,10 +411,16 @@
         if (j.info) ctx.setClonInfo(j.info);
         clonVisPoner(j.visibles, j.info);
         if (ctx.getTabs().indexOf(tema) >= 0) cerrarTab(tema);
-        ctx.sistema("pestaña " + (j.visible || tema) + " archivada: la charla queda y vuelve escribiendo su nombre.");
+        var vis = visibleParaAviso(tema, j.visible, visAntes);
+        ctx.sistema("pestaña " + vis + " archivada: la charla queda y vuelve escribiendo su nombre.");
         return tema;
       }).catch(function (e) {
-        return clonSinServer(e, { archivar: tema }, "archivar la pestaña " + tema, dePend);
+        return clonSinServer(
+          e,
+          { archivar: tema },
+          "archivar la pestaña " + visibleParaAviso(tema, "", visAntes),
+          dePend
+        );
       });
     }
 
