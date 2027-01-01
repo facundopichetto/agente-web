@@ -62,6 +62,7 @@
     var tjPantalla = function(){ return vt.tjPantalla(); };
     var tjPintar = function(){ return vt.tjPintar(); };
     var tjSubirLocales = function(e){ return vt.tjSubirLocales(e); };
+    var tjAplicarCuentaFresca = function(j){ return vt.tjAplicarCuentaFresca ? vt.tjAplicarCuentaFresca(j) : false; };
 
 // ---------- 1879 {listas}: sub-vistas `listas` (home) y `una` ----------
 var LIS_ARCH = "listas.json", LIS_TTL = 120000;
@@ -276,6 +277,102 @@ function lisRefrescar(){
 }
 function lisRefrescoParar(){
   if(lis.refT){ clearInterval(lis.refT); lis.refT = null; }
+  lisRefrescoPararAuto();
+}
+// ---------- 7832: refresco automatico de `new` y `following` al abrir instatinder (fusible + enfriamiento) ----------
+var LIS_REF_CLIENT_COOLDOWN_MS = 60000, LIS_REF_POLL_MS = 3000, LIS_REF_MAX_POLLS = 35;
+var lisRef = {estado: "", texto: "", cl: "", enCurso: false, pollT: null, ocultoT: null, ultPostTs: 0, finTsVisto: 0};
+function lisRefrescoPararAuto(){
+  if(lisRef.pollT){ clearTimeout(lisRef.pollT); lisRef.pollT = null; }
+  if(lisRef.ocultoT){ clearTimeout(lisRef.ocultoT); lisRef.ocultoT = null; }
+}
+function lisRefrescoResumen(j){
+  if(!j || !j.cambios) return "";
+  var partes = [];
+  if(Array.isArray(j.a_new) && j.a_new.length) partes.push("+" + j.a_new.length + " en new (" + j.a_new.slice(0, 3).join(", ") + ")");
+  if(Array.isArray(j.a_following) && j.a_following.length) partes.push("+" + j.a_following.length + " en following (" + j.a_following.slice(0, 3).join(", ") + ")");
+  if(Array.isArray(j.salidas) && j.salidas.length) partes.push("-" + j.salidas.length + " salidas");
+  return partes.length ? ("new y following al día · " + partes.join(" · ")) : "new y following actualizados";
+}
+function lisRefrescoPintarBanner(){
+  var el = $("lisrefresco");
+  if(!el) return;
+  el.textContent = lisRef.texto || "";
+  el.className = "lisrefresco" + (lisRef.cl ? " " + lisRef.cl : "") + (lisRef.texto ? "" : " oculta");
+}
+function lisRefrescoPoll(base, n){
+  if(lisRef.pollT){ clearTimeout(lisRef.pollT); lisRef.pollT = null; }
+  if(n >= LIS_REF_MAX_POLLS || !vistaEs("tinder")){ lisRef.enCurso = false; lisRef.texto = ""; lisRef.cl = ""; lisRefrescoPintarBanner(); return; }
+  lisRef.pollT = setTimeout(function(){
+    lisRef.pollT = null;
+    if(!vistaEs("tinder")){ lisRef.enCurso = false; return; }
+    lanFetch(base + "/ig/refrescar", {method: "GET", cache: "no-store", headers: {"authorization": "Bearer " + ctx.token}})
+      .then(function(r){ if(!r || !r.ok) throw new Error("http " + (r && r.status)); return r.json(); })
+      .then(function(j){
+        if(!j) return;
+        lisRef.estado = j.estado || "";
+        if(j.en_curso){
+          lisRef.enCurso = true;
+          lisRef.texto = "actualizando new y following…";
+          lisRef.cl = "activo";
+          lisRefrescoPintarBanner();
+          lisRefrescoPoll(base, n + 1);
+          return;
+        }
+        lisRef.enCurso = false;
+        var nuevoFin = Number(j.fin_ts || 0);
+        var huboCambios = Number(j.cambios || 0) > 0;
+        if(huboCambios){
+          lisRef.texto = lisRefrescoResumen(j);
+          lisRef.cl = "ok";
+          lisRefrescoPintarBanner();
+          lisRef.ocultoT = setTimeout(function(){ lisRef.texto = ""; lisRef.cl = ""; lisRefrescoPintarBanner(); }, 10000);
+        } else {
+          lisRef.texto = ""; lisRef.cl = ""; lisRefrescoPintarBanner();
+        }
+        if(huboCambios || (nuevoFin && nuevoFin > lisRef.finTsVisto)){
+          lisRef.finTsVisto = Math.max(lisRef.finTsVisto, nuevoFin);
+          ["new", "following", "follow_request_sent", "following_not_followers"].forEach(function(kl){
+            var col = LIS_PROCESOS_LISTA[kl];
+            if(col){ delete tinderPreTs[cacheClave(col, kl)]; cacheOlvidar(col, kl); }
+          });
+          lisBajar(true).then(function(){
+            if(lis.sub === "listas") lisPintar();
+            else if(lis.sub === "una") lisUnaPintar();
+          });
+        }
+      }).catch(function(){
+        lisRef.enCurso = false; lisRef.texto = ""; lisRef.cl = ""; lisRefrescoPintarBanner();
+      });
+  }, LIS_REF_POLL_MS);
+}
+function lisDispararRefrescoAuto(forzar){
+  var modoTest = (forzar === "test");
+  if((ctx.lanStub || ctx.apiStub) && !modoTest) return Promise.resolve(false);
+  var ahora = Date.now();
+  if(!forzar && lisRef.ultPostTs && (ahora - lisRef.ultPostTs) < LIS_REF_CLIENT_COOLDOWN_MS) return Promise.resolve(false);
+  lisRef.ultPostTs = ahora;
+  return votLan().then(function(base){
+    if(!base) return false;
+    return lanFetch(base + "/ig/refrescar", {
+      method: "POST", cache: "no-store",
+      headers: {"authorization": "Bearer " + ctx.token, "content-type": "application/json"},
+      body: JSON.stringify({forzar: forzar === true})
+    }).then(function(r){ if(!r || !r.ok) return null; return r.json(); })
+      .then(function(j){
+        if(!j) return false;
+        lisRef.estado = j.estado || "";
+        if(j.estado === "iniciado" || j.estado === "en_curso" || j.en_curso){
+          lisRef.enCurso = true;
+          lisRef.texto = "actualizando new y following…";
+          lisRef.cl = "activo";
+          lisRefrescoPintarBanner();
+          lisRefrescoPoll(base, 0);
+          return true;
+        }
+        return j;
+      });
+  }).catch(function(){ return false; });
 }
 function lisAbrir(fresco){
   lis.sub = "listas";
@@ -313,6 +410,7 @@ function lisPoner(cual, fresco){
   lisXVer(false);
   lisPintar();
   lisBajar(true).then(function(){ if(lis.sub === "listas") lisPintar(); });
+  lisDispararRefrescoAuto(false);
   lisRefrescar();
   return true;
 }
@@ -508,7 +606,12 @@ function lisBloqueParalelo(abcListas, limboListas){
 // 7443: renderizado en DocumentFragment para minimizar reflows en listas largas
 function lisPintar(){
   if(lisArrActivo) return;
-  var c = $("sellistas"), d = movVista(lisCacheLeer()), prev = c.scrollTop;
+  var c = $("sellistas");
+  if(!c) return;
+  var d = movVista(lisCacheLeer()), prev = c.scrollTop;
+  var arrExist = c ? c.querySelector(".lisarroba") : null;
+  var preservarArr = !!(arrExist && document.activeElement && arrExist.contains(document.activeElement));
+  if(preservarArr && arrExist.parentNode) arrExist.parentNode.removeChild(arrExist);
   c.textContent = "";
   c.classList.remove("una");
   if(!d || !d.listas || !d.listas.length){
@@ -536,7 +639,12 @@ function lisPintar(){
     var av = lisLinea("lisaviso", lis.aviso);
     if(av) frag.appendChild(av);
   }
-  frag.appendChild(lisArroba());
+  var refBar = document.createElement("div");
+  refBar.id = "lisrefresco";
+  refBar.className = "lisrefresco" + (lisRef.cl ? " " + lisRef.cl : "") + (lisRef.texto ? "" : " oculta");
+  refBar.textContent = lisRef.texto || "";
+  frag.appendChild(refBar);
+  frag.appendChild(preservarArr ? arrExist : lisArroba());
   var abcListas = d.listas.filter(function(f){ return lisGrupoDe(f) === "abc"; });
   var limboListas = d.listas.filter(function(f){ return lisGrupoDe(f) === "limbo"; });
   var usarBloquePar = abcListas.length > 0 && limboListas.length > 0;
@@ -558,35 +666,280 @@ function lisPintar(){
   if(y) try{ c.scrollTop = y; }catch(x){}
 }
 
-// ---------- 2224 {follow} + 6632 {buscador-perfil-instatinder} ----------
-var lisArr = {texto: "", cl: "", valor: "", mandando: false};
+// ---------- 2224 {follow} + 6632 {buscador-perfil-instatinder} + 7832 {instatinder-refresh-cartas-y-buscador} ----------
+var LIS_IG_RESERVADOS = ["p", "reel", "reels", "tv", "stories", "explore", "accounts", "direct", "channel", "ar",
+  "about", "legal", "developer", "directory", "lite", "web", "share", "s", "highlights", "audio", "locations", "tags"];
+var RE_IG_URL = /(?:https?:\/\/)?(?:(?:www|m|l|web)\.)?(?:instagram\.com|instagr\.am)\/([^\s"'<>]+)/i;
+var lisArr = {texto: "", cl: "", valor: "", mandando: false, sugs: [], selIdx: -1, seq: 0, timer: null, extraido: "", esUrl: false, sugerirNuevo: ""};
+
+function lisNormBusq(s){
+  var t = String(s || "");
+  if(t.normalize) t = t.normalize("NFKD").replace(/[\u0300-\u036f]/g, "");
+  return t.trim().toLowerCase().replace(/\s+/g, " ");
+}
+function lisCompacto(s){ return lisNormBusq(s).replace(/[^a-z0-9]+/g, ""); }
+function lisEsLinkIg(raw){ return RE_IG_URL.test(String(raw || "")); }
 function lisLimpiarUsuario(raw){
   var s = String(raw || "").trim();
-  var m = s.match(/(?:https?:\/\/)?(?:www\.)?instagram\.com\/([A-Za-z0-9._]{1,30})(?:[/?#]|$)/i);
-  if(m) return m[1].toLowerCase();
+  if(!s) return "";
+  var m = s.match(RE_IG_URL);
+  if(m){
+    var camino = String(m[1] || "").split(/[?#]/)[0].replace(/^\/+|\/+$/g, "");
+    var segs = camino.split("/").filter(Boolean);
+    var cand = "";
+    if(segs.length){
+      var s0 = segs[0].toLowerCase();
+      if(s0 === "_u" || s0 === "stories"){
+        if(segs.length >= 2 && LIS_IG_RESERVADOS.indexOf(segs[1].toLowerCase()) < 0) cand = segs[1];
+      } else if(LIS_IG_RESERVADOS.indexOf(s0) < 0){
+        cand = segs[0];
+      }
+    }
+    var uUrl = cand.replace(/^@+/, "").trim().toLowerCase();
+    return (uUrl && LIS_IG_RESERVADOS.indexOf(uUrl) < 0 && /^[a-z0-9._]{1,30}$/.test(uUrl) && !/^\.+$/.test(uUrl)) ? uUrl : "";
+  }
+  var ma = s.match(/\(@([A-Za-z0-9._]{1,30})\)/);
+  if(ma){
+    var uPar = ma[1].toLowerCase();
+    return (/^[a-z0-9._]{1,30}$/.test(uPar) && !/^\.+$/.test(uPar)) ? uPar : "";
+  }
   var u = s.replace(/^@+/, "").trim().toLowerCase();
-  return /^[a-z0-9._]{1,30}$/.test(u) ? u : "";
+  return (/^[a-z0-9._]{1,30}$/.test(u) && !/^\.+$/.test(u)) ? u : "";
+}
+function lisSimBigram(a, b){
+  if(!a || !b) return 0;
+  if(a === b) return 1;
+  if(a.length < 2 || b.length < 2) return 0;
+  var bg = {}, i, tot = (a.length - 1) + (b.length - 1), hit = 0;
+  for(i = 0; i < a.length - 1; i++){ var k = a.slice(i, i + 2); bg[k] = (bg[k] || 0) + 1; }
+  for(i = 0; i < b.length - 1; i++){ var k2 = b.slice(i, i + 2); if(bg[k2] > 0){ bg[k2]--; hit++; } }
+  return (2 * hit) / tot;
+}
+function lisBuscarSimilaresLocal(raw, d, limite){
+  var lim = limite || 8;
+  var extraido = lisLimpiarUsuario(raw), esUrl = lisEsLinkIg(raw);
+  var qEff = (esUrl && extraido) ? extraido : String(raw || "").replace(/^@+/, "").trim();
+  var qNorm = lisNormBusq(qEff), qComp = lisCompacto(qEff);
+  if(!qNorm && !qComp) return {ok: true, q: raw, extraido: extraido, es_url: esUrl, exacta: null, items: []};
+  var qToks = qNorm.split(/[^a-z0-9]+/).filter(Boolean);
+  var vistos = {}, hallados = [], exactaItem = null;
+  var sumar = function(f, p){
+    if(!p) return;
+    var cu = String(p.cuenta || "").replace(/^@+/, "").trim();
+    var cuLow = cu.toLowerCase();
+    if(!cuLow || vistos[cuLow]) return;
+    vistos[cuLow] = true;
+    var nom = String(p.nombre || p.titulo || cu).trim();
+    var nomNorm = lisNormBusq(nom), nomComp = lisCompacto(nom), cuComp = lisCompacto(cuLow);
+    var nomToks = nomNorm.split(/[^a-z0-9]+/).filter(Boolean);
+    var score = 0, exacta = false;
+    if(qNorm === cuLow || (extraido && cuLow === extraido)){ score = 1000; exacta = true; }
+    else if(qComp && cuComp === qComp){ score = 920; }
+    else if(cuLow.indexOf(qNorm) === 0 || (qComp && cuComp.indexOf(qComp) === 0)){ score = 850 - Math.min(40, Math.max(0, cuComp.length - qComp.length)); }
+    else if(qToks.length >= 2 && qToks.every(function(qt){ return cuLow.indexOf(qt) >= 0 || nomToks.some(function(nt){ return nt.indexOf(qt) === 0; }); })){ score = 790; }
+    else if(cuLow.indexOf(qNorm) >= 0 || (qComp.length >= 2 && cuComp.indexOf(qComp) >= 0)){ score = 710 - Math.min(40, Math.max(0, cuComp.length - qComp.length)); }
+    else if(nomNorm && (nomNorm.indexOf(qNorm) === 0 || (qComp && nomComp.indexOf(qComp) === 0))){ score = 680; }
+    else if(nomNorm && (nomNorm.indexOf(qNorm) >= 0 || (qComp.length >= 3 && nomComp.indexOf(qComp) >= 0))){ score = 620; }
+    else if(qComp.length >= 3){
+      var r = Math.max(lisSimBigram(qComp, cuComp), lisSimBigram(qComp, nomComp) * 0.92);
+      if(r >= 0.52) score = Math.round(500 * r);
+    }
+    if(score <= 0) return;
+    var item = {
+      id: String(p.id || ("@" + cuLow)),
+      cuenta: cu,
+      nombre: nom || cu,
+      lista: (f && f.clave) || p.lista || "",
+      titulo_lista: (f && (f.titulo || f.clave)) || p.titulo_lista || p.lista || "",
+      foto: p.foto || ((p.fotos || [])[0] || ""),
+      exacta: exacta,
+      similitud: Math.round(Math.min(1, score / 1000) * 1000) / 1000
+    };
+    if(exacta && !exactaItem) exactaItem = item;
+    hallados.push({score: score, exacta: exacta ? 1 : 0, cu: cuLow, item: item});
+  };
+  (((d || {}).listas) || []).forEach(function(f){
+    if(!f || f.virtual) return;
+    (f.gente || []).forEach(function(p){ sumar(f, p); });
+    if(f.proceso){
+      cacheTraer(f.proceso, f.clave).forEach(function(c){ sumar(f, c); });
+    }
+  });
+  hallados.sort(function(a, b){ return (b.score - a.score) || (b.exacta - a.exacta) || a.cu.localeCompare(b.cu); });
+  return {ok: true, q: raw, extraido: extraido, es_url: esUrl, exacta: exactaItem, items: hallados.slice(0, lim).map(function(x){ return x.item; })};
+}
+function lisBuscarAhora(raw, limite){
+  var d = movVista(lisCacheLeer());
+  var localRes = lisBuscarSimilaresLocal(raw, d, limite || 8);
+  if(!lan.base && !ctx.lanStub) return Promise.resolve(localRes);
+  return votLan().then(function(base){
+    if(!base) return localRes;
+    var url = base + "/ig/buscar?q=" + encodeURIComponent(raw) + "&limite=" + (limite || 8);
+    return lanFetch(url, {method: "GET", cache: "no-store", headers: {"authorization": "Bearer " + ctx.token}})
+      .then(function(r){ if(!r || !r.ok) throw new Error("http " + (r && r.status)); return r.json(); })
+      .then(function(j){ return (j && Array.isArray(j.items)) ? j : localRes; });
+  }).catch(function(){ return localRes; });
+}
+function lisArrLimpiarSugs(){
+  if(lisArr.timer){ clearTimeout(lisArr.timer); lisArr.timer = null; }
+  lisArr.sugs = []; lisArr.selIdx = -1; lisArr.sugerirNuevo = "";
+  lisArrPintarSugs();
+}
+function lisArrAbrirDesdeSug(cuenta, opts){
+  var cu = lisLimpiarUsuario(cuenta);
+  if(!cu || lisArr.mandando) return Promise.resolve(false);
+  lisArr.mandando = true;
+  lisArrLimpiarSugs();
+  lisArrPintar("abriendo @" + cu + "…", "");
+  return lisAbrirCuenta(cuenta, Object.assign({forzar: true}, opts || {})).then(function(ok){
+    lisArr.mandando = false;
+    if(ok){
+      lisArr.valor = "";
+      var i = $("lisarrinp"); if(i) i.value = "";
+      lisArrPintar("", "");
+    } else {
+      lisArrPintar("no pude consultar @" + cu + " en el server", "lisarrmal");
+    }
+    return ok;
+  }).catch(function(e){
+    lisArr.mandando = false;
+    lisArrPintar("no pude abrir @" + cu + (e && e.message ? " (" + e.message + ")" : ""), "lisarrmal");
+    return false;
+  });
+}
+function lisArrPintarSugs(){
+  var box = $("lisarrsugs");
+  if(!box) return;
+  box.textContent = "";
+  var sugs = lisArr.sugs || [];
+  var mostrarNuevo = lisArr.sugerirNuevo && !sugs.some(function(x){ return String(x.cuenta || "").toLowerCase() === lisArr.sugerirNuevo; });
+  if(!sugs.length && !mostrarNuevo){
+    box.classList.add("oculta");
+    return;
+  }
+  box.classList.remove("oculta");
+  var frag = document.createDocumentFragment();
+  sugs.forEach(function(it, idx){
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "lisarrsug" + (idx === lisArr.selIdx ? " sel" : "");
+    btn.setAttribute("data-cuenta", it.cuenta);
+    var fo = document.createElement("span"); fo.className = "lisarrsug-foto";
+    fo.textContent = (String(it.nombre || it.cuenta || "?").trim().charAt(0) || "?").toUpperCase();
+    if(it.foto) bajarImagen(it.foto).then(function(url){
+      var im = document.createElement("img"); im.alt = ""; im.src = url;
+      fo.textContent = ""; fo.appendChild(im);
+    }).catch(function(){});
+    btn.appendChild(fo);
+    var txtBox = document.createElement("span"); txtBox.className = "lisarrsug-txt";
+    var cta = document.createElement("span"); cta.className = "lisarrsug-cta"; cta.textContent = "@" + it.cuenta;
+    txtBox.appendChild(cta);
+    if(it.nombre && it.nombre.toLowerCase() !== String(it.cuenta || "").toLowerCase()){
+      var nom = document.createElement("span"); nom.className = "lisarrsug-nom"; nom.textContent = it.nombre;
+      txtBox.appendChild(nom);
+    }
+    btn.appendChild(txtBox);
+    if(it.titulo_lista || it.lista){
+      var li = document.createElement("span"); li.className = "lisarrsug-lista"; li.textContent = it.titulo_lista || it.lista;
+      btn.appendChild(li);
+    }
+    btn.addEventListener("mousedown", function(ev){ ev.preventDefault(); });
+    btn.addEventListener("click", function(){ lisArrAbrirDesdeSug(it.cuenta); });
+    frag.appendChild(btn);
+  });
+  if(mostrarNuevo){
+    var bn = document.createElement("button");
+    bn.type = "button";
+    bn.className = "lisarrsug lisarrsug-nueva";
+    bn.setAttribute("data-cuenta", lisArr.sugerirNuevo);
+    bn.textContent = "abrir @" + lisArr.sugerirNuevo + " como cuenta nueva";
+    bn.addEventListener("mousedown", function(ev){ ev.preventDefault(); });
+    bn.addEventListener("click", function(){ lisArrAbrirDesdeSug(lisArr.sugerirNuevo); });
+    frag.appendChild(bn);
+  }
+  box.appendChild(frag);
+}
+function lisBuscarPedir(raw, inmediato){
+  if(lisArr.timer){ clearTimeout(lisArr.timer); lisArr.timer = null; }
+  var q = String(raw || "").trim();
+  lisArr.sugerirNuevo = "";
+  if(q.length < 2){
+    lisArr.sugs = []; lisArr.selIdx = -1; lisArr.extraido = ""; lisArr.esUrl = false;
+    lisArrPintarSugs();
+    return Promise.resolve([]);
+  }
+  var ejecutar = function(){
+    var seq = ++lisArr.seq;
+    return lisBuscarAhora(q, 8).then(function(res){
+      if(seq !== lisArr.seq) return lisArr.sugs;
+      lisArr.sugs = (res && Array.isArray(res.items)) ? res.items : [];
+      lisArr.extraido = (res && res.extraido) || lisLimpiarUsuario(q);
+      lisArr.esUrl = !!(res && res.es_url) || lisEsLinkIg(q);
+      lisArr.selIdx = -1;
+      if(lisArr.esUrl && lisArr.extraido && !lisArr.sugs.some(function(x){ return String(x.cuenta || "").toLowerCase() === lisArr.extraido; })){
+        lisArr.sugerirNuevo = lisArr.extraido;
+      }
+      if(lisArr.esUrl && lisArr.extraido){
+        lisArrPintar("detectado @" + lisArr.extraido, "lisarrok");
+      } else if(lisArr.esUrl && !lisArr.extraido){
+        lisArrPintar("ese link no tiene un usuario de perfil", "lisarrmal");
+      } else if(lisArr.cl === "lisarrok"){
+        lisArrPintar("", "");
+      }
+      lisArrPintarSugs();
+      return lisArr.sugs;
+    });
+  };
+  if(inmediato || lisEsLinkIg(q)) return ejecutar();
+  return new Promise(function(resolve){
+    lisArr.timer = setTimeout(function(){ lisArr.timer = null; ejecutar().then(resolve); }, 150);
+  });
 }
 function lisArroba(){
   var w = document.createElement("div"); w.className = "lisarroba";
   var fila = document.createElement("div"); fila.className = "lisarrfila";
   var at = document.createElement("span"); at.className = "lisarrat"; at.textContent = "@";
   var inp = document.createElement("input"); inp.type = "text"; inp.className = "lisarrinp"; inp.id = "lisarrinp";
-  inp.placeholder = "usuario de instagram"; inp.autocomplete = "off"; inp.autocapitalize = "none"; inp.spellcheck = false;
-  inp.value = lisArr.valor; inp.setAttribute("aria-label", "usuario de instagram para abrir su perfil");
-  inp.addEventListener("input", function(){ lisArr.valor = inp.value; });
+  inp.placeholder = "usuario, link de instagram o nombre"; inp.autocomplete = "off"; inp.autocapitalize = "none"; inp.spellcheck = false;
+  inp.value = lisArr.valor; inp.setAttribute("aria-label", "usuario, link de instagram o nombre para abrir su perfil");
+  inp.addEventListener("input", function(){
+    lisArr.valor = inp.value;
+    if(!lisArr.valor.trim()) lisArrPintar("", "");
+    lisBuscarPedir(lisArr.valor, false);
+  });
   inp.addEventListener("keydown", function(e){
-    if(e.key === "Enter" && !e.isComposing && e.keyCode !== 229){ e.preventDefault(); lisArrMandar(); }
+    if(e.isComposing || e.keyCode === 229) return;
+    if(e.key === "ArrowDown" && lisArr.sugs.length){
+      e.preventDefault();
+      lisArr.selIdx = (lisArr.selIdx + 1) % lisArr.sugs.length;
+      lisArrPintarSugs();
+      return;
+    }
+    if(e.key === "ArrowUp" && lisArr.sugs.length){
+      e.preventDefault();
+      lisArr.selIdx = lisArr.selIdx <= 0 ? (lisArr.sugs.length - 1) : (lisArr.selIdx - 1);
+      lisArrPintarSugs();
+      return;
+    }
+    if(e.key === "Escape" && (lisArr.sugs.length || lisArr.sugerirNuevo)){
+      e.preventDefault();
+      lisArrLimpiarSugs();
+      return;
+    }
+    if(e.key === "Enter"){ e.preventDefault(); lisArrMandar(); }
   });
   var b = document.createElement("button"); b.type = "button"; b.className = "lisarrbtn"; b.textContent = "abrir";
-  b.title = "abrir el perfil de ese usuario con las acciones de su lista (o de candidata si no está en ninguna)";
+  b.title = "abrir el perfil (acepta @usuario, link completo de instagram o nombre parecido)";
   b.disabled = !!lisArr.mandando;
-  b.addEventListener("click", lisArrMandar);
+  b.addEventListener("click", function(){ lisArrMandar(); });
   fila.appendChild(at); fila.appendChild(inp); fila.appendChild(b);
   w.appendChild(fila);
+  var sugsEl = document.createElement("div"); sugsEl.className = "lisarrsugs oculta"; sugsEl.id = "lisarrsugs";
+  w.appendChild(sugsEl);
   var m = document.createElement("div"); m.className = "lisarrmsg" + (lisArr.cl ? " " + lisArr.cl : ""); m.id = "lisarrmsg";
   m.textContent = lisArr.texto;
   w.appendChild(m);
+  if(lisArr.sugs.length || lisArr.sugerirNuevo) setTimeout(lisArrPintarSugs, 0);
   return w;
 }
 function lisArrPintar(texto, cl){
@@ -594,27 +947,50 @@ function lisArrPintar(texto, cl){
   var m = $("lisarrmsg"); if(m){ m.textContent = lisArr.texto; m.className = "lisarrmsg" + (cl ? " " + cl : ""); }
   var b = document.querySelector("#sellistas .lisarrbtn"); if(b) b.disabled = !!lisArr.mandando;
 }
-function lisArrMandar(){
+function lisArrMandar(forzarDirecto){
   var raw = String(lisArr.valor || "").trim();
-  if(!raw){ lisArrPintar("escribí el arroba primero", "lisarrmal"); return Promise.resolve(false); }
-  var u = lisLimpiarUsuario(raw);
-  if(!u){ lisArrPintar("`" + raw + "` no es un usuario de instagram", "lisarrmal"); return Promise.resolve(false); }
+  if(!raw){ lisArrPintar("escribí un usuario, link o nombre", "lisarrmal"); return Promise.resolve(false); }
   if(lisArr.mandando) return Promise.resolve(false);
+  if(lisArr.selIdx >= 0 && lisArr.sugs[lisArr.selIdx]){
+    return lisArrAbrirDesdeSug(lisArr.sugs[lisArr.selIdx].cuenta);
+  }
+  var esUrl = lisEsLinkIg(raw);
+  var u = lisLimpiarUsuario(raw);
+  if(esUrl && !u){
+    lisArrPintar("ese link de instagram no apunta a un perfil", "lisarrmal");
+    return Promise.resolve(false);
+  }
+  if(forzarDirecto && u) return lisArrAbrirDesdeSug(u);
+  if(esUrl && u) return lisArrAbrirDesdeSug(raw);
   lisArr.mandando = true;
-  lisArrPintar("abriendo @" + u + "…", "");
-  return lisAbrirCuenta(u).then(function(ok){
+  lisArrPintar("buscando…", "");
+  return lisBuscarAhora(raw, 8).then(function(res){
     lisArr.mandando = false;
-    if(ok){
-      lisArr.valor = "";
-      var i = $("lisarrinp"); if(i) i.value = "";
-      lisArrPintar("", "");
-    } else {
-      lisArrPintar("no se pudo abrir @" + u, "lisarrmal");
+    var items = (res && Array.isArray(res.items)) ? res.items : [];
+    var exacta = res && res.exacta;
+    if(exacta && exacta.cuenta) return lisArrAbrirDesdeSug(exacta.cuenta);
+    if(!u){
+      if(items.length === 1) return lisArrAbrirDesdeSug(items[0].cuenta);
+      if(items.length > 1){
+        lisArr.sugs = items; lisArr.selIdx = -1; lisArr.sugerirNuevo = "";
+        lisArrPintarSugs();
+        lisArrPintar("elegí una de las " + items.length + " parecidas", "");
+        return false;
+      }
+      lisArrPintar("no encontré cuentas parecidas a `" + raw + "`", "lisarrmal");
+      return false;
     }
-    return ok;
-  }).catch(function(e){
+    if(items.length && Number(items[0].similitud || 0) >= 0.55){
+      lisArr.sugs = items; lisArr.selIdx = -1; lisArr.sugerirNuevo = u;
+      lisArrPintarSugs();
+      lisArrPintar("no está @" + u + " exacto · ¿quisiste decir alguna de estas?", "");
+      return false;
+    }
+    return lisArrAbrirDesdeSug(u);
+  }).catch(function(){
     lisArr.mandando = false;
-    lisArrPintar("no se pudo abrir @" + u + (e && e.message ? " (" + e.message + ")" : ""), "lisarrmal");
+    if(u) return lisArrAbrirDesdeSug(u);
+    lisArrPintar("`" + raw + "` no es un usuario de instagram", "lisarrmal");
     return false;
   });
 }
@@ -971,20 +1347,26 @@ function tjInyectarPersona(col, p, f){
     var fotosMerge = (c.fotos && c.fotos.length) ? c.fotos : (existente.fotos || []);
     var sinFotoMerge = !fotosMerge.length && !!(c.sin_foto || existente.sin_foto);
     var pFch = p.ficha || {};
+    var esFresca = !!p._fresca;
     c = Object.assign({}, existente, c, {
       fotos: fotosMerge,
       foto: c.foto || existente.foto || (fotosMerge[0] || ""),
       sin_foto: sinFotoMerge,
       foto_pendiente: !fotosMerge.length && !sinFotoMerge,
-      titulo: (p.nombre || p.titulo || pFch.nombre) ? c.titulo : (existente.titulo || c.titulo),
+      titulo: (esFresca || p.nombre || p.titulo || pFch.nombre) ? c.titulo : (existente.titulo || c.titulo),
       lo_sigo: typeof c.lo_sigo === "boolean" ? c.lo_sigo : existente.lo_sigo,
-      estado: c.estado || existente.estado || "",
-      botones: c.botones || existente.botones || null,
-      datos: (c.datos && c.datos.length) ? c.datos : (existente.datos || []),
-      bio: c.bio || existente.bio || "",
-      historial: (c.historial && c.historial.length) ? c.historial : (existente.historial || []),
-      _inyectada: true
+      estado: esFresca ? (c.estado || "") : (c.estado || existente.estado || ""),
+      botones: c.botones || (esFresca ? null : (existente.botones || null)),
+      datos: esFresca ? (c.datos || []) : ((c.datos && c.datos.length) ? c.datos : (existente.datos || [])),
+      bio: esFresca ? (c.bio || "") : (c.bio || existente.bio || ""),
+      historial: esFresca ? (c.historial || []) : ((c.historial && c.historial.length) ? c.historial : (existente.historial || [])),
+      _inyectada: true,
+      _frescaTs: esFresca ? Date.now() : (existente._frescaTs || 0),
+      _fotoTs: p.foto_ts || existente._fotoTs || 0
     });
+  } else if(p._fresca){
+    c._frescaTs = Date.now();
+    if(p.foto_ts) c._fotoTs = p.foto_ts;
   }
   if(!e){
     e = {
@@ -1057,7 +1439,9 @@ function lisVotar(f, p, desde){
   var carta = function(){ lis.origen = null; return lisEntrar(f); };
   if(col && f && f.botones && f.botones.length) pieGuardar(col, f.clave, f);
   if(p && col) tjInyectarPersona(col, p, f);
-  return tinderAbrirCol(col, p && p.id, carta, f ? f.clave : "", f ? (f.titulo || f.clave) : "");
+  var resAbrir = tinderAbrirCol(col, p && p.id, carta, f ? f.clave : "", f ? (f.titulo || f.clave) : "");
+  if(p && !p._fresca) lisRefrescarTarjetaSiToca(p, f, false);
+  return resAbrir;
 }
 
 // ---------- botones por lista y buscador por cuenta ----------
@@ -1237,11 +1621,74 @@ function lisCompletarFilaBotones(f, p){
   fila.extras = [];
   return fila;
 }
-function lisAbrirHallada(f, p){
+var LIS_LISTAS_VIVAS = ["follow_request_sent", "following", "new", "following_not_followers", "activa", "activar", "limbo", "limbo2", "limbo_a", "limbo_b"];
+var LIS_CTA_REF_MS = 45000;
+var lisCuentaRefTs = {};
+function lisPedirCuentaViva(rawCuenta, opts){
+  opts = opts || {};
+  var cu = lisLimpiarUsuario(rawCuenta);
+  if(!cu) return Promise.reject(new Error("usuario invalido"));
+  var vivo = opts.vivo !== false;
+  var forzar = !!opts.forzar;
+  var crear = opts.crear !== false;
+  var pedirLegacy = function(){
+    return api("GET", "/repos/" + REPO + "/contents/listas/" + encodeURIComponent("@" + cu) + ".json", null, null,
+               "application/vnd.github.raw+json").then(function(r){ return r && r.json; });
+  };
+  if(ctx.apiStub && !lan.base) return pedirLegacy();
+  return (lan.base ? Promise.resolve(lan.base) : votLan().catch(function(){ return null; })).then(function(base){
+    if(!base) return pedirLegacy();
+    var qs = "?q=" + encodeURIComponent(rawCuenta) + "&vivo=" + (vivo ? "1" : "0") + (forzar ? "&forzar=1" : "") + (crear ? "" : "&crear=0");
+    return lanFetch(base + "/ig/cuenta" + qs, {method: "GET", cache: "no-store", headers: {"authorization": "Bearer " + ctx.token}})
+      .then(function(r){
+        if(!r) throw new Error("sin respuesta");
+        if(r.status === 404 && crear) return pedirLegacy();
+        if(!r.ok) throw new Error("http " + r.status);
+        return r.json();
+      }).catch(function(err){
+        if(crear && ctx.apiStub) return pedirLegacy();
+        throw err;
+      });
+  });
+}
+function lisRefrescarTarjetaSiToca(c, e, forzar){
+  if(!c) return false;
+  var modoTest = (forzar === "test");
+  if((ctx.lanStub || ctx.apiStub) && !modoTest) return false;
+  var lista = (e && (e.clave || e.lista)) || sel.filtro || c.lista || "";
+  var porChip = !!(e && e.clave && !e.coleccion);
+  if(!modoTest && !forzar && !porChip && LIS_LISTAS_VIVAS.indexOf(String(lista)) < 0) return false;
+  var cu = String(c.cuenta || "").replace(/^@+/, "").toLowerCase();
+  if(!cu) return false;
+  var clave = String(c.id || cu);
+  var ahora = Date.now();
+  if(!forzar && lisCuentaRefTs[clave] && (ahora - lisCuentaRefTs[clave]) < LIS_CTA_REF_MS) return false;
+  lisCuentaRefTs[clave] = ahora;
+  lisPedirCuentaViva(cu, {vivo: true, forzar: forzar === true, crear: false}).then(function(j){
+    if(j && j.ok && j.fila && j.persona) tjAplicarCuentaFresca(j);
+  }).catch(function(){});
+  return true;
+}
+function lisAbrirHallada(f, p, jMeta){
   if(!f || !p) return false;
-  var fila = lisCompletarFilaBotones(f, p);
+  var pers = jMeta ? Object.assign({}, p, {_fresca: true, foto_ts: jMeta.foto_ts || p.foto_ts || 0}) : p;
+  if(jMeta){
+    var ahoraM = Date.now();
+    if(pers.id) lisCuentaRefTs[String(pers.id)] = ahoraM;
+    if(pers.cuenta) lisCuentaRefTs[String(pers.cuenta).replace(/^@+/, "").toLowerCase()] = ahoraM;
+  }
+  if(jMeta && jMeta.foto_actualizada && pers.foto){
+    var fb = pers.foto.split("?")[0];
+    pers.foto = fb + "?t=" + (jMeta.foto_ts || Date.now());
+  }
+  var fila = lisCompletarFilaBotones(f, pers);
   if(!fila.proceso) fila.proceso = LIS_PROCESOS_LISTA[fila.clave] || "ig-embudo";
-  return lisVotar(fila, p, "home");
+  var ok = lisVotar(fila, pers, "home");
+  if(ok && jMeta && jMeta.cambio_lista && jMeta.cambio_lista.de && jMeta.cambio_lista.a){
+    var stEl = $("selestado");
+    if(stEl) stEl.textContent = "@" + (pers.cuenta || pers.id) + " · " + jMeta.cambio_lista.de + " → " + (fila.titulo || jMeta.cambio_lista.a);
+  }
+  return ok;
 }
 function lisBuscarEnCache(cu, d){
   var filas = (((d || {}).listas) || []), hallada = null;
@@ -1257,55 +1704,8 @@ function lisBuscarEnCache(cu, d){
   });
   return hallada;
 }
-function lisAbrirCandidataFallback(cu, d){
-  var enCache = lisBuscarEnCache(cu, d);
-  if(enCache) return lisAbrirHallada(enCache.f, enCache.p);
-  var filas = (((d || {}).listas) || []);
-  var fBase = filas.filter(function(x){ return x && x.clave === "candidata"; })[0] || {};
-  var pi = pieTraer("ig-embudo", "candidata");
-  var fCand = Object.assign({
-    clave: "candidata",
-    lista: "candidata",
-    sub: "",
-    titulo: "candidates",
-    proceso: "ig-embudo",
-    proceso_titulo: "candidatas"
-  }, fBase, {
-    proceso: fBase.proceso || "ig-embudo",
-    botones: (fBase.botones && fBase.botones.length >= 4) ? fBase.botones : ((pi && pi.botones && pi.botones.length >= 4) ? pi.botones : LIS_BOTONES_CANDIDATA.slice()),
-    extras: []
-  });
-  var pq = fCand.porque || "follows one of the source accounts and was in no list: still to be voted in the tinder";
-  var link = "https://www.instagram.com/" + cu + "/";
-  var pCand = {
-    id: "@" + cu,
-    cuenta: cu,
-    nombre: cu,
-    foto: "",
-    datos: [],
-    porque: pq,
-    lista: "candidata",
-    sub: "",
-    link: link,
-    ficha: {
-      id: "@" + cu,
-      cuenta: cu,
-      nombre: cu,
-      foto: "",
-      chips: ["pública"],
-      datos: [],
-      bio: "",
-      porque: pq,
-      lista: "candidata",
-      sub: "",
-      titulo_lista: fCand.titulo || "candidates",
-      historial: [],
-      link: link
-    }
-  };
-  return lisAbrirHallada(fCand, pCand);
-}
-function lisAbrirCuenta(cuenta){
+function lisAbrirCuenta(cuenta, opts){
+  opts = opts || {};
   var cu = lisLimpiarUsuario(cuenta);
   if(!cu) return Promise.resolve(false);
   var d = movVista(lisCacheLeer()), hallada = null;
@@ -1315,20 +1715,37 @@ function lisAbrirCuenta(cuenta){
       if(!hallada && String(p.cuenta || "").replace(/^@/, "").toLowerCase() === cu) hallada = {f: f, p: p};
     });
   });
-  if(hallada) return Promise.resolve(lisAbrirHallada(hallada.f, hallada.p));
-  var pedir = function(){
-    return api("GET", "/repos/" + REPO + "/contents/listas/" + encodeURIComponent("@" + cu) + ".json", null, null,
-               "application/vnd.github.raw+json");
-  };
-  return (!lan.base && !ctx.apiStub ? votLan().catch(function(){}) : Promise.resolve()).then(pedir).then(function(r){
-    var j = r && r.json;
-    if(j && j.ok && j.fila && j.persona){
-      if(j.nueva) lisBajar(true).then(function(){ if(lis.sub === "listas") lisPintar(); });
-      return lisAbrirHallada(j.fila, limpiarPersonaSinDms(j.persona));
+  if(!hallada) hallada = lisBuscarEnCache(cu, d);
+  if(hallada){
+    var ahoraH = Date.now();
+    if(hallada.p && hallada.p.id) lisCuentaRefTs[String(hallada.p.id)] = ahoraH;
+    lisCuentaRefTs[cu] = ahoraH;
+    var okLoc = lisAbrirHallada(hallada.f, hallada.p);
+    if(okLoc && ((!ctx.lanStub && !ctx.apiStub) || opts.vivoTest)){
+      var stEl = $("selestado");
+      if(stEl && !stEl.textContent) stEl.textContent = "actualizando @" + cu + "…";
+      lisPedirCuentaViva(cuenta, {vivo: true, forzar: !!opts.forzar, crear: true}).then(function(j){
+        if(j && j.ok && j.fila && j.persona){
+          if(j.nueva || j.cambio_lista) lisBajar(true).then(function(){ if(lis.sub === "listas") lisPintar(); });
+          tjAplicarCuentaFresca(j);
+          if(stEl && stEl.textContent === "actualizando @" + cu + "…") stEl.textContent = "";
+        } else if(stEl && stEl.textContent === "actualizando @" + cu + "…"){
+          stEl.textContent = "";
+        }
+      }).catch(function(){
+        if(stEl && stEl.textContent === "actualizando @" + cu + "…") stEl.textContent = "";
+      });
     }
-    return lisAbrirCandidataFallback(cu, d);
+    return Promise.resolve(okLoc);
+  }
+  return lisPedirCuentaViva(cuenta, {vivo: true, forzar: true, crear: true}).then(function(j){
+    if(j && j.ok && j.fila && j.persona){
+      if(j.nueva || j.cambio_lista) lisBajar(true).then(function(){ if(lis.sub === "listas") lisPintar(); });
+      return lisAbrirHallada(j.fila, limpiarPersonaSinDms(j.persona), j);
+    }
+    return false;
   }).catch(function(){
-    return lisAbrirCandidataFallback(cu, d);
+    return false;
   });
 }
 function filaDeLista(col, lista){
@@ -1553,6 +1970,7 @@ function tinderSalir(){
       LIS_AVISO: LIS_AVISO,
       LIS_LS: LIS_LS,
       limpiarListasSinDms: limpiarListasSinDms,
+      limpiarPersonaSinDms: limpiarPersonaSinDms,
       limpiarTextoSinDms: limpiarTextoSinDms,
       lis: lis,
       lisAHome: lisAHome,
@@ -1560,26 +1978,33 @@ function tinderSalir(){
       lisAbrirCuenta: lisAbrirCuenta,
       lisAccionModal: lisAccionModal,
       lisAccionar: lisAccionar,
+      lisBajar: lisBajar,
       lisBotonesIgnorada: lisBotonesIgnorada,
       lisBotonesPorLista: lisBotonesPorLista,
+      lisBuscarPedir: lisBuscarPedir,
       lisCacheGuardar: lisCacheGuardar,
       lisCacheLeer: lisCacheLeer,
       lisCartita: lisCartita,
+      lisCompletarFilaBotones: lisCompletarFilaBotones,
+      lisDispararRefrescoAuto: lisDispararRefrescoAuto,
       lisEnFila: lisEnFila,
       lisEntrar: lisEntrar,
       lisFicha: lisFicha,
       lisFresco: lisFresco,
+      lisLimpiarUsuario: lisLimpiarUsuario,
       lisLinea: lisLinea,
       lisNum: lisNum,
       lisPintar: lisPintar,
       lisPisoTexto: lisPisoTexto,
       lisPoner: lisPoner,
+      lisRefrescarTarjetaSiToca: lisRefrescarTarjetaSiToca,
+      lisRefrescoEstado: function(){ return {estado: lisRef.estado, texto: lisRef.texto, enCurso: lisRef.enCurso, finTsVisto: lisRef.finTsVisto}; },
       lisTocar: lisTocar,
       lisUnaPintar: lisUnaPintar,
       lisVolver: lisVolver,
       lisVotables: lisVotables,
       lisVotar: lisVotar,
-      resetEstado: function(){ tinderPreTs = {}; tinderPreVuelo = {}; lis.aviso = ""; },
+      resetEstado: function(){ tinderPreTs = {}; tinderPreVuelo = {}; lisCuentaRefTs = {}; lis.aviso = ""; lisRefrescoPararAuto(); lisRef.estado = ""; lisRef.texto = ""; lisRef.cl = ""; lisRef.enCurso = false; lisRef.ultPostTs = 0; lisRef.finTsVisto = 0; lisArr.sugs = []; lisArr.selIdx = -1; lisArr.sugerirNuevo = ""; },
       selArranca: selArranca,
       tinderAbrirCol: tinderAbrirCol,
       tinderHome: tinderHome,
@@ -1587,6 +2012,7 @@ function tinderSalir(){
       tinderPrecargarLista: tinderPrecargarLista,
       tinderPrecargarListas: tinderPrecargarListas,
       tinderSalir: tinderSalir,
+      tjDePersona: tjDePersona,
       tjInyectarPersona: tjInyectarPersona,
       votItems: votItems,
       votMenuAbrir: votMenuAbrir

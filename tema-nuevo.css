@@ -540,3 +540,9 @@ body.v-tinder #selmodal.pantalla,
 .qtipo-chat.qcola { color: #38bdf8; opacity: .85; }
 .qtipo-chat.qpaso { color: #bae6fd; }
 .qtipo-proceso { color: var(--magenta); }
+
+/* 7832: buscador amigable con sugerencias y estado de refresco en instatinder */
+#sellistas .lisrefresco { background: var(--fondo-panel); border-color: var(--linea-clara); }
+#sellistas .lisarrsugs { background: var(--fondo-panel); border-color: var(--linea-clara); box-shadow: var(--caja-sombra); }
+#sellistas .lisarrsug:hover, #sellistas .lisarrsug.sel { background: var(--fondo-hundido); }
+#sellistas .lisarrsug-lista { color: var(--verde); background: rgba(56, 239, 125, 0.12); border-color: rgba(56, 239, 125, 0.32); }

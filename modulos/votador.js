@@ -83,7 +83,8 @@
       tjEnviarVoto: function(e, h){ return tjEnviarVoto(e, h); },
       tjFull: function(){ return tjFull(); },
       tjSubirLocales: function(e){ return tjSubirLocales(e); },
-      tjBufferearFoto: function(f){ return tjBufferearFoto(f); }
+      tjBufferearFoto: function(f){ return tjBufferearFoto(f); },
+      tjAplicarCuentaFresca: function(j){ return tjAplicarCuentaFresca(j); }
     };
 
     var anim = vt.anim = root.FlosVotadorAnim.crear(ctx, vt);
@@ -913,7 +914,9 @@ function tjPintar(){
     } else if(fnPintar) fnPintar();
     if(!vivos) tjSinFoto(c.id, vencida);
   }
-  var reusarFoto = fs && fotos.length > 0 && !c.sin_foto && fs.querySelector(".tjppal");
+  var ppExist = fs ? fs.querySelector(".tjppal") : null;
+  var mismoTipoEl = !!(ppExist && ((ppExist.tagName === "A") === !!ppUrl));
+  var reusarFoto = !!(fs && fotos.length > 0 && !c.sin_foto && mismoTipoEl);
   if(reusarFoto){
     pp = fs.querySelector(".tjppal");
     if(pp){
@@ -1052,7 +1055,86 @@ function tjPintar(){
   t.appendChild(info);
   tjFicha(e, c, chipsC);
   if(!mismoCandidato){ t.scrollTop = 0; info.scrollTop = 0; }
+  if(listas && typeof listas.lisRefrescarTarjetaSiToca === "function") listas.lisRefrescarTarjetaSiToca(c, e);
   tjPedirMas(e);
+}
+function tjAplicarCuentaFresca(j){
+  if(!j || !j.ok || !j.fila || !j.persona) return false;
+  var e = sel.actual, c = tjActual();
+  if(!e || !c) return false;
+  var p = listas.limpiarPersonaSinDms ? listas.limpiarPersonaSinDms(j.persona) : j.persona;
+  var pId = String(p.id || "");
+  var pCu = String(p.cuenta || "").replace(/^@/, "").toLowerCase();
+  var cCu = String(c.cuenta || "").replace(/^@/, "").toLowerCase();
+  if(String(c.id) !== pId && (!pCu || cCu !== pCu)) return false;
+  var fila = listas.lisCompletarFilaBotones ? listas.lisCompletarFilaBotones(j.fila, p) : j.fila;
+  var nueva = listas.tjDePersona ? listas.tjDePersona(p, fila) : null;
+  if(!nueva) return false;
+  var fotoRaw = (nueva.fotos && nueva.fotos[0]) || nueva.foto || "";
+  var fotoBase = fotoRaw ? fotoRaw.split("?")[0] : "";
+  var fotoTs = Number(j.foto_ts || p.foto_ts || 0);
+  var bust = !!(fotoBase && (j.foto_actualizada || (fotoTs && c._fotoTs && fotoTs !== c._fotoTs)));
+  var fotoFinal = fotoBase ? (bust ? (fotoBase + "?t=" + (fotoTs || Date.now())) : fotoRaw) : "";
+  if(bust){
+    delete imgUrls[fotoBase];
+    delete imgUrls[fotoRaw];
+    delete tjBuffer[fotoBase];
+    delete tjBuffer[fotoRaw];
+    delete tjPre[fotoBase];
+  }
+  c.id = nueva.id;
+  c.titulo = nueva.titulo;
+  c.nombre = nueva.nombre;
+  c.cuenta = nueva.cuenta;
+  c.privada = nueva.privada;
+  c.lo_sigo = nueva.lo_sigo;
+  c.estado = nueva.estado;
+  c.datos = nueva.datos;
+  c.bio = nueva.bio;
+  c.detalle = nueva.detalle;
+  c.desde = nueva.desde;
+  c.historial = nueva.historial;
+  c.lista = nueva.lista;
+  c.botones = nueva.botones;
+  c.link = nueva.link;
+  c._frescaTs = Date.now();
+  if(fotoTs) c._fotoTs = fotoTs;
+  if(fotoFinal){
+    c.foto = fotoFinal;
+    c.fotos = [fotoFinal];
+    c.sin_foto = false;
+    c.foto_pendiente = false;
+  }
+  var listaNueva = fila.clave || fila.lista || "";
+  var cambioLista = !!(listaNueva && String(sel.filtro || "") !== String(listaNueva));
+  if(cambioLista){
+    var colAntes = e.coleccion, listaAntes = sel.filtro;
+    sel.filtro = listaNueva;
+    sel.filtroTitulo = fila.titulo || listaNueva;
+    var titEl = $("seltitulo"); if(titEl) titEl.textContent = sel.filtroTitulo;
+    e.lista = listaNueva;
+    if(fila.proceso && fila.proceso !== e.coleccion) e.coleccion = fila.proceso;
+    e.candidatas = [c];
+    sel.tj = 0;
+    if(colAntes && listaAntes && movs.cacheSacarDe) movs.cacheSacarDe(colAntes, listaAntes, c.id);
+    if(listas.lisBajar) listas.lisBajar(true).catch(function(){});
+  }
+  if(Array.isArray(fila.botones) && fila.botones.length){
+    e.botones = fila.botones;
+    e.extras = [];
+    if(fila.mover) e.mover = fila.mover;
+    if(fila.botones_seguida) e.botones_seguida = fila.botones_seguida;
+    if(fila.botones_no_seguida) e.botones_no_seguida = fila.botones_no_seguida;
+    if(movs.pieGuardar) movs.pieGuardar(e.coleccion, listaNueva || sel.filtro, fila);
+  }
+  cacheGuardar(e, listaNueva || sel.filtro);
+  tjPintar();
+  if(cambioLista && movs.selFresco) movs.selFresco(e.coleccion);
+  if(j.cambio_lista && j.cambio_lista.de && j.cambio_lista.a){
+    var stEl = $("selestado");
+    if(stEl) stEl.textContent = "@" + (c.cuenta || c.id) + " · " + j.cambio_lista.de + " → " + (fila.titulo || j.cambio_lista.a);
+  }
+  return true;
 }
 var tjPedirUlt = {};
 function tjPedirMas(e, forzar){
@@ -1521,6 +1603,11 @@ function tjSwSoltar(dx, ancho, ok, dy){
       tinderAbrirCol: listas.tinderAbrirCol,
       tjInyectarPersona: listas.tjInyectarPersona,
       lisAbrirCuenta: listas.lisAbrirCuenta,
+      lisLimpiarUsuario: listas.lisLimpiarUsuario,
+      lisDispararRefrescoAuto: listas.lisDispararRefrescoAuto,
+      lisRefrescoEstado: listas.lisRefrescoEstado,
+      lisBuscarPedir: listas.lisBuscarPedir,
+      tjAplicarCuentaFresca: tjAplicarCuentaFresca,
       tinderHome: listas.tinderHome,
       tinderSalir: listas.tinderSalir,
       tjProcQs: tjProcQs,

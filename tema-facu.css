@@ -781,14 +781,30 @@
   /* 2143 {cache}: el pedido fresco no salio y se ve lo ultimo que bajo. una linea, en el amarillo de aviso,
      arriba de la grilla (nunca una lista en blanco ni un cartel que tape lo que facundo quiere mirar). */
   #sellistas .lisaviso{color:var(--amarillo);font-size:13px;grid-column:1 / -1;opacity:.85}
-  /* 2224 {follow}: el campo `@` + `follow` de la home de instatinder, a todo el ancho de la grilla */
+  /* 7832: estado discreto del refresco automatico de new y following */
+  #sellistas .lisrefresco{grid-column:1 / -1;font-size:12px;color:var(--gris);padding:4px 8px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid var(--linea,#222)}
+  #sellistas .lisrefresco.activo{color:var(--cian,#38bdf8);border-color:rgba(56,189,248,.3)}
+  #sellistas .lisrefresco.ok{color:var(--verde,#3c6);border-color:rgba(57,255,20,.3)}
+  #sellistas .lisrefresco.oculta{display:none!important}
+  /* 2224 {follow} + 7832: el campo `@` + sugerencias similares de la home de instatinder, a todo el ancho */
   #sellistas .lisarroba{grid-column:1 / -1;display:flex;flex-direction:column;gap:4px;margin:2px 0 6px}
   #sellistas .lisarrfila{display:flex;align-items:center;gap:8px}
   #sellistas .lisarrat{color:var(--gris);font-size:var(--texto-max)}
   #sellistas .lisarrinp{flex:1;min-width:0;background:transparent;color:var(--texto,#eee);border:1px solid var(--borde,#444);border-radius:8px;padding:8px 10px;font-size:13px}
   #sellistas .lisarrinp:focus{outline:none;border-color:var(--verde,#3c6)}
-  #sellistas .lisarrbtn{background:var(--verde,#3c6);color:#000;border:0;border-radius:8px;padding:9px 16px;font-size:13px;cursor:pointer}
+  #sellistas .lisarrbtn{background:var(--verde,#3c6);color:#000;border:0;border-radius:8px;padding:9px 16px;font-size:13px;cursor:pointer;flex:0 0 auto}
   #sellistas .lisarrbtn:disabled{opacity:.5;cursor:default}
+  #sellistas .lisarrsugs{display:flex;flex-direction:column;gap:2px;background:var(--fondo-caja,#141414);border:1px solid var(--linea-clara,#333);border-radius:8px;padding:4px;max-height:260px;overflow-y:auto}
+  #sellistas .lisarrsugs.oculta{display:none!important}
+  #sellistas .lisarrsug{display:flex;align-items:center;gap:8px;width:100%;min-height:40px;padding:6px 8px;border:0;border-radius:6px;background:transparent;color:var(--blanco,#eee);font:inherit;font-size:13px;text-align:left;cursor:pointer}
+  #sellistas .lisarrsug:hover,#sellistas .lisarrsug.sel{background:rgba(255,255,255,.08)}
+  #sellistas .lisarrsug-foto{flex:0 0 28px;width:28px;height:28px;border-radius:50%;overflow:hidden;background:var(--fondo-hundido,#222);color:var(--gris);display:inline-flex;align-items:center;justify-content:center;font-size:12px}
+  #sellistas .lisarrsug-foto img{width:100%;height:100%;object-fit:cover;display:block}
+  #sellistas .lisarrsug-txt{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:1px}
+  #sellistas .lisarrsug-cta{color:var(--blanco,#eee);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #sellistas .lisarrsug-nom{color:var(--gris);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #sellistas .lisarrsug-lista{flex:0 0 auto;font-size:11px;color:var(--verde,#3c6);background:rgba(57,255,20,.1);border:1px solid rgba(57,255,20,.28);border-radius:999px;padding:2px 8px;white-space:nowrap}
+  #sellistas .lisarrsug-nueva{justify-content:center;color:var(--cian,#38bdf8);border-top:1px solid var(--linea,#222);margin-top:2px;padding-top:8px}
   #sellistas .lisarrmsg{font-size:13px;min-height:1.2em;color:var(--gris)}
   #sellistas .lisarrmsg.lisarrok{color:var(--verde,#3c6)}
   #sellistas .lisarrmsg.lisarrmal{color:var(--amarillo)}
