@@ -1435,6 +1435,7 @@ function tjSwSoltar(dx, ancho, ok, dy){
       $("selx").addEventListener("click", selX);
       $("vtx").addEventListener("click", function(){ anim.votCerrar(); });
       window.addEventListener("keydown", function(ev){
+        if(ev.defaultPrevented || (ev.target && ev.target.id === "lisarrinp")) return;
         if(ev.key === "Enter" && !ev.shiftKey && sel.actual && !$("selmodal").classList.contains("oculta")){
           var tope = capaTope();
           if(tope && tope.nombre === "seleccion"){ ev.preventDefault(); selEnviar(); }

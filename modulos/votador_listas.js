@@ -782,6 +782,7 @@ function lisBuscarAhora(raw, limite){
 }
 function lisArrLimpiarSugs(){
   if(lisArr.timer){ clearTimeout(lisArr.timer); lisArr.timer = null; }
+  lisArr.seq++;
   lisArr.sugs = []; lisArr.selIdx = -1; lisArr.sugerirNuevo = "";
   lisArrPintarSugs();
 }
@@ -910,23 +911,23 @@ function lisArroba(){
   inp.addEventListener("keydown", function(e){
     if(e.isComposing || e.keyCode === 229) return;
     if(e.key === "ArrowDown" && lisArr.sugs.length){
-      e.preventDefault();
+      e.preventDefault(); e.stopPropagation();
       lisArr.selIdx = (lisArr.selIdx + 1) % lisArr.sugs.length;
       lisArrPintarSugs();
       return;
     }
     if(e.key === "ArrowUp" && lisArr.sugs.length){
-      e.preventDefault();
+      e.preventDefault(); e.stopPropagation();
       lisArr.selIdx = lisArr.selIdx <= 0 ? (lisArr.sugs.length - 1) : (lisArr.selIdx - 1);
       lisArrPintarSugs();
       return;
     }
     if(e.key === "Escape" && (lisArr.sugs.length || lisArr.sugerirNuevo)){
-      e.preventDefault();
+      e.preventDefault(); e.stopPropagation();
       lisArrLimpiarSugs();
       return;
     }
-    if(e.key === "Enter"){ e.preventDefault(); lisArrMandar(); }
+    if(e.key === "Enter"){ e.preventDefault(); e.stopPropagation(); lisArrMandar(); }
   });
   var b = document.createElement("button"); b.type = "button"; b.className = "lisarrbtn"; b.textContent = "abrir";
   b.title = "abrir el perfil (acepta @usuario, link completo de instagram o nombre parecido)";
@@ -1316,7 +1317,7 @@ function tjDePersona(p, f){
     sin_foto: sinFoto,
     foto_pendiente: !fotos.length && !sinFoto,
     _inyectada: true,
-    privada: !!(fch.privada || p.privada),
+    privada: !!(fch.privada || p.privada || (Array.isArray(fch.chips) && fch.chips.indexOf("privada") >= 0)),
     lo_sigo: typeof p.lo_sigo === "boolean" ? p.lo_sigo : (typeof fch.lo_sigo === "boolean" ? fch.lo_sigo : undefined),
     estado: p.estado || fch.estado || "",
     botones: (Array.isArray(p.botones) && p.botones.length) ? p.botones.slice() : null,
